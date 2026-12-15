@@ -1,4 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { guest } from './public.ts';
+import { Fault, pool } from './db.ts';
 import { randomUUID } from 'node:crypto';
 import type { Health } from '@underlocal/contracts';
 
@@ -11,6 +13,10 @@ if (mode !== 'demo' && mode !== 'live') throw new Error('Invalid FYNWAY_MODE');
 
 const app = express();
 app.disable('x-powered-by');
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.json({ limit: '16kb' }));
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
@@ -20,6 +26,7 @@ app.get('/api/health', (_req, res) => {
     .set('Cache-Control', 'no-store')
     .json({ data: { status: 'ok', mode } } satisfies Health);
 });
+app.use('/api', guest);
 const failure = (code: string) => ({
   error: { code, requestId: randomUUID() },
 });
@@ -27,6 +34,18 @@ app.use((_req, res) => {
   res.status(404).json(failure('NOT_FOUND'));
 });
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
+  if (error instanceof Fault) {
+    res
+      .status(error.status)
+      .json({
+        error: {
+          code: error.code,
+          requestId: randomUUID(),
+          fields: error.fields,
+        },
+      });
+    return;
+  }
   const status = [400, 413, 415].includes(error.status)
     ? Number(error.status)
     : 500;
@@ -44,7 +63,7 @@ const server = app.listen(port, '127.0.0.1', () =>
   console.log('API http://127.0.0.1:' + port),
 );
 function stop() {
-  server.close();
+  server.close(() => void pool.end());
   setTimeout(() => server.closeAllConnections(), 5000).unref();
 }
 process.once('SIGINT', stop);

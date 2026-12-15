@@ -3,6 +3,10 @@
   "private": true,
   "packageManager": "pnpm@12.15.0",
   "scripts": {
+    "db:init": "node scripts/local-db.mjs init",
+    "db:migrate": "node --env-file=.env.migrate apps/server/dist/operator.js migrate",
+    "db:seed": "node --env-file=.env.migrate apps/server/dist/operator.js seed",
+    "db:restore-test": "node scripts/local-db.mjs restore-test",
     "dev": "pnpm --filter @underlocal/contracts build && pnpm -r --parallel dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm --filter @underlocal/contracts build && pnpm -r exec tsc --noEmit",

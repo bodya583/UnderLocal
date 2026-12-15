@@ -5,6 +5,7 @@
   "exports": {
     ".": "./dist/index.js",
     "./fynway": "./dist/fynway.js",
+    "./editor": "./dist/private.js",
     "./demo": "./dist/demo.js"
   },
   "types": "./dist/index.d.ts",
