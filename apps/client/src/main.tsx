@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { Diagnostics } from './pages/Diagnostics';
 import { CatalogPage } from './pages/CatalogPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { LoginPage } from './pages/LoginPage';
@@ -14,6 +15,7 @@ createRoot(document.getElementById('root')!).render(
     <main>
       <Routes>
         <Route path="/" element={<CatalogPage />} />
+        <Route path="/diagnostics" element={<Diagnostics />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/venues/:slug" element={<VenuePage />} />
         <Route path="/favorites" element={<FavoritesPage />} />

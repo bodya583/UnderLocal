@@ -46,3 +46,8 @@ export const demoVenues: Venue[] = [
     longitude: 30.5117,
   },
 ];
+
+export type Mode = 'demo' | 'live';
+export interface Health {
+  data: { status: 'ok'; mode: Mode };
+}

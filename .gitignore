@@ -4,3 +4,12 @@ dist/
 .env.*
 !.env.example
 *.tsbuildinfo
+
+coverage/
+test-results/
+*.log
+*.dump
+*.backup
+*.sql.gz
+*.pem
+*.key

@@ -5,11 +5,14 @@
   "scripts": {
     "dev": "pnpm --filter @underlocal/contracts build && pnpm -r --parallel dev",
     "build": "pnpm -r build",
+    "typecheck": "pnpm --filter @underlocal/contracts build && pnpm -r exec tsc --noEmit",
+    "test": "pnpm --filter @underlocal/server build && pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
-    "prettier": "^3.6.2"
+    "playwright": "1.66.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3"
   }
 }

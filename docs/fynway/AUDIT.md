@@ -6,12 +6,12 @@ Git root UnderLocal, origin github.com/bodya583/UnderLocal. До роботи л
 
 git ls-files, журнали SRDP-15/22 і огляд README, apps, packages, docs та конфігурацій спростовують початкове припущення D01 про порожній репозиторій. До перенесення комплекту не знайдено AGENTS, правил внесків, LICENSE або workflow. Зберігаємо README, назви пакетів, pnpm-lock.yaml, LF, Prettier, .env.example з PORT. .gitignore вже виключає .env, dist і node_modules. SEO і FAQ з описом каталогу й обраного не підтверджують функції чи права на дані.
 
-| Ділянка з комплекту | Шлях і стан | Відповідальність за зміни |
-| --- | --- | --- |
-| packages/shared | packages/contracts, Venue та три київські приклади з діапазоном гривень | A веде конфігурацію, маршрути та v1. Окрема модель Fynway з UUID і копійками, без конвертації демо |
-| apps/web | apps/client, React 19, Vite 7, Router 7. /, /venues/:slug та заголовки /login, /favorites | B додає окремий вхід прототипу. C готує /explore, /places/:id і меню після погодження |
-| apps/api | apps/server, Express 5, лише GET /health | D готує /api/health, P05 PostgreSQL і публічні читання, P08 захищені /api/team та /team/* |
-| docs/fynway та AGENTS.md | однойменні шляхи. Спільний PROGRESS.md оновить інтегратор після злиття | E перевіряє тексти, права, жести. У гілці окремі progress/Pxx.md |
+| Ділянка з комплекту      | Шлях і стан                                                                               | Відповідальність за зміни                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| packages/shared          | packages/contracts, Venue та три київські приклади з діапазоном гривень                   | A веде конфігурацію, маршрути та v1. Окрема модель Fynway з UUID і копійками, без конвертації демо |
+| apps/web                 | apps/client, React 19, Vite 7, Router 7. /, /venues/:slug та заголовки /login, /favorites | B додає окремий вхід прототипу. C готує /explore, /places/:id і меню після погодження              |
+| apps/api                 | apps/server, Express 5, лише GET /health                                                  | D готує /api/health, P05 PostgreSQL і публічні читання, P08 захищені /api/team та /team/*          |
+| docs/fynway та AGENTS.md | однойменні шляхи. Спільний PROGRESS.md оновить інтегратор після злиття                    | E перевіряє тексти, права, жести. У гілці окремі progress/Pxx.md                                   |
 
 ## Рішення A та залежності
 
