@@ -19,20 +19,22 @@ const bad = (path: string, code = 'FORMAT'): never => {
 };
 const visible = `p.id,p.version,r.profile->'name' AS name, CASE WHEN p.published IS NOT NULL THEN 'published' WHEN p.ever THEN 'unpublished' ELSE 'draft' END AS visibility,
  p.working IS DISTINCT FROM p.published AS "hasPendingChanges",p.updated_at AS "updatedAt"`;
-async function load(db: PoolClient, id: string) {
+export async function load(db: PoolClient, id: string, published = false) {
   const {
     rows: [row],
   } = await db.query(
     `SELECT ${visible},p.published AS "publishedRevisionId",r.id AS revision,r.profile,r.lat,r.lng,r.bill,r.kind,r.photo,
  ARRAY(SELECT category_key FROM place_category WHERE revision_id=r.id ORDER BY position) AS keys
- FROM place p JOIN revision r ON r.id=p.working WHERE p.id=$1 FOR UPDATE OF p`,
+ FROM place p JOIN revision r ON r.id=${published ? 'p.published' : 'p.working'} WHERE p.id=$1 FOR UPDATE OF p`,
     [id],
   );
   if (!row) throw new Fault(404, 'NOT_FOUND');
-  const sources = await db.query(
-    'SELECT scope,kind,reference,checked_at AS "checkedAt",media_permission AS "mediaPermission" FROM evidence WHERE revision_id=$1 ORDER BY scope',
-    [row.revision],
-  );
+  const sources = published
+    ? { rows: [] }
+    : await db.query(
+        'SELECT scope,kind,reference,checked_at AS "checkedAt",media_permission AS "mediaPermission" FROM evidence WHERE revision_id=$1 ORDER BY scope',
+        [row.revision],
+      );
   const working = {
     ...row.profile,
     point: row.lat === null ? null : { lat: row.lat, lng: row.lng },
@@ -74,7 +76,13 @@ function scopeValues({
 }: State) {
   return { profile, bill: averageBillMinor, hours, menu };
 }
-async function validate(db: PoolClient, id: string, input: Draft, old?: State) {
+export async function validate(
+  db: PoolClient,
+  id: string,
+  input: Draft,
+  old?: State,
+  submitting = false,
+) {
   if (input.categoryKeys?.some((k) => !categories.some((c) => c.key === k)))
     bad('categoryKeys', 'UNKNOWN_CATEGORY');
   const ids = new Set<string>();
@@ -127,6 +135,7 @@ async function validate(db: PoolClient, id: string, input: Draft, old?: State) {
     )
       bad('photos');
   }
+  if (submitting) return d;
   const permit = (scope: string) =>
     d.sources.some((s) => s.scope === scope && s.mediaPermission);
   if (d.photos.length && !permit('profile')) bad('photos', 'UNVERIFIED');

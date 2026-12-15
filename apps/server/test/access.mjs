@@ -252,6 +252,7 @@ try {
     Number((await search({})).meta.catalogVersion),
     Number(prior.meta.catalogVersion) + 1,
   );
+  await (await import('./owners.mjs')).owners({ call, origin, host, team: a });
   await send(team + '/logout', {});
   await call(path, 401, 'GET', undefined, a);
   sql("UPDATE team_session SET idle=now()-interval '1 minute'");

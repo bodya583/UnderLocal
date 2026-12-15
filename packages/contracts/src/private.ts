@@ -105,3 +105,26 @@ export function invalidateMovedProfile(previous: Draft, next: Draft) {
     ),
   };
 }
+
+export const applyClaim = z.strictObject({
+  placeId: uuid,
+  channel: z.enum(['phone', 'onsite']),
+  consent: z.literal(true),
+});
+const reason = nonempty.max(280);
+export const revoke = z.strictObject({ reason });
+const reject = revoke.extend({ approve: z.literal(false) });
+export const claimReview = z.union([
+  reject,
+  z.strictObject({
+    approve: z.literal(true),
+    outlet: z.literal(true),
+    authority: z.literal(true),
+    note: reason.optional(),
+  }),
+]);
+export const proposalReview = z.union([
+  reject,
+  z.strictObject({ approve: z.literal(true), verified: z.literal(true) }),
+]);
+export const proposal = replace.refine((v) => !v.draft.sources?.length);

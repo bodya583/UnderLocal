@@ -366,6 +366,14 @@ function Facts({ p, mode, m, view, details, menu, distance }: Loaded & Props) {
           </>
         )}
       </div>
+      {full && mode === 'demo' && (
+        <a className="secondary" href={'/claim/' + p.id}>
+          {lang === 'uk'
+            ? 'Це ваш заклад? Подати заявку'
+            : 'Your venue? Request access'}
+          <ChevronRight />
+        </a>
+      )}
       <div className="actions">
         {!full && (
           <button className="secondary" data-return="details" onClick={details}>

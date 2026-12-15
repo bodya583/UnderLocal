@@ -7,10 +7,6 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
-  Coffee,
-  Layers2,
-  Utensils,
-  CakeSlice,
   Plus,
   Minus,
   Maximize,
@@ -24,7 +20,8 @@ import {
   type PlaceSummary,
   type Point,
 } from '@underlocal/contracts/fynway';
-import { Tool } from './art';
+import { story } from './guide';
+import { Photo, Tool } from './art';
 import { Cartography } from './Cartography';
 import { useCopy } from './locale';
 import './vector.css';
@@ -93,7 +90,13 @@ export default function VectorMap(props: Props) {
         zoom:
           camera.center === city
             ? 13.35 +
-              Math.min(0, Math.log2(Math.max(240, el.clientHeight) / 710))
+              Math.min(
+                0,
+                Math.log2(
+                  Math.max(240, el.clientHeight) /
+                    (el.clientWidth < 660 ? 770 : 710),
+                ),
+              )
             : camera.zoom,
         hash: false,
         dragRotate: false,
@@ -108,6 +111,15 @@ export default function VectorMap(props: Props) {
       return;
     }
     map.current = renderer;
+    if (el.clientHeight < 600 && camera.center === city) {
+      // Shift the initial view without moving the centre used by the crosshair.
+      const offset = Math.max(0, 76 - el.clientHeight * 0.1125);
+      const center = renderer.unproject([
+        el.clientWidth / 2,
+        el.clientHeight / 2 - offset,
+      ]);
+      renderer.jumpTo({ center });
+    }
     renderer.touchZoomRotate.disableRotation();
     function move() {
       const mid = renderer.getCenter();
@@ -247,7 +259,7 @@ export default function VectorMap(props: Props) {
     for (const p of places) {
       const { x, y } = m.project(toMap(p.point));
       const existing = groups.find(
-        (g) => Math.abs(x - g.x) < 134 && Math.abs(y - g.y) < 80,
+        (g) => Math.abs(x - g.x) < 134 && Math.abs(y - g.y) < 58,
       );
       if (existing) existing.rows.push(p);
       else groups.push({ x, y, rows: [p] });
@@ -301,13 +313,7 @@ export default function VectorMap(props: Props) {
             p.name.lang === lang
               ? p.name.original
               : (p.name.translation ?? p.name.original);
-          const Icon = multiple
-            ? Layers2
-            : p.categoryKeys.includes('lunch')
-              ? Utensils
-              : p.categoryKeys.includes('dessert')
-                ? CakeSlice
-                : Coffee;
+
           const text = multiple
             ? count(rows.length)
             : p.averageBillMinor === null
@@ -336,9 +342,11 @@ export default function VectorMap(props: Props) {
                 onClick={() => props.choose(rows)}
                 style={{ animationDelay: Math.min(index, 6) * 35 + 'ms' }}
               >
-                <span>
-                  <Icon />
-                  {text}
+                <span className="pin-tag">
+                  {rows.slice(0, 3).map((item) => (
+                    <Photo key={item.id} tile={story(item, lang).tile} />
+                  ))}
+                  <strong>{multiple ? rows.length : text}</strong>
                 </span>
               </button>
               {!multiple && p.averageBillMinor !== null && <b>{displayName}</b>}

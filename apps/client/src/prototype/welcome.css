@@ -1046,7 +1046,7 @@ h3 {
   .marker b {
     display: none;
   }
-  .marker span {
+  .marker .pin-tag {
     min-height: 36px;
   }
   .marker button {
@@ -1075,7 +1075,7 @@ h3 {
   .marker {
     margin-top: 26px;
   }
-  .marker span {
+  .marker .pin-tag {
     padding-inline: 8px;
   }
   .origin-dot {

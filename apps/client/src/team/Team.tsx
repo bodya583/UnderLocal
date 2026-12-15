@@ -25,34 +25,9 @@ type Entry = {
   name: Form['name'];
   hasPendingChanges: boolean;
 };
-type Session = { user: { id: string } | null; csrfToken: string };
-type Issue = { code: string; fields?: { path: string; code: string }[] };
+import { request, type Session, type Issue } from './request';
 const root = '/team/places';
 const key = route?.[2];
-async function request<T>(
-  path: string,
-  session?: Session,
-  body?: unknown,
-  method = 'POST',
-): Promise<{ data: T; meta?: { hasMore: boolean; total: number } }> {
-  const r = await fetch('/api/team/' + path, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(15000),
-    ...(body !== undefined
-      ? {
-          method,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': session?.csrfToken ?? '',
-          },
-          body: JSON.stringify(body),
-        }
-      : {}),
-  });
-  const json = await r.json();
-  if (!r.ok) throw json.error ?? { code: 'NETWORK' };
-  return json;
-}
 export default function Team() {
   const { t } = useCopy(),
     w = useWords();
@@ -458,6 +433,12 @@ export default function Team() {
                 <Plus />
                 {add}
               </a>
+              {demo && (
+                <a className="secondary" href="/team/claims">
+                  <ShieldCheck />
+                  {w('Заявки й пропозиції', 'Claims and proposals')}
+                </a>
+              )}
             </div>
             <section className="directory">
               {rows.map((r) => (

@@ -219,11 +219,13 @@ export function Fields({
   value,
   onChange,
   tab,
+  owner = false,
   demo,
 }: {
   value: Form;
   onChange: (v: Form) => void;
   tab: number;
+  owner?: boolean;
   demo: boolean;
 }) {
   const { lang, t, price } = useCopy();
@@ -262,11 +264,12 @@ export function Fields({
       {label}
     </label>
   );
-  const block = (n: number, children: ReactNode) => (
-    <section hidden={tab !== n} className="entry" data-tab={n}>
-      {children}
-    </section>
-  );
+  const block = (n: number, children: ReactNode) =>
+    owner && tab !== n ? null : (
+      <section hidden={tab !== n} className="entry" data-tab={n}>
+        {children}
+      </section>
+    );
   const menu = d.menu;
   const interval = () => ({
     start: '09:00',
@@ -540,99 +543,103 @@ export function Fields({
             )}
         </>,
       )}
-      {block(
-        3,
-        <>
-          <p>
-            {w(
-              'Перевірте, що точка існує, пропонує їжу чи каву, адреса й позначка точні, контакт публічний. Звірте переклади, безкоштовні позиції, цілодобові зміни та можливі дублікати. Після перенесення збережіть адресу, тоді перевірте її повторно.',
-              'Check existence, food or coffee, address, pin, public contact, translations, free items, full-day hours and duplicates. Save a moved location before reviewing it again.',
-            )}
-          </p>
-          {(Object.keys(scopes) as Source['scope'][]).map((scope) => {
-            const s = d.sources.find((s) => s.scope === scope);
-            return (
-              <fieldset key={scope}>
-                <legend>{scopes[scope]}</legend>
-                {!s ? (
-                  plus(w('Вказати джерело', 'Add evidence'), () =>
-                    d.sources.push({
-                      scope,
-                      kind: demo ? 'synthetic' : 'field',
-                      reference: '',
-                      checkedAt: null,
-                      mediaPermission: false,
-                    }),
-                  )
-                ) : (
-                  <>
-                    <label>
-                      {w('Джерело', 'Source')}
-                      <select
-                        disabled={demo}
-                        value={s.kind}
-                        onChange={(e) =>
-                          save(
-                            () => (s.kind = e.target.value as Source['kind']),
+      {!owner &&
+        block(
+          3,
+          <>
+            <p>
+              {w(
+                'Перевірте, що точка існує, пропонує їжу чи каву, адреса й позначка точні, контакт публічний. Звірте переклади, безкоштовні позиції, цілодобові зміни та можливі дублікати. Після перенесення збережіть адресу, тоді перевірте її повторно.',
+                'Check existence, food or coffee, address, pin, public contact, translations, free items, full-day hours and duplicates. Save a moved location before reviewing it again.',
+              )}
+            </p>
+            {(Object.keys(scopes) as Source['scope'][]).map((scope) => {
+              const s = d.sources.find((s) => s.scope === scope);
+              return (
+                <fieldset key={scope}>
+                  <legend>{scopes[scope]}</legend>
+                  {!s ? (
+                    plus(w('Вказати джерело', 'Add evidence'), () =>
+                      d.sources.push({
+                        scope,
+                        kind: demo ? 'synthetic' : 'field',
+                        reference: '',
+                        checkedAt: null,
+                        mediaPermission: false,
+                      }),
+                    )
+                  ) : (
+                    <>
+                      <label>
+                        {w('Джерело', 'Source')}
+                        <select
+                          disabled={demo}
+                          value={s.kind}
+                          onChange={(e) =>
+                            save(
+                              () => (s.kind = e.target.value as Source['kind']),
+                            )
+                          }
+                        >
+                          {demo ? (
+                            <option value="synthetic">{t.shortDemo}</option>
+                          ) : (
+                            <>
+                              <option value="field">
+                                {w('На місці', 'On site')}
+                              </option>
+                              <option value="owner">
+                                {w('Власник', 'Owner')}
+                              </option>
+                              <option value="permitted">
+                                {w(
+                                  'Дозволені матеріали',
+                                  'Permitted materials',
+                                )}
+                              </option>
+                            </>
+                          )}
+                        </select>
+                      </label>
+                      <label>
+                        {w('Приватна примітка', 'Private reference')}
+                        <input
+                          required
+                          value={s.reference}
+                          onChange={(e) =>
+                            save(() => (s.reference = e.target.value))
+                          }
+                        />
+                      </label>
+                      {check(
+                        w('Є дозвіл на зображення', 'Image use allowed'),
+                        s.mediaPermission,
+                        (v) => (s.mediaPermission = v),
+                      )}
+                      {check(
+                        w('Перевірено особисто', 'Personally reviewed'),
+                        !!s.checkedAt,
+                        (v) =>
+                          (s.checkedAt = v ? new Date().toISOString() : null),
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          set(
+                            'sources',
+                            d.sources.filter((v) => v !== s),
                           )
                         }
                       >
-                        {demo ? (
-                          <option value="synthetic">{t.shortDemo}</option>
-                        ) : (
-                          <>
-                            <option value="field">
-                              {w('На місці', 'On site')}
-                            </option>
-                            <option value="owner">
-                              {w('Власник', 'Owner')}
-                            </option>
-                            <option value="permitted">
-                              {w('Дозволені матеріали', 'Permitted materials')}
-                            </option>
-                          </>
-                        )}
-                      </select>
-                    </label>
-                    <label>
-                      {w('Приватна примітка', 'Private reference')}
-                      <input
-                        required
-                        value={s.reference}
-                        onChange={(e) =>
-                          save(() => (s.reference = e.target.value))
-                        }
-                      />
-                    </label>
-                    {check(
-                      w('Є дозвіл на зображення', 'Image use allowed'),
-                      s.mediaPermission,
-                      (v) => (s.mediaPermission = v),
-                    )}
-                    {check(
-                      w('Перевірено особисто', 'Personally reviewed'),
-                      !!s.checkedAt,
-                      (v) =>
-                        (s.checkedAt = v ? new Date().toISOString() : null),
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        set(
-                          'sources',
-                          d.sources.filter((v) => v !== s),
-                        )
-                      }
-                    >
-                      {w('Прибрати джерело', 'Remove evidence')}
-                    </button>
-                  </>
-                )}
-              </fieldset>
-            );
-          })}
-        </>,
-      )}
+                        {w('Прибрати джерело', 'Remove evidence')}
+                      </button>
+                    </>
+                  )}
+                </fieldset>
+              );
+            })}
+          </>,
+        )}
       {block(
         4,
         <>

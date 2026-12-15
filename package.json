@@ -3,8 +3,10 @@
   "private": true,
   "packageManager": "pnpm@12.15.0",
   "scripts": {
+    "owner": "node --env-file=.env.migrate apps/server/dist/account.js --owner",
     "team": "node --env-file=.env.migrate apps/server/dist/account.js",
     "start": "node --env-file-if-exists=.env scripts/serve.mjs",
+    "db:purge-notes": "node --env-file=.env.migrate apps/server/dist/operator.js purge-notes",
     "db:init": "node scripts/local-db.mjs init",
     "db:migrate": "node --env-file=.env.migrate apps/server/dist/operator.js migrate",
     "db:seed": "node --env-file=.env.migrate apps/server/dist/operator.js seed",

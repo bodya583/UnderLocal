@@ -161,6 +161,10 @@ try {
   await db.query('SELECT pg_advisory_xact_lock(542392)');
   if (process.argv[2] === 'migrate') await migrate();
   else if (process.argv[2] === 'seed') await seed();
+  else if (process.argv[2] === 'purge-notes' && mode === 'demo')
+    await db.query(
+      "UPDATE owner_claim SET note=NULL WHERE note IS NOT NULL AND closed<now()-interval '30 days'",
+    );
   else throw Error('Unknown operation');
   await db.query('COMMIT');
 } catch (e) {

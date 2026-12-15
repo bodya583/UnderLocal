@@ -95,6 +95,7 @@ export function Rows({ places, select, highlight, active, long }: Listing) {
             >
               <Photo tile={s.tile} />
               <span className="info">
+                <span className="genre">{lang === 'uk' ? s.genre : s.en}</span>
                 <strong>
                   <Title p={p} long={long} />
                 </strong>
@@ -103,13 +104,12 @@ export function Rows({ places, select, highlight, active, long }: Listing) {
                   {s.address}
                 </span>
                 <span className="meta">
-                  <span>{s[lang === 'uk' ? 'genre' : 'en']}</span>
                   <Bill p={p} />
                   {p.distanceMeters !== null && (
                     <span>{length(p.distanceMeters)}</span>
                   )}
                 </span>
-                <Status p={p} />
+                {p.temporaryClosed && <Status p={p} />}
               </span>
               <ChevronRight className="chev" />
             </button>
@@ -358,6 +358,46 @@ export function Loading() {
           </span>
         </div>
       ))}
+    </div>
+  );
+}
+
+export function Reel({ places, active, select, highlight }: Listing) {
+  const { lang, t } = useCopy();
+  return (
+    <div
+      className="reel"
+      aria-label={t.list}
+      role="group"
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        const first = el.firstElementChild as HTMLElement;
+        if (first)
+          highlight?.(
+            places[Math.round(el.scrollLeft / (first.offsetWidth + 12))]?.id ??
+              '',
+          );
+      }}
+    >
+      {places.map((p) => {
+        const info = story(p, lang);
+        return (
+          <button
+            key={p.id}
+            aria-current={active === p.id || undefined}
+            onClick={() => select(p)}
+            onFocus={() => highlight?.(p.id)}
+          >
+            <Photo tile={info.tile} />
+            <span>
+              <strong>{info.title}</strong>
+              <span>{info.address}</span>
+              <Bill p={p} />
+            </span>
+            <ChevronRight />
+          </button>
+        );
+      })}
     </div>
   );
 }

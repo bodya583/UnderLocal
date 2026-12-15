@@ -7,7 +7,7 @@ import {
   MapPin,
   Map as MapIcon,
   Table2,
-  FlaskConical,
+  Store,
   ChevronDown,
   LocateFixed,
   List,
@@ -28,7 +28,7 @@ import { blank, Choices, Controls } from './Controls';
 import { useCopy, Switch } from './locale';
 import { RecordView } from './Record';
 import { Panel } from './Panels';
-import { Rows, Table, Loading, SortingMenu } from './Results';
+import { Reel, Rows, Table, Loading, SortingMenu } from './Results';
 import { useCatalogue, useCategories } from './catalogue';
 import { ordered, type Sort, type Order } from './guide';
 import { initial, useScreens } from './history';
@@ -36,6 +36,7 @@ import './style.css';
 import './map.css';
 import './panels.css';
 import './welcome.css';
+import './explore.css';
 
 const VectorMap = lazy(() => import('./VectorMap'));
 const compact = matchMedia('(max-width: 820px)');
@@ -177,7 +178,7 @@ export default function Discovery() {
   }
   function select(p: PlaceSummary) {
     take(
-      '[data-place="' + p.id + '"]:focus .photo',
+      '[data-place="' + p.id + '"]:focus .photo, .reel button:focus .photo',
       'dialog[open] .preview .photo',
     );
     open('preview', p.id);
@@ -285,11 +286,22 @@ export default function Discovery() {
               data-return="lab"
               onClick={() => open('lab')}
             >
-              <FlaskConical />
+              <i aria-hidden="true" />
               <span>{t.shortDemo}</span>
               <small>{t.shortDemo}</small>
               <ChevronDown />
             </button>
+          )}
+          {catalog?.meta.mode === 'demo' && (
+            <a
+              href="/owner/places"
+              className="for-place"
+              title={t.forPlace}
+              aria-label={t.forPlace}
+            >
+              <Store />
+              <span>{t.forPlace}</span>
+            </a>
           )}
           <Switch />
         </div>
@@ -470,6 +482,9 @@ export default function Discovery() {
           </section>
           {view === 'map' && (
             <div className="mapbox">
+              {mobile && !message && !mapFailed && (
+                <Reel {...listing} highlight={highlight} />
+              )}
               {view === 'map' && mobile && !message && (
                 <button
                   className="map-filters secondary"
@@ -501,7 +516,7 @@ export default function Discovery() {
                     {t.retry}
                   </button>
                 </div>
-              ) : (
+              ) : mobile && message ? null : (
                 <Suspense fallback={<Loading />}>
                   <VectorMap
                     places={places}
@@ -561,6 +576,11 @@ export default function Discovery() {
         {screen === 'lab' && (
           <>
             <p>{t.previewMode}</p>
+            <a className="primary" href="/owner/places">
+              <Store />
+              {t.forPlace}
+              <ArrowRight />
+            </a>
             <a className="secondary" href="/team/login">
               {t.team}
               <ArrowRight />

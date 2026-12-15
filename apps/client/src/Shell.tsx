@@ -4,6 +4,7 @@ import { Brand, Loader } from './Brand';
 import { useCopy, Locale, Switch } from './prototype/locale';
 import { MapPinOff } from 'lucide-react';
 import './shell.css';
+const Portal = lazy(() => import('./team/Portal'));
 const Team = lazy(() => import('./team/Team'));
 import './prototype/style.css';
 import './prototype/panels.css';
@@ -12,6 +13,10 @@ const Direct = lazy(() => import('./prototype/Record'));
 const Discovery = lazy(() => import('./prototype/App'));
 if (location.pathname === '/prototype') history.replaceState(null, '', '/');
 const path = location.pathname;
+const portal = path.match(/^\/(?:claim|owner\/places)\/([^/]+)$/);
+const workspace =
+  ['/owner/places', '/owner/login', '/team/claims'].includes(path) ||
+  (portal && uuid.safeParse(portal[1]).success);
 const place = path.match(/^\/places\/([^/]+)(\/menu)?$/);
 export const direct =
   place && uuid.safeParse(place[1]).success
@@ -53,7 +58,9 @@ export function Shell() {
   return (
     <Locale>
       <Suspense fallback={<Loader />}>
-        {editor ? (
+        {workspace ? (
+          <Portal />
+        ) : editor ? (
           <Team />
         ) : direct ? (
           <Direct />

@@ -40,6 +40,7 @@ if (process.argv[2] === 'restore-test') {
     'postgres',
     '-Fc',
     '--exclude-table-data=team_session',
+    '--exclude-table-data=owner_session',
     '-f',
     '/tmp/' + copy + '.dump',
     'fynway_demo',

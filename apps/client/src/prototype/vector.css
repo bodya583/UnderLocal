@@ -23,7 +23,7 @@
 .pins .marker button {
   pointer-events: auto;
 }
-.pins .marker span,
+.pins .marker .pin-tag,
 .pins .marker b {
   max-width: 200px;
   overflow-wrap: anywhere;
@@ -98,13 +98,13 @@
   }
 }
 .pins .marker button,
-.pins .marker span {
+.pins .marker .pin-tag {
   width: max-content;
 }
 .pins .marker button {
   max-width: min(200px, 50vw);
 }
-.pins .marker span {
+.pins .marker .pin-tag {
   max-width: 100%;
 }
 .vector .zoom {

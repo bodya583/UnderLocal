@@ -5,25 +5,25 @@
   animation: fade 0.3s var(--ease);
 }
 .map {
-  --land: #e5edfb;
-  --block: #d4e0f5;
+  --land: #eff1f4;
+  --block: #e5e9ed;
   --street: #fff;
-  --alley: #f0f5ff;
+  --alley: #f7f9fa;
   --minor: #fff;
   --road: #fff;
-  --median: #dce6f8;
-  --park: #c6eadc;
-  --copse: #b4dfd1;
+  --median: #edf0f5;
+  --park: #c9ead5;
+  --copse: #bfe5cb;
   --trail: #f6fffc;
-  --yard: #d3e6e8;
-  --water: #8ac7f8;
+  --yard: #dcebe3;
+  --water: #96cef8;
   --bank: #c0ddff;
-  --label: #425a84;
+  --label: #61728a;
   --park-label: #165545;
-  --river-label: #12487c;
+  --river-label: #2167a3;
   --map-stroke: #ffffffed;
   --map-text: #0d2851;
-  --poi: #425a84;
+  --poi: #61728a;
   isolation: isolate;
 }
 .map,
@@ -156,7 +156,7 @@
   animation: pop 0.32s var(--spring) backwards;
   filter: drop-shadow(0 3px 4px #113c982e);
 }
-.marker span {
+.marker .pin-tag {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -172,7 +172,7 @@
   height: 19px;
   stroke-width: 2;
 }
-.marker span:before {
+.marker .pin-tag:before {
   content: '';
   position: absolute;
   bottom: -5px;
@@ -197,8 +197,8 @@
   font-weight: 600;
   pointer-events: none;
 }
-.hot span,
-.marker button:focus-visible span {
+.hot .pin-tag,
+.marker button:focus-visible .pin-tag {
   background: var(--deep);
   transform: translateY(-5px) scale(1.07);
 }
@@ -294,7 +294,7 @@
     width: 46px;
     gap: 0;
   }
-  .marker span {
+  .marker .pin-tag {
     padding: 8px 11px;
     font-size: 0.8125rem;
   }
@@ -333,12 +333,12 @@
     bottom: 14px;
     left: 14px;
   }
-  .marker span {
+  .marker .pin-tag {
     font-size: 0.8125rem;
   }
 }
 @media (max-width: 370px), (max-height: 660px) and (max-width: 820px) {
-  .marker span {
+  .marker .pin-tag {
     font-size: 0.75rem;
     gap: 5px;
     padding: 7px 9px;
@@ -388,7 +388,7 @@
     bottom: 10px;
     font-size: 11px;
   }
-  .marker span {
+  .marker .pin-tag {
     font-size: 0.75rem;
     padding: 6px 8px;
   }
@@ -403,12 +403,12 @@
   }
 }
 
-.marker span {
+.marker .pin-tag {
   min-height: 44px;
   box-shadow: 0 3px 8px #0038fd29;
 }
-.marker.hot span,
-.marker button:focus-visible span {
+.marker.hot .pin-tag,
+.marker button:focus-visible .pin-tag {
   background: white;
   color: var(--blue);
   outline: 2px solid var(--blue);
