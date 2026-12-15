@@ -1,0 +1,409 @@
+import { useState, useEffect } from 'react';
+import {
+  MapPin,
+  Navigation,
+  Clock3,
+  ReceiptText,
+  ChevronRight,
+  CalendarCheck,
+  BookOpen,
+  BookOpenText,
+  TriangleAlert,
+  Utensils,
+  ArrowLeft,
+  Phone,
+  ArrowUpRight,
+} from 'lucide-react';
+import {
+  opening,
+  directions,
+  categories,
+  placeResponse,
+  menuResponse,
+  freshness,
+  type PlaceDetail,
+  type Menu,
+  type Text,
+  type PlaceSummary,
+} from '@underlocal/contracts/fynway';
+import { Brand } from '../Brand';
+import { direct, useTitle } from '../Shell';
+import { Switch, useCopy } from './locale';
+import { read } from './catalogue';
+import { Photo, CopyAddress } from './art';
+import { Bill, Loading } from './Results';
+import { story } from './guide';
+import './style.css';
+import './panels.css';
+import './record.css';
+export const localText = (v: Text, lang: string) =>
+  v.lang === lang ? v.original : (v.translation ?? v.original);
+type Loaded = { p: PlaceDetail; m?: Menu; mode: 'demo' | 'live' };
+type Props = {
+  id: string;
+  view: 'preview' | 'detail' | 'menu';
+  distance?: number | null;
+  details: () => void;
+  menu: () => void;
+  onMissing?: () => void;
+};
+export function RecordView(props: Props) {
+  const { id, view } = props;
+  const { t } = useCopy();
+  const [attempt, retry] = useState(0);
+  const [data, set] = useState<Loaded>();
+  const [issue, fail] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function request() {
+      const path = 'places/' + id;
+      for (let i = 0; i < 2; i++) {
+        const p = await read(path, placeResponse, signal);
+        const m =
+          view === 'menu'
+            ? await read(path + '/menu', menuResponse, signal)
+            : null;
+        if (
+          m &&
+          (m.data.placeId !== p.data.id ||
+            m.data.revisionId !== p.data.revisionId)
+        )
+          continue;
+        if (!signal.aborted) set({ p: p.data, m: m?.data, mode: p.meta.mode });
+        return;
+      }
+      throw Error('retry');
+    }
+    set(undefined);
+    fail('');
+    void request().catch((e) => {
+      if (!signal.aborted) {
+        fail(e.message || 'error');
+        if (e.message === '404') props.onMissing?.();
+      }
+    });
+    return () => controller.abort();
+  }, [id, view, attempt]);
+  if (issue)
+    return (
+      <div className="message" role="alert">
+        <h3>{issue === '404' ? t.noPlace : t.apiIssue}</h3>
+        <button className="primary" onClick={() => retry((n) => n + 1)}>
+          {t.retry}
+        </button>
+        <a href="/explore">{t.backList}</a>
+      </div>
+    );
+  if (!data || data.p.id !== id || (view === 'menu' && !data.m))
+    return <Loading />;
+  return <Facts {...props} {...data} />;
+}
+function Facts({ p, mode, m, view, details, menu, distance }: Loaded & Props) {
+  const { lang, t, price, date, length } = useCopy();
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const sync = () => tick(Date.now());
+    const timer = setTimeout(sync, 60030 - (Date.now() % 60000));
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [now]);
+  const title = (v: Text) => localText(v, lang);
+  const address = title(p.address);
+  const point = p.point.lat + ', ' + p.point.lng;
+  const url = directions(p.point, mode);
+  const status = opening(p, now);
+  const full = view === 'detail';
+  const art = mode === 'demo' ? story(p).tile : null;
+  const image = <Photo tile={art} />;
+  if (m)
+    return (
+      <>
+        {image}
+        <h3>{title(p.name)}</h3>
+        {m.kind === 'none' ? (
+          <div className="message">
+            <BookOpenText />
+            <h3>{t.noMenu}</h3>
+            <p>{t.noMenuHelp}</p>
+          </div>
+        ) : (
+          <>
+            <p className="checked">
+              <CalendarCheck />
+              {m.verifiedAt
+                ? t.checked + ' ' + date(m.verifiedAt)
+                : t.unverified}
+            </p>
+            {freshness(m.verifiedAt, now) === 'stale' && (
+              <p className="warn" role="status">
+                <TriangleAlert />
+                {t.stale}
+              </p>
+            )}
+            {m.photo && (
+              <figure>
+                <figcaption>{title(m.photo.alt)}</figcaption>
+                <div
+                  className="paper-menu"
+                  role="img"
+                  aria-label={title(m.photo.alt)}
+                >
+                  <BookOpen />
+                  <b>{title(p.name)}</b>
+                  <span>{title(m.photo.alt)}</span>
+                  <small>{t.menuPhoto}</small>
+                </div>
+              </figure>
+            )}
+            {m.sections.length > 1 && (
+              <nav className="jump" aria-label={t.sectionList}>
+                {m.sections.map((s) => (
+                  <a
+                    key={s.id}
+                    href={'#s' + s.id}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById('s' + s.id)?.focus();
+                    }}
+                  >
+                    {title(s.title)}
+                  </a>
+                ))}
+              </nav>
+            )}
+            {m.sections.map((s) => (
+              <section key={s.id}>
+                <h4 id={'s' + s.id} tabIndex={-1}>
+                  {title(s.title)}
+                </h4>
+                {s.items.map((i) => (
+                  <div className="item" key={i.id}>
+                    <span>
+                      {title(i.name)}
+                      {i.portion && <small>{title(i.portion)}</small>}
+                      {i.description && <small>{title(i.description)}</small>}
+                      {i.photo && <small>{title(i.photo.alt)}</small>}
+                    </span>
+                    <strong>
+                      {i.priceMinor === null ? t.noPrice : price(i.priceMinor)}
+                    </strong>
+                  </div>
+                ))}
+              </section>
+            ))}
+          </>
+        )}
+      </>
+    );
+  return (
+    <>
+      {image}
+      <div className="place-heading">
+        <div>
+          <span>{p.kind ? title(p.kind) : t.place}</span>
+          <span
+            className={
+              'status ' +
+              (status === 'opened'
+                ? 'open'
+                : status === 'hourShort'
+                  ? ''
+                  : 'closed')
+            }
+          >
+            {t[status]}
+          </span>
+        </div>
+        <h3>{title(p.name)}</h3>
+      </div>
+      {full && p.description && (
+        <p className="description">{title(p.description)}</p>
+      )}
+      <div className="facts">
+        <div>
+          <MapPin />
+          <div>
+            {address}
+            {distance != null && (
+              <small>
+                <Navigation />
+                {length(distance)} {t.away}
+              </small>
+            )}
+            {full && (
+              <small>
+                {point}
+                <CopyAddress address={point} />
+              </small>
+            )}
+          </div>
+          <CopyAddress address={address} />
+        </div>
+        <div>
+          <ReceiptText />
+          <div>
+            {t.bill}
+            {full && <small>{t.per}</small>}
+            {full && p.checks.billAt && (
+              <small>
+                {t.checked} {date(p.checks.billAt)}
+              </small>
+            )}
+          </div>
+          <Bill p={p} />
+        </div>
+        {!full && (
+          <div>
+            <BookOpen />
+            <div>
+              {p.menuKind === 'none'
+                ? t.noMenu
+                : p.menuKind === 'photo'
+                  ? t.image
+                  : t.openMenu}
+            </div>
+          </div>
+        )}
+        {full && (
+          <>
+            <div>
+              <Clock3 />
+              <div className="weekly">
+                {t.schedule} · {t.zone}
+                {[...p.hours]
+                  .sort((a, b) => a.weekday - b.weekday)
+                  .map((day) => (
+                    <div key={day.weekday}>
+                      <span>
+                        {new Date(
+                          Date.UTC(2026, 0, 4 + day.weekday),
+                        ).toLocaleDateString(
+                          lang === 'uk' ? 'uk-UA' : 'en-GB',
+                          { weekday: 'short', timeZone: 'UTC' },
+                        )}
+                      </span>
+                      <span>
+                        {day.state === 'unknown'
+                          ? '—'
+                          : day.state === 'closed'
+                            ? t.closed
+                            : day.intervals
+                                .map(
+                                  (i) =>
+                                    i.start +
+                                    '–' +
+                                    i.end +
+                                    (i.endDayOffset
+                                      ? ' (' + t.nextDay + ')'
+                                      : ''),
+                                )
+                                .join(', ')}
+                      </span>
+                    </div>
+                  ))}
+                <small>
+                  {p.checks.hoursAt
+                    ? t.checked + ' ' + date(p.checks.hoursAt)
+                    : t.noHours}
+                </small>
+              </div>
+            </div>
+            <div>
+              <Utensils />
+              <div>
+                {categories
+                  .filter((c) => p.categoryKeys.includes(c.key))
+                  .map((c) => c.label[lang])
+                  .join(' · ')}
+                {p.checks.profileAt && (
+                  <small>
+                    {t.profileCheck} {date(p.checks.profileAt)}
+                  </small>
+                )}
+              </div>
+            </div>
+            {p.publicPhone && (
+              <div>
+                <Phone />
+                <a href={'tel:' + p.publicPhone}>{p.publicPhone}</a>
+              </div>
+            )}
+            {p.website && (
+              <div>
+                <ArrowUpRight />
+                <a href={p.website} rel="noreferrer" target="_blank">
+                  {t.siteLink}
+                </a>
+              </div>
+            )}
+            {url && (
+              <div>
+                <Navigation />
+                <a href={url} rel="noreferrer" target="_blank">
+                  {t.route}
+                </a>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <div className="actions">
+        {!full && (
+          <button className="secondary" data-return="details" onClick={details}>
+            {t.details}
+            <ChevronRight />
+          </button>
+        )}
+        <button className="primary" data-return="menu" onClick={menu}>
+          <BookOpen />
+          {full ? t.openMenu : t.menu}
+        </button>
+      </div>
+    </>
+  );
+}
+export default function Direct() {
+  const { t } = useCopy();
+  const { id, menu } = direct!;
+  const path = '/places/' + id;
+  const title = menu ? t.menu : t.place;
+  const [demo, set] = useState(false);
+  useEffect(() => {
+    void fetch('/api/health')
+      .then((r) => r.json())
+      .then((h) => set(h.data.mode === 'demo'))
+      .catch(() => {});
+  }, []);
+  useTitle(title);
+  return (
+    <main className="direct">
+      <header>
+        <a href="/">
+          <Brand />
+        </a>
+        <Switch />
+      </header>
+      <article>
+        <div className="direct-back">
+          <a href={menu ? path : '/explore'}>
+            <ArrowLeft />
+            {menu ? t.place : t.backList}
+          </a>
+          {demo && <span>{t.shortDemo}</span>}
+        </div>
+        <section className={'panel-body ' + (menu ? 'menu' : 'detail')}>
+          <RecordView
+            id={id}
+            view={menu ? 'menu' : 'detail'}
+            details={() => location.assign(path)}
+            menu={() => location.assign(path + '/menu')}
+          />
+        </section>
+      </article>
+    </main>
+  );
+}

@@ -1,0 +1,77 @@
+.direct {
+  min-height: 100dvh;
+  background: var(--surface);
+  padding-bottom: 48px;
+}
+.direct header,
+.direct-back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+.direct article {
+  max-width: 620px;
+  margin: 32px auto;
+  border-radius: 24px;
+  overflow: hidden;
+  background: white;
+  box-shadow: var(--shadow);
+  --pad: clamp(18px, 4vw, 32px);
+}
+.direct-back {
+  padding: 8px var(--pad);
+  font-weight: 530;
+  color: var(--deep);
+}
+.direct-back span {
+  color: var(--sub);
+}
+.direct .panel-body {
+  overflow: visible;
+}
+.weekly {
+  width: 100%;
+}
+.weekly > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--sub);
+  margin-top: 8px;
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+.weekly > div span:last-child {
+  text-align: right;
+}
+.description {
+  margin: 16px 0;
+  color: var(--sub);
+}
+.jump {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.jump a,
+.facts a {
+  color: var(--deep);
+}
+.item small {
+  display: block;
+  font-weight: 400;
+  color: var(--sub);
+}
+@media (max-width: 640px) {
+  .direct article {
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .direct {
+    background: white;
+  }
+}

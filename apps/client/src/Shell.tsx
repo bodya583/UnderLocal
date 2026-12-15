@@ -5,6 +5,7 @@ import { Brand, Loader } from './Brand';
 import { useCopy, Locale, Switch } from './prototype/locale';
 import { MapPinOff } from 'lucide-react';
 import './shell.css';
+const Direct = lazy(() => import('./prototype/Record'));
 const Discovery = lazy(() => import('./prototype/App'));
 const path = location.pathname;
 const place = path.match(/^\/places\/([^/]+)(\/menu)?$/);
@@ -84,8 +85,10 @@ export function Shell() {
   return (
     <Locale>
       <Suspense fallback={<Loader />}>
-        {import.meta.env.DEV &&
-        ['/', '/explore', '/prototype'].includes(path) ? (
+        {direct ? (
+          <Direct />
+        ) : import.meta.env.DEV &&
+          ['/', '/explore', '/prototype'].includes(path) ? (
           <Discovery />
         ) : (
           <Landing />

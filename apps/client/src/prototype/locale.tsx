@@ -7,6 +7,18 @@ import {
 } from 'react';
 
 const uk = {
+  closed: 'Зачинено',
+  route: 'Маршрут у Google Maps',
+  siteLink: 'Сайт закладу',
+  schedule: 'Графік роботи',
+  noPlace: 'Заклад недоступний',
+  nextDay: 'наступного дня',
+  away: 'по прямій',
+  profileCheck: 'Дані перевірено',
+  sectionList: 'Розділи меню',
+  menuPhoto: 'Ілюстрація меню',
+  nearbyGroup: 'Заклади поруч',
+  backList: 'До каталогу',
   loadMore: 'Показати ще',
   changed: 'Каталог оновився. Показуємо першу сторінку.',
   crosshair: 'Обрати центр карти',
@@ -138,6 +150,18 @@ const uk = {
   query: 'Пошуковий запит',
 };
 const en: typeof uk = {
+  closed: 'Closed',
+  route: 'Directions in Google Maps',
+  siteLink: 'Visit website',
+  schedule: 'Weekly hours',
+  noPlace: 'Place unavailable',
+  nextDay: 'next day',
+  away: 'in a straight line',
+  profileCheck: 'Profile checked',
+  sectionList: 'Menu sections',
+  menuPhoto: 'Illustrative menu',
+  nearbyGroup: 'Places nearby',
+  backList: 'Browse places',
   loadMore: 'Load more',
   changed: 'Catalogue changed. Showing the first page.',
   crosshair: 'Use map centre',

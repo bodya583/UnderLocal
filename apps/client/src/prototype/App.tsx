@@ -27,6 +27,7 @@ import { useHandoff } from './Motion';
 import { Brand } from '../Brand';
 import { blank, Choices, Controls } from './Controls';
 import { useCopy, Switch } from './locale';
+import { RecordView } from './Record';
 import { Panel, Place, MenuView } from './Panels';
 import { Rows, Table, Loading, SortingMenu } from './Results';
 import { useCatalogue, useCategories } from './catalogue';
@@ -225,7 +226,7 @@ export default function Discovery() {
     preview: t.place,
     detail: t.moreInfo,
     menu: t.menu,
-    group: t.overlap,
+    group: prototype ? t.overlap : t.nearbyGroup,
   }[screen];
   useTitle(title || (results ? t.title : t.home));
   return (
@@ -563,6 +564,7 @@ export default function Discovery() {
           </div>
         )}
       <Panel
+        demo={prototype || catalog?.meta.mode === 'demo'}
         screen={screen}
         back={back}
         close={close}
@@ -697,22 +699,46 @@ export default function Discovery() {
             )}
           />
         )}
-        {(screen === 'preview' || screen === 'detail') && selected && (
-          <Place
-            p={selected}
-            long={long}
-            full={screen === 'detail'}
-            details={() => {
-              take('.preview .photo', '.detail .photo');
-              open('detail', selected.id);
-            }}
-            menu={() => {
-              take('.preview .photo', '.menu .photo');
-              open('menu', selected.id);
-            }}
-          />
+        {!prototype &&
+          selected &&
+          (screen === 'preview' ||
+            screen === 'detail' ||
+            screen === 'menu') && (
+            <RecordView
+              key={selected.id + screen}
+              id={selected.id}
+              view={screen}
+              distance={selected.distanceMeters}
+              details={() => {
+                take('.preview .photo', '.detail .photo');
+                open('detail', selected.id);
+              }}
+              menu={() => {
+                take('.preview .photo', '.menu .photo');
+                open('menu', selected.id);
+              }}
+            />
+          )}
+        {prototype &&
+          (screen === 'preview' || screen === 'detail') &&
+          selected && (
+            <Place
+              p={selected}
+              long={long}
+              full={screen === 'detail'}
+              details={() => {
+                take('.preview .photo', '.detail .photo');
+                open('detail', selected.id);
+              }}
+              menu={() => {
+                take('.preview .photo', '.menu .photo');
+                open('menu', selected.id);
+              }}
+            />
+          )}
+        {prototype && screen === 'menu' && selected && (
+          <MenuView p={selected} />
         )}
-        {screen === 'menu' && selected && <MenuView p={selected} />}
       </Panel>
     </main>
   );
