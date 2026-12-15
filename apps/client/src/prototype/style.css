@@ -1328,3 +1328,39 @@ tbody tr {
     min-height: 44px;
   }
 }
+.parting {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  z-index: 12;
+  overflow: hidden;
+}
+.parting i {
+  width: 50%;
+  background: white;
+  border-right: 6px solid var(--blue);
+  border-radius: 0 8% 12% 0;
+  animation: curtain 0.38s cubic-bezier(0.32, 0.82, 0.24, 1) both;
+}
+.parting i + i {
+  border: 0;
+  border-left: 6px solid var(--blue);
+  border-radius: 12% 0 0 8%;
+  --out: 102%;
+}
+@keyframes curtain {
+  from {
+    transform: translateX(0);
+    opacity: 0.96;
+  }
+  to {
+    transform: translateX(var(--out, -102%));
+    opacity: 0.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .parting {
+    display: none;
+  }
+}

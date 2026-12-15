@@ -75,3 +75,33 @@
     background: white;
   }
 }
+.gallery {
+  display: flex;
+  gap: 12px;
+  overflow: auto;
+}
+.gallery figure,
+.item .photo {
+  flex: none;
+}
+.gallery .photo {
+  width: 160px;
+  height: 120px;
+  border-radius: 12px;
+}
+.gallery figcaption {
+  font-size: 0.875rem;
+  color: var(--sub);
+  max-width: 160px;
+}
+.item .photo {
+  display: block;
+  width: 86px;
+  height: 64px;
+  border-radius: 12px;
+  margin: 8px 0;
+}
+.direct .photo,
+dialog .photo {
+  animation: appear 0.28s var(--ease);
+}

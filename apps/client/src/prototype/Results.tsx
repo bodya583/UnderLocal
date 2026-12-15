@@ -11,7 +11,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import type { PlaceSummary } from '@underlocal/contracts/fynway';
-import { prototype } from './PointPicker';
+
 import { story, type Order, type Sort } from './guide';
 import { useCopy } from './locale';
 import { Brand } from '../Brand';
@@ -28,28 +28,13 @@ type Sorting = { order: Order; sort: (field: Sort) => void };
 
 export function Status({ p }: { p: PlaceSummary }) {
   const { t } = useCopy();
-  if (!prototype)
-    return (
-      <span className={'status ' + (p.temporaryClosed ? 'closed' : '')}>
-        {p.temporaryClosed
-          ? t.temporary
-          : p.checks.hoursAt
-            ? t.charts
-            : t.hourShort}
-      </span>
-    );
-  // The fixed demo time is Tuesday at 12:00 in Kyiv.
+
   return (
-    <span
-      className={
-        'status ' +
-        (p.temporaryClosed ? 'closed' : p.checks.hoursAt ? 'open' : '')
-      }
-    >
+    <span className={'status ' + (p.temporaryClosed ? 'closed' : '')}>
       {p.temporaryClosed
         ? t.temporary
         : p.checks.hoursAt
-          ? t.opened
+          ? t.charts
           : t.hourShort}
     </span>
   );
@@ -63,10 +48,10 @@ export function Bill({ p }: { p: PlaceSummary }) {
   );
 }
 export function Title({ p, long }: { p: PlaceSummary; long: boolean }) {
-  const { t } = useCopy();
+  const { t, lang } = useCopy();
   return (
     <>
-      {story(p).title}
+      {story(p, lang).title}
       {long ? ' — ' + t.longTitle : ''}
     </>
   );
@@ -95,9 +80,9 @@ export function Rows({ places, select, highlight, active, long }: Listing) {
   return (
     <ul className="rows" onKeyDown={move}>
       {places.map((p, i) => {
-        const s = story(p);
+        const s = story(p, lang);
         return (
-          <li key={p.id} style={{ animationDelay: i * 38 + 'ms' }}>
+          <li key={p.id} style={{ animationDelay: Math.min(i, 7) * 38 + 'ms' }}>
             <button
               data-place={p.id}
               aria-current={active === p.id || undefined}
@@ -294,7 +279,7 @@ export function Table({
       </thead>
       <tbody>
         {places.map((p, i) => {
-          const s = story(p);
+          const s = story(p, lang);
           return (
             <tr
               key={p.id}

@@ -51,6 +51,7 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
   const [changed, notice] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const last = useRef(filters);
+  const timer = useRef<number | undefined>(undefined);
   async function load(previous?: Results) {
     abort.current?.abort();
     const controller = new AbortController();
@@ -105,9 +106,9 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
     set(undefined);
     busy(true);
     error(false);
-    const timer = setTimeout(() => void load(), debounce ? 220 : 0);
+    timer.current = window.setTimeout(() => void load(), debounce ? 220 : 0);
     return () => {
-      clearTimeout(timer);
+      clearTimeout(timer.current);
       abort.current?.abort();
     };
   }, [filters, enabled]);
@@ -117,7 +118,10 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
     changed,
     loading,
     more: () => load(data),
-    retry: () => load(),
+    retry: () => {
+      clearTimeout(timer.current);
+      return load();
+    },
     dismiss: () => notice(false),
   };
 }

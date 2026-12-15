@@ -299,3 +299,22 @@
     font-size: 0.8125rem;
   }
 }
+.team:has(.signin) {
+  background: #f3f7ff url(../prototype/city.webp) center bottom/100% auto
+    no-repeat;
+}
+.team .signin {
+  margin-top: clamp(24px, 6vh, 90px);
+  box-shadow: var(--float);
+}
+.team .signin .primary {
+  min-height: 52px;
+}
+.team .signin > p {
+  font-size: 1rem;
+}
+@media (max-width: 620px) {
+  .team:has(.signin) {
+    background-size: auto 32vh;
+  }
+}

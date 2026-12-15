@@ -54,9 +54,7 @@ if (
           </Routes>
         </main>
         <footer>
-          {import.meta.env.DEV && (
-            <a href="/prototype">Відкрити прототип Житомира</a>
-          )}
+          <a href="/">Знайти заклад у Житомирі</a>
           <NavLink to="/diagnostics">
             <Activity />
             Стан сервера

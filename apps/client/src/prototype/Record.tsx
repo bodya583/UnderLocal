@@ -186,7 +186,12 @@ function Facts({ p, mode, m, view, details, menu, distance }: Loaded & Props) {
                       {title(i.name)}
                       {i.portion && <small>{title(i.portion)}</small>}
                       {i.description && <small>{title(i.description)}</small>}
-                      {i.photo && <small>{title(i.photo.alt)}</small>}
+                      {i.photo && (
+                        <small>
+                          <Photo tile={5} />
+                          {title(i.photo.alt)}
+                        </small>
+                      )}
                     </span>
                     <strong>
                       {i.priceMinor === null ? t.noPrice : price(i.priceMinor)}
@@ -220,6 +225,16 @@ function Facts({ p, mode, m, view, details, menu, distance }: Loaded & Props) {
         </div>
         <h3>{title(p.name)}</h3>
       </div>
+      {full && !!p.photos.length && (
+        <div className="gallery">
+          {p.photos.map((media, index) => (
+            <figure key={index}>
+              <Photo tile={5} />
+              <figcaption>{title(media.alt)}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
       {full && p.description && (
         <p className="description">{title(p.description)}</p>
       )}

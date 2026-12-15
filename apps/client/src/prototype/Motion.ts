@@ -29,7 +29,9 @@ export function useHandoff(screen: string) {
     pending.current = null;
     if (!move || reduced()) return;
     const { from, image } = move;
-    const element = document.querySelector<HTMLElement>(move.target);
+    const element =
+      document.querySelector<HTMLElement>(move.target) ??
+      document.querySelector<HTMLElement>('dialog[open] .panel-body .skeleton');
     if (!element) return;
     const dest = element.getBoundingClientRect();
     if (!dest.width) return;

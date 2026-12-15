@@ -24,7 +24,7 @@ import {
   serializeRoute,
   type Filters,
 } from '@underlocal/contracts/fynway';
-import { prototype } from './PointPicker';
+
 export const initial = parseRoute(
   location.pathname === '/explore' ? location.search : '',
 );
@@ -78,7 +78,7 @@ export function useScreens(filters: Filters, view: string) {
     };
   }, []);
   useLayoutEffect(() => {
-    if (!prototype) {
+    {
       const url =
         current.screen === 'menu' || current.screen === 'detail'
           ? '/places/' + current.id + (current.screen === 'menu' ? '/menu' : '')
@@ -105,6 +105,21 @@ export function useScreens(filters: Filters, view: string) {
           )
         : null;
       const target = current.focus?.isConnected ? current.focus : action;
+      if (current.action && !target && dialog) {
+        const expected = current.action;
+        const observer = new MutationObserver(() => {
+          const el = dialog.querySelector<HTMLElement>(
+            '[data-return="' + CSS.escape(expected) + '"]',
+          );
+          if (el) {
+            if (document.activeElement?.closest('.panel-bar'))
+              el.focus({ preventScroll: true });
+            observer.disconnect();
+          }
+        });
+        observer.observe(dialog, { childList: true, subtree: true });
+        setTimeout(() => observer.disconnect(), 3500);
+      }
       (
         target ??
         dialog?.querySelector('button') ??

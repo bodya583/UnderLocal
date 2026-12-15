@@ -9,7 +9,6 @@ import {
   Table2,
   FlaskConical,
   ChevronDown,
-  Check,
   LocateFixed,
   List,
   X,
@@ -20,7 +19,7 @@ import {
   RotateCcw,
   MapPinOff,
 } from 'lucide-react';
-import { center as O, prototype, PointPicker } from './PointPicker';
+import { center as O, PointPicker } from './PointPicker';
 import { useTitle } from '../Shell';
 import type { Filters, PlaceSummary } from '@underlocal/contracts/fynway';
 import { useHandoff } from './Motion';
@@ -28,11 +27,10 @@ import { Brand } from '../Brand';
 import { blank, Choices, Controls } from './Controls';
 import { useCopy, Switch } from './locale';
 import { RecordView } from './Record';
-import { Panel, Place, MenuView } from './Panels';
+import { Panel } from './Panels';
 import { Rows, Table, Loading, SortingMenu } from './Results';
 import { useCatalogue, useCategories } from './catalogue';
-import { Scheme } from './Scheme';
-import { find, ordered, type Sort, type Order } from './guide';
+import { ordered, type Sort, type Order } from './guide';
 import { initial, useScreens } from './history';
 import './style.css';
 import './map.css';
@@ -40,16 +38,6 @@ import './panels.css';
 import './welcome.css';
 
 const VectorMap = lazy(() => import('./VectorMap'));
-const cases = [
-  'normal',
-  'delay',
-  'error',
-  'empty',
-  'offline',
-  'denied',
-  'long',
-] as const;
-type Scenario = (typeof cases)[number];
 const compact = matchMedia('(max-width: 820px)');
 const original: Order = { field: 'standard', descending: false };
 export default function Discovery() {
@@ -76,47 +64,52 @@ export default function Discovery() {
     return () => compact.removeEventListener('change', resize);
   }, []);
   const [order, setOrder] = useState<Order>(original);
-  const [scenario, setScenario] = useState<Scenario>('normal');
-  const [fakeBusy, setBusy] = useState(false);
   const [hover, highlight] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const screen = current.screen;
   const results = frames.some((f) => f.screen === 'results');
   const take = useHandoff(screen);
+  const [reveal, revealNow] = useState(false);
+  useEffect(() => {
+    if (!reveal) return;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    function stop() {
+      revealNow(false);
+    }
+    if (!results || screen !== 'results' || motion.matches) {
+      stop();
+      return;
+    }
+    const timer = setTimeout(stop, 425);
+    motion.addEventListener('change', stop);
+    window.addEventListener('resize', stop);
+    return () => {
+      clearTimeout(timer);
+      motion.removeEventListener('change', stop);
+      window.removeEventListener('resize', stop);
+    };
+  }, [screen, reveal, results]);
   const editing = frames.some((f) => f.screen === 'filters');
   useEffect(() => {
     if (screen === 'results') setDraft(applied);
   }, [screen, applied]);
   const { catalog, retry: retryCats } = useCategories();
-  const live = useCatalogue(applied, results && !prototype);
+  const live = useCatalogue(applied, results);
   const [mapFailed, flagMap] = useState(false);
   const [groupIds, setGroup] = useState<string[]>([]);
-  const busy = prototype ? fakeBusy : live.loading && !live.data;
-  const query = useMemo(
-    () =>
-      !prototype
-        ? { data: live.data?.data ?? [] }
-        : find(paused ? { ...applied, radiusMeters: null } : applied),
-    [applied, paused, live.data],
-  );
-  const failed =
-    (live.issue && !live.data) || scenario === 'error' || 'error' in query;
+  const busy = live.loading && !live.data;
+  const failed = live.issue && !live.data;
   const places = useMemo(
-    () =>
-      ordered('data' in query && scenario !== 'empty' ? query.data : [], order),
-    [query, scenario, order],
+    () => ordered(live.data?.data ?? [], order),
+    [live.data, order],
   );
   const selected = places.find((p) => p.id === current.id);
-  const long = scenario === 'long';
+  const long = false;
   const limited =
     Number(!!applied.averageBillMaxMinor) + Number(!!applied.radiusMeters);
   const active = selected?.id ?? hover;
   const pending = !!draft.radiusMeters && !draft.origin;
-  useEffect(() => {
-    if (!fakeBusy) return;
-    const timer = setTimeout(() => setBusy(false), 1900);
-    return () => clearTimeout(timer);
-  }, [fakeBusy, applied]);
+
   useEffect(() => {
     if (screen !== 'results') return;
     function key(e: KeyboardEvent) {
@@ -151,7 +144,6 @@ export default function Discovery() {
     setApplied(next);
     setDraft(next);
     if (!next.origin && order.field === 'byRange') setOrder(original);
-    setBusy(scenario === 'delay');
     highlight('');
   }
   function update(changes: Partial<Filters>) {
@@ -174,6 +166,7 @@ export default function Discovery() {
     setView('map');
     setOrder(original);
     apply(value);
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) revealNow(true);
     open('results');
   }
   function locate(origin: Filters['origin']) {
@@ -192,8 +185,6 @@ export default function Discovery() {
   function reset() {
     apply(blank);
     setOrder(original);
-    setScenario('normal');
-    setBusy(false);
   }
   const listing = { places, select, long, active };
   const sorting = { order, sort, origin: !!applied.origin };
@@ -226,7 +217,7 @@ export default function Discovery() {
     preview: t.place,
     detail: t.moreInfo,
     menu: t.menu,
-    group: prototype ? t.overlap : t.nearbyGroup,
+    group: t.nearbyGroup,
   }[screen];
   useTitle(title || (results ? t.title : t.home));
   return (
@@ -263,6 +254,9 @@ export default function Discovery() {
               aria-label={t.search}
               placeholder={t.search}
               maxLength={80}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') live.retry();
+              }}
               value={applied.q}
               onChange={(e) => apply({ q: e.target.value })}
             />
@@ -282,8 +276,7 @@ export default function Discovery() {
           </div>
         )}
         <div className="utilities">
-          {(prototype ||
-            catalog?.meta.mode === 'demo' ||
+          {(catalog?.meta.mode === 'demo' ||
             live.data?.meta.mode === 'demo') && (
             <button
               className="demo"
@@ -293,7 +286,7 @@ export default function Discovery() {
               onClick={() => open('lab')}
             >
               <FlaskConical />
-              <span>{prototype ? t.demo : t.shortDemo}</span>
+              <span>{t.shortDemo}</span>
               <small>{t.shortDemo}</small>
               <ChevronDown />
             </button>
@@ -426,8 +419,6 @@ export default function Discovery() {
               key={
                 view +
                 '-' +
-                scenario +
-                '-' +
                 [
                   applied.q,
                   applied.category,
@@ -456,7 +447,6 @@ export default function Discovery() {
                     onClick={
                       failed
                         ? () => {
-                            setScenario('normal');
                             live.retry();
                           }
                         : reset
@@ -491,7 +481,7 @@ export default function Discovery() {
                   {limited ? ' · ' + limited : ''}
                 </button>
               )}
-              {scenario === 'offline' || mapFailed ? (
+              {mapFailed ? (
                 <div className="message">
                   <MapPinOff />
                   <h3>{t.mapFail}</h3>
@@ -505,14 +495,13 @@ export default function Discovery() {
                     className="secondary"
                     onClick={() => {
                       flagMap(false);
-                      setScenario('normal');
                     }}
                   >
                     <RefreshCw />
                     {t.retry}
                   </button>
                 </div>
-              ) : !prototype ? (
+              ) : (
                 <Suspense fallback={<Loading />}>
                   <VectorMap
                     places={places}
@@ -530,19 +519,6 @@ export default function Discovery() {
                     }}
                   />
                 </Suspense>
-              ) : (
-                <Scheme
-                  places={message ? [] : places}
-                  active={active}
-                  origin={!!applied.origin}
-                  point={point}
-                  highlight={highlight}
-                  choose={(group) => {
-                    take('.marker button:focus span', 'dialog[open]');
-                    if (group.length > 1) open('group', group[0].id);
-                    else open('preview', group[0].id);
-                  }}
-                />
               )}
             </div>
           )}
@@ -563,8 +539,14 @@ export default function Discovery() {
             )}
           </div>
         )}
+      {reveal && results && (
+        <div className="parting" aria-hidden="true">
+          <i />
+          <i />
+        </div>
+      )}
       <Panel
-        demo={prototype || catalog?.meta.mode === 'demo'}
+        demo={catalog?.meta.mode === 'demo'}
         screen={screen}
         back={back}
         close={close}
@@ -578,34 +560,13 @@ export default function Discovery() {
       >
         {screen === 'lab' && (
           <>
-            <p>{prototype ? t.mode : t.previewMode}</p>
-            {!prototype && (
+            <p>{t.previewMode}</p>
+            {
               <a className="secondary" href="/team/login">
                 {t.team}
                 <ArrowRight />
               </a>
-            )}
-            {prototype && (
-              <>
-                <h4>{t.conditions}</h4>
-                <div className="scenarios">
-                  {cases.map((c) => (
-                    <button
-                      key={c}
-                      aria-pressed={scenario === c}
-                      onClick={() => {
-                        setScenario(c);
-                        setBusy(results && c === 'delay');
-                        back();
-                      }}
-                    >
-                      {t[c]}
-                      {scenario === c && <Check />}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
+            }
           </>
         )}
         {screen === 'filters' && (
@@ -647,27 +608,23 @@ export default function Discovery() {
             <div className="point-symbol">
               <LocateFixed />
             </div>
-            {scenario === 'denied' && (
-              <p role="status" className="warn">
-                {t.noGPS}
-              </p>
-            )}
             {pending && <p className="notice">{t.pending}</p>}
-            {!prototype && (
+            {
               <PointPicker
                 active={screen === 'origin'}
                 choose={locate}
                 value={draft.origin}
               />
+            }
+            {catalog?.meta.mode === 'demo' && (
+              <button
+                className="secondary demo-point"
+                onClick={() => locate(O)}
+              >
+                <LocateFixed />
+                {t.use}
+              </button>
             )}
-            {prototype && <p>{t.simHelp}</p>}
-            <button
-              className={prototype ? 'primary' : 'secondary'}
-              onClick={() => locate(O)}
-            >
-              <LocateFixed />
-              {t.use}
-            </button>
             {(draft.origin || draft.radiusMeters) && (
               <button className="secondary" onClick={() => locate(null)}>
                 {draft.origin ? t.clear : t.remove}
@@ -691,16 +648,10 @@ export default function Discovery() {
           <Rows
             {...listing}
             active=""
-            places={places.filter((p) =>
-              !prototype
-                ? groupIds.includes(p.id)
-                : p.point.lat === selected.point.lat &&
-                  p.point.lng === selected.point.lng,
-            )}
+            places={places.filter((p) => groupIds.includes(p.id))}
           />
         )}
-        {!prototype &&
-          selected &&
+        {selected &&
           (screen === 'preview' ||
             screen === 'detail' ||
             screen === 'menu') && (
@@ -719,26 +670,6 @@ export default function Discovery() {
               }}
             />
           )}
-        {prototype &&
-          (screen === 'preview' || screen === 'detail') &&
-          selected && (
-            <Place
-              p={selected}
-              long={long}
-              full={screen === 'detail'}
-              details={() => {
-                take('.preview .photo', '.detail .photo');
-                open('detail', selected.id);
-              }}
-              menu={() => {
-                take('.preview .photo', '.menu .photo');
-                open('menu', selected.id);
-              }}
-            />
-          )}
-        {prototype && screen === 'menu' && selected && (
-          <MenuView p={selected} />
-        )}
       </Panel>
     </main>
   );

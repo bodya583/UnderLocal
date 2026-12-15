@@ -3,8 +3,7 @@ import { LocateFixed, MapPin } from 'lucide-react';
 import { point, type Point } from '@underlocal/contracts/fynway';
 import { useCopy } from './locale';
 export const center = { lat: 50.25, lng: 28.65 };
-export const prototype =
-  import.meta.env.DEV && location.pathname === '/prototype';
+
 function decimal(s: string) {
   return /^[-+]?(?:\d+([.,]\d+)?|[.,]\d+)$/.test(s.trim())
     ? Number(s.replace(',', '.'))

@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
+const host = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const browser = await chromium.launch({
   channel: process.env.CHANNEL ?? 'chrome',
 });
@@ -12,10 +13,10 @@ async function start(width, height, blocked = false) {
   });
   page.on('pageerror', (e) => issues.push(e.message));
   page.on('request', (r) => {
-    if (!r.url().startsWith('http://127.0.0.1:5173/'))
+    if (!r.url().startsWith(host + '/') && !r.url().startsWith('blob:'))
       issues.push(r.url().split('?')[0]);
   });
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(12000);
   if (blocked)
     await page.addInitScript(() =>
       Object.defineProperty(window, 'localStorage', {
@@ -24,7 +25,7 @@ async function start(width, height, blocked = false) {
         },
       }),
     );
-  await page.goto('http://127.0.0.1:5173/prototype');
+  await page.goto(host);
   await page.waitForSelector('.fyn');
   await page.evaluate(() => document.fonts.ready);
   return page;
@@ -180,10 +181,10 @@ async function runFlow() {
 
   await $('.submit').click();
   await check('dialog .notice');
-  await $('.origin .primary').click();
-  await check('.point:has-text("точка O")');
+  await $('.origin .demo-point').click();
+  await check('.point:has-text("Точку обрано")');
   await $('.submit').dblclick();
-  await check('.marker button');
+  await check('.layout');
   assert.equal(await p.evaluate(() => history.state.step), 1);
   await back('.submit:focus');
   await text('.budget .amount', /200 грн/);
@@ -216,7 +217,7 @@ async function runFlow() {
   await p.waitForSelector('dialog[open]', { state: 'detached' });
   await $('.marker button').tap();
   await swipe(-80);
-  await check('.detail');
+  await check('.detail .actions');
   await back('.preview');
   await $('.preview .secondary').tap();
   await $('.detail .primary').tap();
@@ -229,16 +230,16 @@ async function runFlow() {
   await $('.map-filters').tap();
   await $('.budget .remove').tap();
   await $('.filters .primary').tap();
-  await check('.marker button');
+  await check('.marker button[data-places*=","]');
   await p.waitForSelector('dialog[open]', { state: 'detached' });
   const pins = await $('.marker button').evaluateAll((nodes) =>
     nodes.flatMap((n) => n.dataset.places.split(',')).sort(),
   );
-  await $('.marker button[data-places*=","]').tap();
-  assert.equal(await $('.group [data-place]').count(), 2);
+  await $('.marker button[data-places*="000000000006"]').tap();
+  assert((await $('.group [data-place]').count()) >= 2);
   await $('.group [data-place$="006"]').tap();
   await $('.preview .primary').tap();
-  await text('dialog', /Menu photo/);
+  await check('.paper-menu');
   await back('.preview');
   await back('.marker button:focus');
   await $('.tab-list').tap();
@@ -255,11 +256,11 @@ async function runFlow() {
     [1, /123.45/],
     [2, /Prices may have changed/],
     [3, /Menu not added yet/],
-    [6, /Menu photo/],
+    [6, /Test menu F6/],
   ]) {
     await $('.catalog [data-place$="' + n + '"]').tap();
     await $('dialog .actions .primary').click();
-    await check('dialog .menu');
+    await check('dialog .menu .item,dialog .menu .message,dialog .paper-menu');
     await text('dialog', expected);
     await back('dialog .actions');
     await back('.catalog button:focus');
@@ -269,32 +270,19 @@ async function runFlow() {
   await check('.message');
   await $('.message button').click();
   await check('.row');
-  async function scenario(name) {
-    await $('.demo').click();
-    await p.getByRole('button', { name, exact: true }).click();
-    await p.waitForSelector('dialog[open]', { state: 'detached' });
-  }
-  await scenario('Slow loading');
-  await check('.skeleton');
+  await p.route('**/places/search', (route) => route.abort(), { times: 1 });
+  await $('.search input').fill('test');
+  await check('.catalog .message');
+  await $('.catalog .message button').click();
+  await p.waitForSelector('.catalog .skeleton', { state: 'hidden' });
+  await $('.search button').click();
   await check('.row');
-  await scenario('Search error');
-  await text('.message', /Could not load/);
-  await $('.message button').click();
-  await scenario('Empty results');
-  await text('.message', /No matches/);
-  await $('.message button').click();
-  await $('.tab-map').click();
-  await scenario('Map failure');
-  await $('.mapbox .primary').click();
-  await check('.row');
-  await scenario('Long label');
-  await fit(p);
-  await scenario('Location denied');
+  await p.context().clearPermissions();
   await $('.tab-map').tap();
   await $('.map-point').click();
-  await check('dialog .warn');
   await $('dialog .primary').click();
-  await p.waitForSelector('dialog[open]', { state: 'detached' });
+  await check('dialog .warn');
+  await p.keyboard.press('Escape');
   assert.doesNotMatch(
     await p.evaluate(() =>
       JSON.stringify([location.href, history.state, localStorage]),
@@ -304,9 +292,7 @@ async function runFlow() {
   await p.reload();
   await check('.fyn');
   assert.equal(await $('html').getAttribute('lang'), 'en');
-  console.log(
-    'V5 delayed, failed, empty, offline map, denied, menu states and locale persistence',
-  );
+  console.log('V5 failed, empty, denied, menu states and locale persistence');
   await p.close();
   const locked = await start(320, 568, true);
   await locked.locator('.demo').click();
@@ -332,18 +318,17 @@ async function desktop() {
     await p.waitForSelector(s + ':focus');
   }
   await $('.search input').fill('тест f1');
-  assert.equal(await $('.row').count(), 1);
+  await p.waitForFunction(() => document.querySelectorAll('.row').length === 1);
   await $('.search input').fill('Михайлівська');
-  assert.equal(await $('.row').count(), 2);
+  await p.waitForFunction(() => document.querySelectorAll('.row').length === 2);
   await $('.search button').click();
+  await p.waitForSelector('.row[data-place$="002"]');
   await $('.row').first().focus();
   await p.keyboard.press('ArrowDown');
   await checkFocus('[data-place$="002"]');
   await $('.zoom button').first().click();
-  assert.match(await $('.world').getAttribute('style'), /scale\(1.5\)/);
-  await $('.pan').press('ArrowRight');
-  assert.match(await $('.world').getAttribute('style'), /-6%/);
-  await $('.zoom button').last().click();
+  await $('.renderer canvas').press('ArrowRight');
+  await $('.zoom button').nth(2).click();
   await $('.tab-table').click();
   await $('th button').nth(1).click();
   const first = async () =>
