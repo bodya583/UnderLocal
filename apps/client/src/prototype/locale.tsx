@@ -7,6 +7,17 @@ import {
 } from 'react';
 
 const uk = {
+  loadMore: 'Показати ще',
+  changed: 'Каталог оновився. Показуємо першу сторінку.',
+  crosshair: 'Обрати центр карти',
+  offlineMap: 'Фон карти недоступний. Точки залишаються на карті.',
+  charts: 'Графік у картці',
+  missingPin: 'Цей заклад відсутній серед завантажених результатів.',
+  previewMode:
+    'Заклади, адреси, ціни й фото ілюстративні. Відстані обчислено за умовними координатами.',
+  apiIssue: 'Не вдалося завантажити дані',
+  offlineNet: 'Перевірте підключення до мережі.',
+  dataFail: 'Дані тимчасово недоступні',
   lat: 'Широта',
   lng: 'Довгота',
   locate: 'Визначити моє місце',
@@ -127,6 +138,17 @@ const uk = {
   query: 'Пошуковий запит',
 };
 const en: typeof uk = {
+  loadMore: 'Load more',
+  changed: 'Catalogue changed. Showing the first page.',
+  crosshair: 'Use map centre',
+  offlineMap: 'Basemap unavailable. Pins remain visible.',
+  charts: 'See hours',
+  missingPin: 'This place is outside the loaded results.',
+  previewMode:
+    'Places, addresses, prices and photos are illustrative. Distances use fictional coordinates.',
+  apiIssue: 'Could not load data',
+  offlineNet: 'You are offline. Check your connection.',
+  dataFail: 'Data temporarily unavailable',
   lat: 'Latitude',
   lng: 'Longitude',
   locate: 'Use my location',

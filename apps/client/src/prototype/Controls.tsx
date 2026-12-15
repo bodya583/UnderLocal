@@ -33,7 +33,8 @@ export function Choices({
   value,
   update,
   hero = false,
-}: Input & { hero?: boolean }) {
+  available,
+}: Input & { hero?: boolean; available?: string[] }) {
   const { lang, t } = useCopy();
   return (
     <div className={hero ? 'cuisines' : 'choices'}>
@@ -46,25 +47,27 @@ export function Choices({
           {t.all}
         </button>
       )}
-      {categories.map((c) => {
-        const active = value.category === c.key;
-        return (
-          <button
-            key={c.key}
-            aria-pressed={active}
-            data-category={c.key}
-            onClick={() => update({ category: active ? null : c.key })}
-          >
-            <CategoryArt kind={c.key} />
-            <span>{c.label[lang]}</span>
-            {active && hero && (
-              <i className="picked">
-                <Check />
-              </i>
-            )}
-          </button>
-        );
-      })}
+      {categories
+        .filter((c) => !available || available.includes(c.key))
+        .map((c) => {
+          const active = value.category === c.key;
+          return (
+            <button
+              key={c.key}
+              aria-pressed={active}
+              data-category={c.key}
+              onClick={() => update({ category: active ? null : c.key })}
+            >
+              <CategoryArt kind={c.key} />
+              <span>{c.label[lang]}</span>
+              {active && hero && (
+                <i className="picked">
+                  <Check />
+                </i>
+              )}
+            </button>
+          );
+        })}
     </div>
   );
 }

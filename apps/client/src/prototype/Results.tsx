@@ -11,6 +11,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import type { PlaceSummary } from '@underlocal/contracts/fynway';
+import { prototype } from './PointPicker';
 import { story, type Order, type Sort } from './guide';
 import { useCopy } from './locale';
 import { Brand } from '../Brand';
@@ -27,6 +28,16 @@ type Sorting = { order: Order; sort: (field: Sort) => void };
 
 export function Status({ p }: { p: PlaceSummary }) {
   const { t } = useCopy();
+  if (!prototype)
+    return (
+      <span className={'status ' + (p.temporaryClosed ? 'closed' : '')}>
+        {p.temporaryClosed
+          ? t.temporary
+          : p.checks.hoursAt
+            ? t.charts
+            : t.hourShort}
+      </span>
+    );
   // The fixed demo time is Tuesday at 12:00 in Kyiv.
   return (
     <span

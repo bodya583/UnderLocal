@@ -44,6 +44,11 @@ export function Panel(props: Props) {
     if (visible) retain(props);
   }, [props, visible]);
   useLayoutEffect(() => {
+    if (visible) return;
+    const timer = setTimeout(() => retain(null), 360);
+    return () => clearTimeout(timer);
+  }, [visible]);
+  useLayoutEffect(() => {
     const el = dialog.current!;
     if (visible) {
       if (!el.open) el.showModal();

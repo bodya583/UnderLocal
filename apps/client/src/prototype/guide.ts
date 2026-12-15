@@ -1,3 +1,4 @@
+import { prototype } from './PointPicker';
 import { publicDemo } from '@underlocal/contracts/demo';
 import {
   normalize,
@@ -78,7 +79,23 @@ const stories: Record<
     y: 49,
   },
 };
-export const story = (p: PlaceSummary) => stories[p.id.slice(-1)];
+export function story(p: PlaceSummary) {
+  const seed = p.id.startsWith('00000000-0000-4000-8000-00000000000')
+    ? stories[p.id.slice(-1)]
+    : undefined;
+  if (prototype && seed) return seed;
+  return {
+    title: p.name.original,
+    address: p.address.original,
+    genre: seed?.genre ?? 'Заклад',
+    en: seed?.en ?? 'Food & drink',
+    tile: seed?.tile ?? null,
+    section: '',
+    item: '',
+    x: 50,
+    y: 50,
+  };
+}
 export function find(filters: Filters) {
   const response = demo.search(filters);
   if (!filters.q || 'error' in response) return response;

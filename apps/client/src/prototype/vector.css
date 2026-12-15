@@ -1,0 +1,123 @@
+.renderer,
+.map-art,
+.pins {
+  position: absolute;
+  inset: 0;
+}
+.map-art {
+  pointer-events: none;
+}
+.vector {
+  background: var(--land);
+}
+.pins {
+  pointer-events: none;
+  overflow: hidden;
+}
+.pins .marker,
+.pins .origin-dot {
+  transition: none;
+  left: 0;
+  top: 0;
+}
+.pins .marker button {
+  pointer-events: auto;
+}
+.pins .marker span,
+.pins .marker b {
+  max-width: 200px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
+}
+.pins .marker b {
+  width: max-content;
+}
+.pins .origin-dot {
+  translate: -50% -50%;
+}
+.vector .zoom {
+  bottom: 64px;
+}
+.vector .target {
+  width: 32px;
+  height: 32px;
+  color: var(--deep);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px white);
+}
+.confirm-center {
+  position: absolute;
+  bottom: 76px;
+  left: 50%;
+  translate: -50%;
+  z-index: 4;
+}
+.maplibregl-ctrl-attrib a {
+  display: inline;
+  min-height: 0;
+  min-width: 0;
+}
+.maplibregl-ctrl-bottom-right {
+  max-width: 100%;
+}
+.maplibregl-map .maplibregl-canvas {
+  outline-offset: -3px;
+}
+.maplibregl-map canvas:focus-visible {
+  outline: 3px solid var(--blue);
+}
+.paging {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  padding: 4px 12px;
+  z-index: 3;
+}
+.paging button {
+  color: var(--deep);
+}
+.paging span {
+  font-size: 0.875rem;
+}
+@media (max-width: 820px) {
+  .vector .zoom {
+    bottom: 48px;
+  }
+  .pins .marker b {
+    max-width: 145px;
+  }
+  .vector .credit {
+    bottom: 6px;
+  }
+}
+.pins .marker button,
+.pins .marker span {
+  width: max-content;
+}
+.pins .marker button {
+  max-width: min(200px, 50vw);
+}
+.pins .marker span {
+  max-width: 100%;
+}
+.vector .zoom {
+  gap: 0;
+}
+.map-art {
+  background: var(--land);
+}
+@media (max-height: 600px) {
+  .vector .zoom {
+    bottom: 4px;
+  }
+  .vector .zoom button {
+    height: 44px;
+  }
+}

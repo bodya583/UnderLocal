@@ -13,3 +13,4 @@ test-results/
 *.sql.gz
 *.pem
 *.key
+apps/client/public/positron.json

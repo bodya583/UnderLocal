@@ -135,7 +135,7 @@ export function Scheme({
               multiple = group.length > 1;
             const Icon = multiple
               ? Layers2
-              : [Utensils, Coffee, CakeSlice, Utensils, Croissant][s.tile];
+              : [Utensils, Coffee, CakeSlice, Utensils, Croissant][s.tile ?? 0];
             const hot = group.some((row) => row.id === active);
             const text = multiple
               ? count(group.length)

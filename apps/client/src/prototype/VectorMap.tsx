@@ -1,0 +1,372 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Map as Renderer,
+  setWorkerUrl,
+  type GeoJSONSource,
+  type StyleSpecification,
+} from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import {
+  Coffee,
+  Layers2,
+  Utensils,
+  CakeSlice,
+  Plus,
+  Minus,
+  Maximize,
+  LocateFixed,
+  Crosshair,
+  MapPin,
+} from 'lucide-react';
+import {
+  toMap,
+  fromMap,
+  type PlaceSummary,
+  type Point,
+} from '@underlocal/contracts/fynway';
+import { Tool } from './art';
+import { Cartography } from './Cartography';
+import { useCopy } from './locale';
+import './vector.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+setWorkerUrl(workerUrl);
+
+const external = import.meta.env.VITE_OPENFREEMAP === '1';
+const city: [number, number] = [28.65, 50.261];
+let camera = { center: city, zoom: 13.35 };
+export function mapCenter() {
+  return fromMap(camera.center);
+}
+function circle(o: Point, r: number) {
+  const rad = Math.PI / 180,
+    lat = o.lat * rad,
+    d = r / 6371000;
+  return Array.from({ length: 97 }, (_, i) => {
+    const angle = ((i % 96) * Math.PI) / 48;
+    const y = Math.asin(
+      Math.sin(lat) * Math.cos(d) +
+        Math.cos(lat) * Math.sin(d) * Math.cos(angle),
+    );
+    return [
+      o.lng +
+        Math.atan2(
+          Math.sin(angle) * Math.sin(d) * Math.cos(lat),
+          Math.cos(d) - Math.sin(lat) * Math.sin(y),
+        ) /
+          rad,
+      y / rad,
+    ];
+  });
+}
+type Props = {
+  places: PlaceSummary[];
+  active?: string;
+  origin: Point | null;
+  radius: number | null;
+  choose: (rows: PlaceSummary[]) => void;
+  highlight: (id: string) => void;
+  point: () => void;
+  fail: () => void;
+  useCenter: (value: Point) => void;
+};
+export default function VectorMap(props: Props) {
+  const { t, price, count } = useCopy();
+  const canvas = useRef<HTMLDivElement>(null);
+  const bg = useRef<HTMLDivElement>(null);
+  const pins = useRef<HTMLDivElement>(null);
+  const map = useRef<Renderer | null>(null);
+  const [ready, setReady] = useState(0);
+  const [tiles, problem] = useState(false);
+  const [picking, pick] = useState(false);
+  const [scale, measure] = useState(0);
+  useEffect(() => {
+    const el = canvas.current!;
+    let renderer: Renderer;
+    const style: StyleSpecification = { version: 8, sources: {}, layers: [] };
+    try {
+      renderer = new Renderer({
+        container: el,
+        style: external ? '/positron.json' : style,
+        ...camera,
+        bearing: external ? 0 : -32,
+        zoom:
+          camera.center === city
+            ? 13.35 +
+              Math.min(0, Math.log2(Math.max(240, el.clientHeight) / 710))
+            : camera.zoom,
+        hash: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        maxPitch: 0,
+        minZoom: 5,
+        maxZoom: 19,
+        attributionControl: external ? { compact: false } : false,
+      });
+    } catch {
+      props.fail();
+      return;
+    }
+    map.current = renderer;
+    renderer.touchZoomRotate.disableRotation();
+    function move() {
+      const mid = renderer.getCenter();
+      camera = { center: [mid.lng, mid.lat], zoom: renderer.getZoom() };
+      if (bg.current) {
+        const c = renderer.project(city);
+        bg.current.style.transform =
+          'translate(' +
+          ((c.x - el.clientWidth / 2) % el.clientWidth) +
+          'px,' +
+          ((c.y - el.clientHeight / 2) % el.clientHeight) +
+          'px) scale(' +
+          Math.max(1, Math.min(4, 2 ** (camera.zoom - 13.35))) +
+          ')';
+      }
+      pins.current
+        ?.querySelectorAll<HTMLElement>('[data-lat]')
+        .forEach((node) => {
+          const xy = renderer.project([
+            Number(node.dataset.lng),
+            Number(node.dataset.lat),
+          ]);
+          node.style.transform = 'translate(' + xy.x + 'px,' + xy.y + 'px)';
+        });
+    }
+    renderer.on('move', move);
+    renderer.on('moveend', () => measure((v) => v + 1));
+    renderer.on('style.load', () => setReady((v) => v + 1));
+    renderer.on('error', (e) => {
+      if ('tile' in e) problem(true);
+      else props.fail();
+    });
+    renderer.on('webglcontextlost', props.fail);
+    renderer.on('resize', move);
+    const observer = new ResizeObserver(() => {
+      renderer.resize();
+      measure((v) => v + 1);
+    });
+    observer.observe(el);
+    const timer = setTimeout(() => {
+      if (!renderer.isStyleLoaded() && !renderer.getSource('places'))
+        props.fail();
+    }, 12000);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      map.current = null;
+      renderer.remove();
+    };
+  }, []);
+  const { places, origin, radius } = props;
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    const features = places.map((p) => ({
+      type: 'Feature' as const,
+      id: p.id,
+      properties: { id: p.id },
+      geometry: { type: 'Point' as const, coordinates: toMap(p.point) },
+    }));
+    const source = m.getSource<GeoJSONSource>('places');
+    const collection = { type: 'FeatureCollection' as const, features };
+    if (source) void source.setData(collection);
+    else m.addSource('places', { type: 'geojson', data: collection });
+    const area = {
+      type: 'FeatureCollection' as const,
+      features:
+        origin && radius
+          ? [
+              {
+                type: 'Feature' as const,
+                properties: {},
+                geometry: {
+                  type: 'Polygon' as const,
+                  coordinates: [circle(origin, radius)],
+                },
+              },
+            ]
+          : [],
+    };
+    const ring = m.getSource<GeoJSONSource>('radius');
+    if (ring) void ring.setData(area);
+    else {
+      m.addSource('radius', { type: 'geojson', data: area });
+      m.addLayer({
+        id: 'area',
+        type: 'fill',
+        source: 'radius',
+        paint: { 'fill-color': '#0038fd', 'fill-opacity': 0.085 },
+      });
+      m.addLayer({
+        id: 'edge',
+        type: 'line',
+        source: 'radius',
+        paint: {
+          'line-color': '#0038fd',
+          'line-width': 2,
+          'line-dasharray': [3, 3],
+        },
+      });
+    }
+  }, [ready, places, origin, radius]);
+  const groups: { x: number; y: number; rows: PlaceSummary[] }[] = [];
+  const m = map.current;
+  if (m && ready)
+    for (const p of places) {
+      const { x, y } = m.project(toMap(p.point));
+      const existing = groups.find(
+        (g) => Math.abs(x - g.x) < 134 && Math.abs(y - g.y) < 80,
+      );
+      if (existing) existing.rows.push(p);
+      else groups.push({ x, y, rows: [p] });
+    }
+  useLayoutEffect(() => {
+    if (ready) map.current?.fire('move');
+  }, [ready, scale, places, origin]);
+  function fit() {
+    if (!m) return;
+    const points = places.map((p) => toMap(p.point));
+    if (!points.length) {
+      m.jumpTo({ center: city, zoom: 13.35 });
+      return;
+    }
+    const xs = points.map((p) => p[0]),
+      ys = points.map((p) => p[1]);
+    m.fitBounds(
+      [
+        [Math.min(...xs), Math.min(...ys)],
+        [Math.max(...xs), Math.max(...ys)],
+      ],
+      {
+        padding: Math.max(
+          15,
+          Math.min(
+            108,
+            m.getContainer().clientHeight * 0.24,
+            m.getContainer().clientWidth * 0.24,
+          ),
+        ),
+        maxZoom: 16,
+        duration: matchMedia('(prefers-reduced-motion:reduce)').matches
+          ? 0
+          : 320,
+      },
+    );
+  }
+  return (
+    <section className="map vector" aria-label={t.map}>
+      {!external && (
+        <div ref={bg} className="map-art">
+          <Cartography />
+        </div>
+      )}
+      <div className="renderer" ref={canvas} />
+      <div ref={pins} className="pins">
+        {groups.map(({ rows }, index) => {
+          const p = rows[0],
+            multiple = rows.length > 1;
+          const Icon = multiple
+            ? Layers2
+            : p.categoryKeys.includes('lunch')
+              ? Utensils
+              : p.categoryKeys.includes('dessert')
+                ? CakeSlice
+                : Coffee;
+          const text = multiple
+            ? count(rows.length)
+            : p.averageBillMinor === null
+              ? p.name.original
+              : price(p.averageBillMinor);
+          return (
+            <div
+              key={p.id}
+              data-lat={p.point.lat}
+              data-lng={p.point.lng}
+              className={
+                'marker' +
+                (rows.some((r) => r.id === props.active) ? ' hot' : '')
+              }
+            >
+              <button
+                data-places={rows.map((p) => p.id).join(',')}
+                aria-label={
+                  (multiple ? t.overlap : p.name.original) + ' · ' + text
+                }
+                onMouseEnter={() => props.highlight(p.id)}
+                onMouseLeave={() => props.highlight('')}
+                onFocus={() => props.highlight(p.id)}
+                onBlur={() => props.highlight('')}
+                onClick={() => props.choose(rows)}
+                style={{ animationDelay: Math.min(index, 6) * 35 + 'ms' }}
+              >
+                <span>
+                  <Icon />
+                  {text}
+                </span>
+              </button>
+              {!multiple && p.averageBillMinor !== null && (
+                <b>{p.name.original}</b>
+              )}
+            </div>
+          );
+        })}
+        {origin && (
+          <span
+            role="img"
+            aria-label={t.chosen}
+            className="origin-dot"
+            data-lat={origin.lat}
+            data-lng={origin.lng}
+          />
+        )}
+      </div>
+      <button
+        className={'map-point' + (origin ? ' is-set' : '')}
+        onClick={props.point}
+        aria-label={t.location}
+      >
+        <LocateFixed />
+        <span>{origin ? t.chosen : t.location}</span>
+      </button>
+      <div className="zoom">
+        <Tool label={t.zoomIn} onClick={() => m?.zoomIn()}>
+          <Plus />
+        </Tool>
+        <Tool label={t.zoomOut} onClick={() => m?.zoomOut()}>
+          <Minus />
+        </Tool>
+        <Tool label={t.center} onClick={fit}>
+          <Maximize />
+        </Tool>
+        <Tool label={t.crosshair} onClick={() => pick(!picking)}>
+          <Crosshair />
+        </Tool>
+      </div>
+      {picking && (
+        <>
+          <Crosshair className="target" />
+          <button
+            className="primary confirm-center"
+            onClick={() => {
+              pick(false);
+              props.useCenter(mapCenter());
+            }}
+          >
+            {t.crosshair}
+          </button>
+        </>
+      )}
+      {!external && (
+        <span className="credit">
+          <MapPin />
+          {t.sim}
+        </span>
+      )}
+      {tiles && (
+        <span className="credit" role="status">
+          {t.offlineMap}
+        </span>
+      )}
+    </section>
+  );
+}

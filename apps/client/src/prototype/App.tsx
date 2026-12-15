@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -29,6 +29,7 @@ import { blank, Choices, Controls } from './Controls';
 import { useCopy, Switch } from './locale';
 import { Panel, Place, MenuView } from './Panels';
 import { Rows, Table, Loading, SortingMenu } from './Results';
+import { useCatalogue, useCategories } from './catalogue';
 import { Scheme } from './Scheme';
 import { find, ordered, type Sort, type Order } from './guide';
 import { initial, useScreens } from './history';
@@ -37,6 +38,7 @@ import './map.css';
 import './panels.css';
 import './welcome.css';
 
+const VectorMap = lazy(() => import('./VectorMap'));
 const cases = [
   'normal',
   'delay',
@@ -74,7 +76,7 @@ export default function Discovery() {
   }, []);
   const [order, setOrder] = useState<Order>(original);
   const [scenario, setScenario] = useState<Scenario>('normal');
-  const [busy, setBusy] = useState(false);
+  const [fakeBusy, setBusy] = useState(false);
   const [hover, highlight] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const screen = current.screen;
@@ -84,11 +86,20 @@ export default function Discovery() {
   useEffect(() => {
     if (screen === 'results') setDraft(applied);
   }, [screen, applied]);
+  const { catalog, retry: retryCats } = useCategories();
+  const live = useCatalogue(applied, results && !prototype);
+  const [mapFailed, flagMap] = useState(false);
+  const [groupIds, setGroup] = useState<string[]>([]);
+  const busy = prototype ? fakeBusy : live.loading && !live.data;
   const query = useMemo(
-    () => find(paused ? { ...applied, radiusMeters: null } : applied),
-    [applied, paused],
+    () =>
+      !prototype
+        ? { data: live.data?.data ?? [] }
+        : find(paused ? { ...applied, radiusMeters: null } : applied),
+    [applied, paused, live.data],
   );
-  const failed = scenario === 'error' || 'error' in query;
+  const failed =
+    (live.issue && !live.data) || scenario === 'error' || 'error' in query;
   const places = useMemo(
     () =>
       ordered('data' in query && scenario !== 'empty' ? query.data : [], order),
@@ -101,10 +112,10 @@ export default function Discovery() {
   const active = selected?.id ?? hover;
   const pending = !!draft.radiusMeters && !draft.origin;
   useEffect(() => {
-    if (!busy) return;
+    if (!fakeBusy) return;
     const timer = setTimeout(() => setBusy(false), 1900);
     return () => clearTimeout(timer);
-  }, [busy, applied]);
+  }, [fakeBusy, applied]);
   useEffect(() => {
     if (screen !== 'results') return;
     function key(e: KeyboardEvent) {
@@ -270,21 +281,36 @@ export default function Discovery() {
           </div>
         )}
         <div className="utilities">
-          <button
-            className="demo"
-            aria-label={t.lab}
-            title={t.lab}
-            data-return="lab"
-            onClick={() => open('lab')}
-          >
-            <FlaskConical />
-            <span>{prototype ? t.demo : t.shortDemo}</span>
-            <small>{t.shortDemo}</small>
-            <ChevronDown />
-          </button>
+          {(prototype ||
+            catalog?.meta.mode === 'demo' ||
+            live.data?.meta.mode === 'demo') && (
+            <button
+              className="demo"
+              aria-label={t.lab}
+              title={t.lab}
+              data-return="lab"
+              onClick={() => open('lab')}
+            >
+              <FlaskConical />
+              <span>{prototype ? t.demo : t.shortDemo}</span>
+              <small>{t.shortDemo}</small>
+              <ChevronDown />
+            </button>
+          )}
           <Switch />
         </div>
       </header>
+      {catalog === null && (
+        <button className="invalid-filters" onClick={retryCats}>
+          {t.dataFail} · {t.retry}
+        </button>
+      )}
+      {live.changed && (
+        <button className="invalid-filters" onClick={live.dismiss}>
+          {t.changed}
+          <X />
+        </button>
+      )}
       {results && invalid && (
         <button className="invalid-filters" onClick={() => dismiss(false)}>
           {t.badFilter}
@@ -311,7 +337,12 @@ export default function Discovery() {
                 <X />
               </button>
             )}
-            <Choices value={draft} update={update} hero />
+            <Choices
+              available={catalog?.data.map((c) => c.key)}
+              value={draft}
+              update={update}
+              hero
+            />
             <button
               className="browse"
               data-return="all"
@@ -357,7 +388,11 @@ export default function Discovery() {
                   {limited > 0 && <b>{limited}</b>}
                 </button>
               </div>
-              <Choices value={applied} update={apply} />
+              <Choices
+                available={catalog?.data.map((c) => c.key)}
+                value={applied}
+                update={apply}
+              />
               {limited > 0 && (
                 <div className="limits">
                   {applied.averageBillMaxMinor !== null && (
@@ -408,10 +443,23 @@ export default function Discovery() {
                 <div className="message">
                   {failed ? <CloudOff /> : <SearchX />}
                   <h3>{failed ? t.failed : t.none}</h3>
-                  <p>{failed ? t.retryInfo : t.lead}</p>
+                  <p>
+                    {failed
+                      ? !navigator.onLine
+                        ? t.offlineNet
+                        : t.retryInfo
+                      : t.lead}
+                  </p>
                   <button
                     className="primary"
-                    onClick={failed ? () => setScenario('normal') : reset}
+                    onClick={
+                      failed
+                        ? () => {
+                            setScenario('normal');
+                            live.retry();
+                          }
+                        : reset
+                    }
                   >
                     {failed ? <RefreshCw /> : <RotateCcw />}
                     {failed ? t.retry : t.resetAll}
@@ -442,7 +490,7 @@ export default function Discovery() {
                   {limited ? ' · ' + limited : ''}
                 </button>
               )}
-              {scenario === 'offline' ? (
+              {scenario === 'offline' || mapFailed ? (
                 <div className="message">
                   <MapPinOff />
                   <h3>{t.mapFail}</h3>
@@ -454,12 +502,33 @@ export default function Discovery() {
                   </button>
                   <button
                     className="secondary"
-                    onClick={() => setScenario('normal')}
+                    onClick={() => {
+                      flagMap(false);
+                      setScenario('normal');
+                    }}
                   >
                     <RefreshCw />
                     {t.retry}
                   </button>
                 </div>
+              ) : !prototype ? (
+                <Suspense fallback={<Loading />}>
+                  <VectorMap
+                    places={places}
+                    active={active}
+                    origin={applied.origin}
+                    radius={applied.radiusMeters}
+                    point={point}
+                    highlight={highlight}
+                    fail={() => flagMap(true)}
+                    useCenter={(origin) => apply({ origin })}
+                    choose={(group) => {
+                      setGroup(group.map((p) => p.id));
+                      take('.marker button:focus span', 'dialog[open]');
+                      open(group.length > 1 ? 'group' : 'preview', group[0].id);
+                    }}
+                  />
+                </Suspense>
               ) : (
                 <Scheme
                   places={message ? [] : places}
@@ -479,6 +548,20 @@ export default function Discovery() {
           {tabs}
         </div>
       )}
+      {results &&
+        live.data &&
+        (live.data.meta.hasMore || live.data.meta.page > 1) && (
+          <div className="paging">
+            <span>
+              {places.length} / {live.data.meta.total}
+            </span>
+            {live.data.meta.hasMore && (
+              <button disabled={live.loading} onClick={live.more}>
+                {live.loading ? t.loading : live.issue ? t.retry : t.loadMore}
+              </button>
+            )}
+          </div>
+        )}
       <Panel
         screen={screen}
         back={back}
@@ -493,29 +576,43 @@ export default function Discovery() {
       >
         {screen === 'lab' && (
           <>
-            <p>{t.mode}</p>
-            <h4>{t.conditions}</h4>
-            <div className="scenarios">
-              {cases.map((c) => (
-                <button
-                  key={c}
-                  aria-pressed={scenario === c}
-                  onClick={() => {
-                    setScenario(c);
-                    setBusy(results && c === 'delay');
-                    back();
-                  }}
-                >
-                  {t[c]}
-                  {scenario === c && <Check />}
-                </button>
-              ))}
-            </div>
+            <p>{prototype ? t.mode : t.previewMode}</p>
+            {!prototype && (
+              <a className="secondary" href="/team/login">
+                {t.team}
+                <ArrowRight />
+              </a>
+            )}
+            {prototype && (
+              <>
+                <h4>{t.conditions}</h4>
+                <div className="scenarios">
+                  {cases.map((c) => (
+                    <button
+                      key={c}
+                      aria-pressed={scenario === c}
+                      onClick={() => {
+                        setScenario(c);
+                        setBusy(results && c === 'delay');
+                        back();
+                      }}
+                    >
+                      {t[c]}
+                      {scenario === c && <Check />}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
         {screen === 'filters' && (
           <>
-            <Choices value={draft} update={update} />
+            <Choices
+              available={catalog?.data.map((c) => c.key)}
+              value={draft}
+              update={update}
+            />
             <Controls
               value={draft}
               update={update}
@@ -576,14 +673,27 @@ export default function Discovery() {
             )}
           </>
         )}
+        {screen === 'preview' &&
+          !selected &&
+          (busy ? (
+            <Loading />
+          ) : (
+            <div className="message">
+              <p>{t.missingPin}</p>
+              <a className="primary" href={'/places/' + current.id}>
+                {t.details}
+              </a>
+            </div>
+          ))}
         {screen === 'group' && selected && (
           <Rows
             {...listing}
             active=""
-            places={places.filter(
-              (p) =>
-                p.point.lat === selected.point.lat &&
-                p.point.lng === selected.point.lng,
+            places={places.filter((p) =>
+              !prototype
+                ? groupIds.includes(p.id)
+                : p.point.lat === selected.point.lat &&
+                  p.point.lng === selected.point.lng,
             )}
           />
         )}
