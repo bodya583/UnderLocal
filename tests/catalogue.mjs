@@ -1,3 +1,4 @@
+import { mockMap } from './map-tiles.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const b = await chromium.launch({ channel: process.env.CHANNEL ?? 'chrome' });
@@ -7,6 +8,7 @@ try {
     viewport: { width: 1360, height: 870 },
     reducedMotion: 'reduce',
   });
+  await mockMap(p);
   p.setDefaultTimeout(12000);
   const queries = [];
   const errors = [];

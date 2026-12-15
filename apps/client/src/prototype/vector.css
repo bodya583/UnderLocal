@@ -132,3 +132,58 @@
   line-height: 1.3;
   box-shadow: 0 1px 5px #12397714;
 }
+
+.vector .maplibregl-ctrl-bottom-left {
+  max-width: calc(100% - 64px);
+  z-index: 3;
+}
+.vector .maplibregl-ctrl-attrib {
+  margin: 0 0 6px 8px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font:
+    500 12px/1.45 'Golos Text Variable',
+    sans-serif;
+  background: #ffffffef;
+  color: #304b6c;
+}
+.vector .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.vector .maplibregl-ctrl-attrib a:hover {
+  text-decoration: underline;
+}
+.vector .map-retry {
+  bottom: 58px;
+  padding: 0 4px 0 12px;
+  gap: 0;
+  line-height: 1.35;
+  left: 12px;
+  max-width: min(344px, calc(100% - 94px));
+  font-size: 0.8rem;
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.vector .map-retry button {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--deep);
+  font-weight: 650;
+}
+.vector .map-retry svg {
+  width: 18px;
+  height: 18px;
+}
+
+.vector .maplibregl-ctrl-scale {
+  margin: 0 0 3px 14px;
+  font:
+    600 11px/1.3 'Golos Text Variable',
+    sans-serif;
+  color: #244064;
+  padding: 1px 4px;
+  border-color: #435f80;
+  border-width: 0 1px 2px;
+  text-align: center;
+  background: #ffffffc4;
+}

@@ -3,7 +3,8 @@ import {
   Map as Renderer,
   setWorkerUrl,
   type GeoJSONSource,
-  type StyleSpecification,
+  AttributionControl,
+  ScaleControl,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
@@ -12,7 +13,8 @@ import {
   Maximize,
   LocateFixed,
   Crosshair,
-  MapPin,
+  RefreshCw,
+  X,
 } from 'lucide-react';
 import {
   toMap,
@@ -22,16 +24,33 @@ import {
 } from '@underlocal/contracts/fynway';
 import { story } from './guide';
 import { Photo, Tool } from './art';
-import { Cartography } from './Cartography';
+import { cityStyle } from './cityStyle';
 import { useCopy } from './locale';
 import './vector.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 setWorkerUrl(workerUrl);
 
-const external = import.meta.env.VITE_OPENFREEMAP === '1';
-const city: [number, number] = [28.65, 50.261];
+const openFreeMap = import.meta.env.VITE_OPENFREEMAP === '1';
+const city: [number, number] = [28.65, 50.26];
 let centeredOn: Point | null = null;
 let camera = { center: city, zoom: 13.35 };
+let autoFrame = true;
+let lastRadius: number | null = null;
+// Leave space above the pins for their price tags and the floating toolbar.
+function cityView(el: HTMLElement) {
+  const h = el.clientHeight;
+  const usable = Math.max(64, h - 196);
+  const zoom = Math.min(
+    13.55,
+    Math.log2(
+      (usable * 360 * Math.cos((city[1] * Math.PI) / 180)) / (512 * 0.02),
+    ),
+  );
+  const shift =
+    (Math.min(36, h * 0.08) * 360 * Math.cos((city[1] * Math.PI) / 180)) /
+    (512 * 2 ** zoom);
+  return { center: [city[0], city[1] + shift] as [number, number], zoom };
+}
 export function mapCenter() {
   return fromMap(camera.center);
 }
@@ -68,9 +87,19 @@ type Props = {
   useCenter: (value: Point) => void;
 };
 export default function VectorMap(props: Props) {
+  const { lang } = useCopy();
+  const [attempt, retry] = useState(0);
+  return (
+    <CityMap
+      key={lang + attempt}
+      {...props}
+      retry={() => retry((v) => v + 1)}
+    />
+  );
+}
+function CityMap(props: Props & { retry: () => void }) {
   const { t, price, count, lang } = useCopy();
   const canvas = useRef<HTMLDivElement>(null);
-  const bg = useRef<HTMLDivElement>(null);
   const pins = useRef<HTMLDivElement>(null);
   const map = useRef<Renderer | null>(null);
   const [ready, setReady] = useState(0);
@@ -80,67 +109,44 @@ export default function VectorMap(props: Props) {
   useEffect(() => {
     const el = canvas.current!;
     let renderer: Renderer;
-    const style: StyleSpecification = { version: 8, sources: {}, layers: [] };
     try {
       renderer = new Renderer({
         container: el,
-        style: external ? '/positron.json' : style,
-        ...camera,
-        bearing: external ? 0 : -32,
-        zoom:
-          camera.center === city
-            ? 13.35 +
-              Math.min(
-                0,
-                Math.log2(
-                  Math.max(240, el.clientHeight) /
-                    (el.clientWidth < 660 ? 770 : 710),
-                ),
-              )
-            : camera.zoom,
+        style: openFreeMap ? '/positron.json' : cityStyle(lang),
+        ...(autoFrame ? cityView(el) : camera),
+        bearing: 0,
+        renderWorldCopies: false,
         hash: false,
         dragRotate: false,
         pitchWithRotate: false,
         maxPitch: 0,
         minZoom: 5,
         maxZoom: 19,
-        attributionControl: external ? { compact: false } : false,
+        attributionControl: false,
+        locale: {
+          'Map.Title': t.map,
+          'ScaleControl.Meters': t.m,
+          'ScaleControl.Kilometers': t.km,
+        },
       });
     } catch {
       props.fail();
       return;
     }
+    renderer.addControl(
+      new AttributionControl({ compact: false }),
+      'bottom-left',
+    );
+    renderer.addControl(new ScaleControl({ maxWidth: 92 }), 'bottom-left');
+    renderer.getCanvas().setAttribute('aria-description', t.mapControls);
     map.current = renderer;
-    if (el.clientHeight < 600 && camera.center === city) {
-      // Shift the initial view without moving the centre used by the crosshair.
-      const offset = Math.max(0, 76 - el.clientHeight * 0.1125);
-      const center = renderer.unproject([
-        el.clientWidth / 2,
-        el.clientHeight / 2 - offset,
-      ]);
-      renderer.jumpTo({ center });
-    }
+    renderer.on('movestart', (e) => {
+      if (e.originalEvent) autoFrame = false;
+    });
     renderer.touchZoomRotate.disableRotation();
     function move() {
       const mid = renderer.getCenter();
       camera = { center: [mid.lng, mid.lat], zoom: renderer.getZoom() };
-      if (bg.current) {
-        const c = renderer.project(city);
-        bg.current.style.transform =
-          'translate(' +
-          Math.max(
-            -el.clientWidth * 0.2,
-            Math.min(el.clientWidth * 0.2, c.x - el.clientWidth / 2),
-          ) +
-          'px,' +
-          Math.max(
-            -el.clientHeight * 0.2,
-            Math.min(el.clientHeight * 0.2, c.y - el.clientHeight / 2),
-          ) +
-          'px) scale(' +
-          Math.max(1, Math.min(4, 2 ** (camera.zoom - 13.35))) +
-          ')';
-      }
       pins.current
         ?.querySelectorAll<HTMLElement>('[data-lat]')
         .forEach((node) => {
@@ -158,13 +164,16 @@ export default function VectorMap(props: Props) {
     renderer.on('moveend', () => measure((v) => v + 1));
     renderer.on('style.load', () => setReady((v) => v + 1));
     renderer.on('error', (e) => {
-      if ('tile' in e) problem(true);
+      if ('tile' in e || ('sourceId' in e && e.sourceId === 'streets-osm'))
+        problem(true);
       else props.fail();
     });
     renderer.on('webglcontextlost', props.fail);
     renderer.on('resize', move);
     const observer = new ResizeObserver(() => {
       renderer.resize();
+      if (autoFrame && el.clientWidth && el.clientHeight)
+        renderer.jumpTo(cityView(el));
       measure((v) => v + 1);
     });
     observer.observe(el);
@@ -184,9 +193,13 @@ export default function VectorMap(props: Props) {
   const { places, origin, radius } = props;
   useLayoutEffect(() => {
     const renderer = map.current;
-    if (!renderer || !ready || centeredOn === origin) return;
+    if (!renderer || !ready || (centeredOn === origin && lastRadius === radius))
+      return;
     centeredOn = origin;
-    if (origin && radius) {
+    lastRadius = radius;
+    autoFrame = !origin;
+    if (origin && !radius) renderer.jumpTo({ center: toMap(origin) });
+    else if (origin && radius) {
       const elem = renderer.getContainer();
       const size = Math.max(
         180,
@@ -200,7 +213,7 @@ export default function VectorMap(props: Props) {
           Math.max(5, Math.log2((meters * size) / (1024 * radius))),
         ),
       });
-    } else if (!origin) renderer.jumpTo({ center: city, zoom: 13.35 });
+    } else if (!origin) renderer.jumpTo(cityView(renderer.getContainer()));
   }, [ready, origin, radius]);
   useEffect(() => {
     const m = map.current;
@@ -271,9 +284,11 @@ export default function VectorMap(props: Props) {
     if (!m) return;
     const points = places.map((p) => toMap(p.point));
     if (!points.length) {
-      m.jumpTo({ center: city, zoom: 13.35 });
+      autoFrame = true;
+      m.jumpTo(cityView(m.getContainer()));
       return;
     }
+    autoFrame = false;
     const xs = points.map((p) => p[0]),
       ys = points.map((p) => p[1]);
     m.fitBounds(
@@ -283,13 +298,14 @@ export default function VectorMap(props: Props) {
       ],
       {
         padding: Math.max(
-          15,
+          16,
           Math.min(
-            108,
-            m.getContainer().clientHeight * 0.24,
-            m.getContainer().clientWidth * 0.24,
+            101,
+            m.getContainer().clientHeight * 0.25,
+            m.getContainer().clientWidth * 0.3,
           ),
         ),
+        offset: [0, 22],
         maxZoom: 16,
         duration: matchMedia('(prefers-reduced-motion:reduce)').matches
           ? 0
@@ -299,11 +315,6 @@ export default function VectorMap(props: Props) {
   }
   return (
     <section className="map vector" aria-label={t.map}>
-      {!external && (
-        <div ref={bg} className="map-art">
-          <Cartography />
-        </div>
-      )}
       <div className="renderer" ref={canvas} />
       <div ref={pins} className="pins">
         {groups.map(({ rows }, index) => {
@@ -372,10 +383,22 @@ export default function VectorMap(props: Props) {
         <span>{origin ? t.chosen : t.location}</span>
       </button>
       <div className="zoom">
-        <Tool label={t.zoomIn} onClick={() => m?.zoomIn()}>
+        <Tool
+          label={t.zoomIn}
+          onClick={() => {
+            autoFrame = false;
+            m?.zoomIn();
+          }}
+        >
           <Plus />
         </Tool>
-        <Tool label={t.zoomOut} onClick={() => m?.zoomOut()}>
+        <Tool
+          label={t.zoomOut}
+          onClick={() => {
+            autoFrame = false;
+            m?.zoomOut();
+          }}
+        >
           <Minus />
         </Tool>
         <Tool label={t.center} onClick={fit}>
@@ -399,15 +422,15 @@ export default function VectorMap(props: Props) {
           </button>
         </>
       )}
-      {!external && (
-        <span className="credit">
-          <MapPin />
-          {t.sim}
-        </span>
-      )}
       {tiles && (
-        <span className="credit" role="status">
+        <span className="credit map-retry" role="status">
           {t.offlineMap}
+          <button onClick={props.retry} aria-label={t.retry}>
+            <RefreshCw />
+          </button>
+          <button aria-label={t.close} onClick={() => problem(false)}>
+            <X />
+          </button>
         </span>
       )}
     </section>

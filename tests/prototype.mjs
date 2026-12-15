@@ -1,3 +1,4 @@
+import { mockMap, vectorTile } from './map-tiles.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
@@ -11,9 +12,14 @@ async function start(width, height, blocked = false) {
     viewport: { width, height },
     hasTouch: true,
   });
+  await mockMap(page);
   page.on('pageerror', (e) => issues.push(e.message));
   page.on('request', (r) => {
-    if (!r.url().startsWith(host + '/') && !r.url().startsWith('blob:'))
+    if (
+      !r.url().startsWith(host + '/') &&
+      !r.url().startsWith('blob:') &&
+      !vectorTile.test(r.url())
+    )
       issues.push(r.url().split('?')[0]);
   });
   page.setDefaultTimeout(12000);

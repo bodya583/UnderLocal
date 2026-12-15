@@ -113,7 +113,7 @@ const uk = {
   loadMore: 'Показати ще',
   changed: 'Каталог оновився. Показуємо першу сторінку.',
   crosshair: 'Обрати центр карти',
-  offlineMap: 'Фон карти недоступний. Точки залишаються на карті.',
+  offlineMap: 'Не вдалося завантажити карту.',
   charts: 'Графік у картці',
   missingPin: 'Цей заклад відсутній серед завантажених результатів.',
   previewMode:
@@ -129,7 +129,7 @@ const uk = {
   gpsError: 'Не вдалося визначити місце. Введіть координати вручну.',
   gpsTimeout: 'Час очікування вичерпано. Спробуйте ще раз.',
   privacy:
-    'Координати потрібні для обчислення відстаней. Після оновлення сторінки точка зникне.',
+    'Координати потрібні для обчислення відстаней. Після оновлення сторінки точка зникне. Постачальник карти бачить ділянку, яку ви переглядаєте.',
   chosen: 'Точку обрано',
   inactive: 'Радіус поки не діє. Обрати точку',
   badFilter: 'Некоректні фільтри пропущено',
@@ -194,7 +194,8 @@ const uk = {
   list: 'Список',
   table: 'Таблиця',
   search: 'Назва закладу або адреса',
-  sim: 'Демонстраційна карта',
+  mapControls:
+    'Переміщайте карту стрілками, змінюйте масштаб клавішами + та −.',
   billShort: 'Сер. чек',
   opened: 'Відчинено',
   hourShort: 'Графік невідомий',
@@ -331,7 +332,7 @@ const en: typeof uk = {
   loadMore: 'Load more',
   changed: 'Catalogue changed. Showing the first page.',
   crosshair: 'Use map centre',
-  offlineMap: 'Basemap unavailable. Pins remain visible.',
+  offlineMap: 'Could not load the map.',
   charts: 'See hours',
   missingPin: 'This place is outside the loaded results.',
   previewMode:
@@ -347,7 +348,7 @@ const en: typeof uk = {
   gpsError: 'Location unavailable. Enter coordinates manually.',
   gpsTimeout: 'Location timed out. Try again.',
   privacy:
-    'Coordinates are used to calculate distances. Reloading clears your point.',
+    'Coordinates are used to calculate distances. Reloading clears your point. The map provider sees the area in view.',
   chosen: 'Point set',
   inactive: 'Radius paused. Choose a point',
   badFilter: 'Invalid filters skipped',
@@ -412,7 +413,7 @@ const en: typeof uk = {
   list: 'List',
   table: 'Table',
   search: 'Search by name or address',
-  sim: 'Simulated map',
+  mapControls: 'Use arrow keys to move the map and + or − to zoom.',
   billShort: 'Avg. bill',
   opened: 'Open',
   hourShort: 'Hours unknown',

@@ -31,7 +31,7 @@ export const headers: express.RequestHandler = (_req, res, next) => {
   const tiles =
     process.env.VITE_OPENFREEMAP === '1'
       ? ' https://tiles.openfreemap.org'
-      : '';
+      : ' https://vector.openstreetmap.org';
   res.set({
     'Content-Security-Policy': [
       "default-src 'self'",
@@ -48,7 +48,7 @@ export const headers: express.RequestHandler = (_req, res, next) => {
     ].join('; '),
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
   });
   next();

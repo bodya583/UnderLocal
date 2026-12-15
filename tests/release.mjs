@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readdirSync, readFileSync } from 'node:fs';
+import { mockMap, vectorTile } from './map-tiles.mjs';
 import { chromium } from 'playwright';
 const host = 'http://127.0.0.1:43954';
 const node = process.execPath;
@@ -71,6 +72,7 @@ try {
   assert.equal(auth.headers.get('cache-control'), 'no-store');
   const p = await b.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
+  await mockMap(p);
   const requests = [];
   p.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text().slice(0, 170));
@@ -84,12 +86,22 @@ try {
       (url) => url.includes('VectorMap') || url.includes('/Team-'),
     ),
   );
+  assert(!requests.some((url) => vectorTile.test(url)));
+  const tile = p.waitForResponse(vectorTile, { timeout: 12000 });
   await p.click('.browse');
+  await p.waitForSelector(
+    '.maplibregl-ctrl-attrib a[href="https://www.openstreetmap.org/copyright"]',
+  );
+  assert.equal((await tile).status(), 200);
+  assert(requests.some((url) => vectorTile.test(url)));
   await p.waitForSelector('.marker button', { timeout: 12000 });
   assert(requests.some((url) => url.includes('maplibre-gl-worker')));
   assert(
     !requests.some(
-      (url) => !url.startsWith(host + '/') && !url.startsWith('blob:'),
+      (url) =>
+        !url.startsWith(host + '/') &&
+        !url.startsWith('blob:') &&
+        !vectorTile.test(url),
     ),
   );
   await p.reload();

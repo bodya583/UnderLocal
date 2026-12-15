@@ -1,3 +1,4 @@
+import { mockMap } from './map-tiles.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const host = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
@@ -26,6 +27,7 @@ try {
     viewport: { width: 390, height: 844 },
     hasTouch: true,
   });
+  await mockMap(p);
   p.setDefaultTimeout(15000);
   const cdp = await p.context().newCDPSession(p);
   await cdp.send('Network.enable');
