@@ -25,7 +25,7 @@ import type { Filters, PlaceSummary } from '@underlocal/contracts/fynway';
 import { useHandoff } from './Motion';
 import { Brand } from '../Brand';
 import { blank, Choices, Controls } from './Controls';
-import { Locale, useCopy, Switch } from './locale';
+import { useCopy, Switch } from './locale';
 import { Panel, Place, MenuView } from './Panels';
 import { Rows, Table, Loading, SortingMenu } from './Results';
 import { Scheme } from './Scheme';
@@ -48,7 +48,7 @@ const cases = [
 type Scenario = (typeof cases)[number];
 const compact = matchMedia('(max-width: 820px)');
 const original: Order = { field: 'standard', descending: false };
-function Discovery() {
+export default function Discovery() {
   const { t, count, price, length } = useCopy();
   const { current, open, back, frames, close, home } = useScreens();
   const [draft, setDraft] = useState<Filters>(blank);
@@ -571,12 +571,5 @@ function Discovery() {
         {screen === 'menu' && selected && <MenuView p={selected} />}
       </Panel>
     </main>
-  );
-}
-export default function App() {
-  return (
-    <Locale>
-      <Discovery />
-    </Locale>
   );
 }

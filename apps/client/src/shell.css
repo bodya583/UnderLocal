@@ -1,0 +1,37 @@
+.fallback {
+  min-height: 100dvh;
+  background: var(--surface);
+  padding: 16px var(--gutter);
+}
+.fallback > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fallback section {
+  margin: 15vh auto;
+  max-width: 36rem;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+}
+.fallback .lucide {
+  width: 48px;
+  height: 48px;
+  color: var(--blue);
+}
+.fallback h1 {
+  font: 800 clamp(1.75rem, 4vw, 3rem)/1.1 var(--display);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.fallback .primary {
+  border-radius: 14px;
+}
+@media (forced-colors: active) {
+  button,
+  .primary {
+    border: 1px solid ButtonText;
+  }
+}

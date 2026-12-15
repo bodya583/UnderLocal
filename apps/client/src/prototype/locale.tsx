@@ -7,6 +7,8 @@ import {
 } from 'react';
 
 const uk = {
+  missing: 'Такої сторінки немає',
+  team: 'Для команди',
   city: 'Житомир',
   normal: 'Звичайний пошук',
   delay: 'Повільне завантаження',
@@ -113,6 +115,8 @@ const uk = {
   query: 'Пошуковий запит',
 };
 const en: typeof uk = {
+  missing: 'Page not found',
+  team: 'Team workspace',
   city: 'Zhytomyr',
   normal: 'Normal search',
   delay: 'Slow loading',
@@ -228,6 +232,7 @@ function read(): Language {
     return 'uk';
   }
 }
+document.documentElement.lang = read();
 const Lang = createContext<{ lang: Language; change: (v: Language) => void }>({
   lang: 'uk',
   change: () => {},
@@ -237,7 +242,7 @@ export function Locale({ children }: { children: ReactNode }) {
   const [warning, setWarning] = useState(false);
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = 'Fynway · ' + (lang === 'uk' ? uk.title : en.title);
+
     try {
       localStorage.setItem(key, lang);
     } catch {
