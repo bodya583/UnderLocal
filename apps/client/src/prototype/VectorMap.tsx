@@ -70,7 +70,7 @@ type Props = {
   useCenter: (value: Point) => void;
 };
 export default function VectorMap(props: Props) {
-  const { t, price, count } = useCopy();
+  const { t, price, count, lang } = useCopy();
   const canvas = useRef<HTMLDivElement>(null);
   const bg = useRef<HTMLDivElement>(null);
   const pins = useRef<HTMLDivElement>(null);
@@ -132,6 +132,9 @@ export default function VectorMap(props: Props) {
           node.style.transform = 'translate(' + xy.x + 'px,' + xy.y + 'px)';
         });
     }
+    const stop = () => renderer.stop();
+    window.addEventListener('popstate', stop);
+    el.addEventListener('pointerdown', stop);
     renderer.on('move', move);
     renderer.on('moveend', () => measure((v) => v + 1));
     renderer.on('style.load', () => setReady((v) => v + 1));
@@ -154,6 +157,8 @@ export default function VectorMap(props: Props) {
       clearTimeout(timer);
       observer.disconnect();
       map.current = null;
+      window.removeEventListener('popstate', stop);
+      el.removeEventListener('pointerdown', stop);
       renderer.remove();
     };
   }, []);
@@ -265,6 +270,10 @@ export default function VectorMap(props: Props) {
         {groups.map(({ rows }, index) => {
           const p = rows[0],
             multiple = rows.length > 1;
+          const displayName =
+            p.name.lang === lang
+              ? p.name.original
+              : (p.name.translation ?? p.name.original);
           const Icon = multiple
             ? Layers2
             : p.categoryKeys.includes('lunch')
@@ -275,7 +284,7 @@ export default function VectorMap(props: Props) {
           const text = multiple
             ? count(rows.length)
             : p.averageBillMinor === null
-              ? p.name.original
+              ? displayName
               : price(p.averageBillMinor);
           return (
             <div
@@ -290,7 +299,7 @@ export default function VectorMap(props: Props) {
               <button
                 data-places={rows.map((p) => p.id).join(',')}
                 aria-label={
-                  (multiple ? t.overlap : p.name.original) + ' · ' + text
+                  (multiple ? t.nearbyGroup : displayName) + ' · ' + text
                 }
                 onMouseEnter={() => props.highlight(p.id)}
                 onMouseLeave={() => props.highlight('')}
@@ -304,9 +313,7 @@ export default function VectorMap(props: Props) {
                   {text}
                 </span>
               </button>
-              {!multiple && p.averageBillMinor !== null && (
-                <b>{p.name.original}</b>
-              )}
+              {!multiple && p.averageBillMinor !== null && <b>{displayName}</b>}
             </div>
           );
         })}

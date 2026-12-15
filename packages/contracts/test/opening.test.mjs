@@ -31,3 +31,24 @@ test('Kyiv boundaries, unknown, split and overnight service, summer and winter',
     'https://www.google.com/maps/dir/?api=1&destination=50.25%2C28.65',
   );
 });
+test('H1–H2 exact Friday tail and lunch break', () => {
+  const p = publishedFixtures()[0].place;
+  const at = (time) => opening(p, Date.parse('2026-12-' + time + ':00+02:00'));
+  p.hours[4].intervals = [{ start: '22:00', end: '02:00', endDayOffset: 1 }];
+  for (const [time, status] of [
+    ['18T21:59', 'closed'],
+    ['18T22:00', 'opened'],
+    ['19T01:59', 'opened'],
+    ['19T02:00', 'closed'],
+  ])
+    assert.equal(at(time), status);
+  p.hours[4].intervals = [
+    { start: '09:00', end: '12:00', endDayOffset: 0 },
+    { start: '13:00', end: '18:00', endDayOffset: 0 },
+  ];
+  assert.equal(at('18T12:00'), 'closed');
+  assert.equal(at('18T13:00'), 'opened');
+  p.hours[3].state = 'unknown';
+  p.hours[3].intervals = [];
+  assert.equal(at('18T12:00'), 'hourShort');
+});

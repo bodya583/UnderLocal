@@ -202,6 +202,15 @@ try {
   assert.equal((await get(u + '/menu', {})).kind, 'none');
   await send(url + '/publish', { expectedVersion: 3 });
   assert.equal((await get(u + '/menu', {})).kind, 'structured');
+  const snapshot = sql('SELECT version FROM catalogue');
+  sql(
+    "ALTER TABLE change_log ADD CONSTRAINT test_audit_failure CHECK (action <> 'unpublish')",
+  );
+  await send(url + '/unpublish', { expectedVersion: 4 }, 503);
+  assert.equal(sql('SELECT version FROM catalogue'), snapshot);
+  assert.equal((await get(url)).version, 4);
+  assert.equal((await get(u + '/menu', {})).kind, 'structured');
+  sql('ALTER TABLE change_log DROP CONSTRAINT test_audit_failure');
   await send(url + '/unpublish', { expectedVersion: 4 });
   await call(u, 404);
   await call(u + '/menu', 404);
@@ -212,6 +221,36 @@ try {
   assert.equal(
     sql('SELECT count(*) FROM change_log'),
     process.env.TEST_UI ? '9' : '8',
+  );
+  const f6 = path + '/' + fixtureId(6);
+  const pending = await get(f6);
+  await save(f6, 1, pending.working);
+  const prior = await search({});
+  assert.equal(
+    prior.data.find((p) => p.id === fixtureId(6)).averageBillMinor,
+    25000,
+  );
+  const attempts = await Promise.all(
+    [a, b].map(
+      async (jar) =>
+        (
+          await fetch(host + f6 + '/publish', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              origin,
+              cookie: jar.cookie,
+              'x-csrf-token': jar.token,
+            },
+            body: JSON.stringify({ expectedVersion: 2 }),
+          })
+        ).status,
+    ),
+  );
+  assert.deepEqual(attempts.sort(), [200, 409]);
+  assert.equal(
+    Number((await search({})).meta.catalogVersion),
+    Number(prior.meta.catalogVersion) + 1,
   );
   await send(team + '/logout', {});
   await call(path, 401, 'GET', undefined, a);

@@ -468,7 +468,7 @@ export default function Discovery() {
               )}
             </div>
           </section>
-          {view !== 'table' && (
+          {view === 'map' && (
             <div className="mapbox">
               {view === 'map' && mobile && !message && (
                 <button
@@ -561,12 +561,10 @@ export default function Discovery() {
         {screen === 'lab' && (
           <>
             <p>{t.previewMode}</p>
-            {
-              <a className="secondary" href="/team/login">
-                {t.team}
-                <ArrowRight />
-              </a>
-            }
+            <a className="secondary" href="/team/login">
+              {t.team}
+              <ArrowRight />
+            </a>
           </>
         )}
         {screen === 'filters' && (
@@ -609,13 +607,11 @@ export default function Discovery() {
               <LocateFixed />
             </div>
             {pending && <p className="notice">{t.pending}</p>}
-            {
-              <PointPicker
-                active={screen === 'origin'}
-                choose={locate}
-                value={draft.origin}
-              />
-            }
+            <PointPicker
+              active={screen === 'origin'}
+              choose={locate}
+              value={draft.origin}
+            />
             {catalog?.meta.mode === 'demo' && (
               <button
                 className="secondary demo-point"

@@ -103,6 +103,13 @@ export default function Team() {
   useEffect(() => {
     if (issue) alert.current?.focus();
   }, [issue]);
+  useEffect(() => {
+    function restore(e: PageTransitionEvent) {
+      if (e.persisted) location.reload();
+    }
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
   function accept(entry: Entry) {
     setRecord(entry);
     change(entry.working);

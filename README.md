@@ -1,92 +1,42 @@
-# UnderLocal
+# Fynway · UnderLocal
 
-Демо каталогу закладів. Для запуску потрібні Node.js 24 LTS і pnpm 12.15.0.
+Пошук закладів Житомира двома мовами. React, Vite, Express, TypeScript та PostgreSQL. У демонстраційному режимі використовуються вигадані заклади, умовні адреси, ілюстрації й локальна схема. Публічні тайли вимкнено до підтвердження умов інтеграції.
 
-## Локальний запуск
+## Запуск на Windows
 
-Виконайте з кореня репозиторію
-
-```sh
-pnpm install
-pnpm dev
-```
-
-Клієнт відкривається за адресою [localhost:5173](http://localhost:5173).
-Запит [GET /health](http://localhost:3000/health) повертає `{"status":"ok"}`.
-Щоб змінити порт API, скопіюйте [.env.example](.env.example) у `.env`
-в корені, змініть `PORT` і перезапустіть сервер. Без файлу діє порт 3000.
-
-## Сторінки клієнта
-
-| Маршрут         | Файл                                              |
-| --------------- | ------------------------------------------------- |
-| `/`             | [Каталог](apps/client/src/pages/CatalogPage.tsx)  |
-| `/venues/:slug` | [Заклад](apps/client/src/pages/VenuePage.tsx)     |
-| `/favorites`    | [Обране](apps/client/src/pages/FavoritesPage.tsx) |
-| `/login`        | [Вхід](apps/client/src/pages/LoginPage.tsx)       |
-
-Приклад сторінки закладу — [/venues/ranok](http://localhost:5173/venues/ranok).
-Вхід та обране поки що мають лише заголовки.
-
-## Спільні дані
-
-Клієнт і сервер можуть імпортувати [тип і приклади](packages/contracts/src/index.ts)
-
-```ts
-import { demoVenues, type Venue } from '@underlocal/contracts';
-```
-
-Три заклади та посилання на меню вигадані. Межі чека вказані в гривнях.
-Невідомі ціни та відсутнє посилання на меню мають значення `null`.
-`pnpm dev` збирає пакет перед запуском застосунків і стежить за змінами.
-
-## Збірка та форматування
-
-- `pnpm build` збирає спільний пакет, клієнт і сервер у відповідні каталоги `dist`.
-- `pnpm format:check` перевіряє форматування через Prettier.
-- `pnpm format` застосовує спільні правила форматування.
-
-## Fynway · Windows PowerShell
-
-У корені UnderLocal використовуйте Node.js 24 LTS і pnpm 12.15.0.
-Vite обслуговує клієнт, Express відповідає на запити, а packages/contracts
-збирається до запуску обох застосунків. Локальну конфігурацію можна пропустити.
+Потрібні Node.js 24, pnpm 12.15.0 і порожня локальна PostgreSQL. Нижче наведено варіант із запущеним Docker для першого встановлення в чистому клоні. Для власної PostgreSQL та повторного запуску див. [інструкцію оператора](docs/fynway/LOCAL.md). Не копіюйте .env.example перед db:init.
 
 ```powershell
 pnpm install --frozen-lockfile
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-pnpm typecheck
 pnpm build
-pnpm test
-pnpm format:check
+pnpm db:init
+pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
-Відкрийте [перевірку API](http://127.0.0.1:5173/diagnostics).
-Через проксі [GET /api/health](http://127.0.0.1:5173/api/health) повертає
-`{"data":{"status":"ok","mode":"demo"}}`. Це перевірка процесу. Доступність
-PostgreSQL та /api/ready додасть P05. Для зупинки натисніть Ctrl+C.
-Якщо зайнято 3000, змініть PORT у кореневому .env і перезапустіть обидва процеси.
-Режим FYNWAY_MODE приймає demo або live і доступний лише серверу.
-Змінні VITE_ публічні, для цього запуску вони не потрібні.
+Відкрийте [Fynway](http://127.0.0.1:5173/) на 127.0.0.1. Для зупинки натисніть Ctrl+C. Vite передає /api на порт 3000. /api/health перевіряє процес, /api/ready перевіряє підключення до бази. Не передавайте приватні значення через змінні VITE_.
 
-Якщо порт 5173 зайнятий, після збірки виконайте в окремих терміналах з кореня
-`pnpm --filter @underlocal/server dev` та `pnpm --filter @underlocal/client dev --port 5174`.
-Після збірки `node tests/connection.mjs` у Chrome перевіряє зупинку й повтор
-на ізольованих портах 43617 і 43762. Для Edge задайте `$env:CHANNEL = "msedge"`.
-[Специфікація](docs/fynway/README.md) · [Аудит](docs/fynway/AUDIT.md) · [Нотатки гілки](docs/fynway/progress).
+| Адреса                                      | Призначення                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- |
+| / та /explore                               | Швидкий пошук, карта, список, таблиця                                                 |
+| /places/:id та /places/:id/menu             | Заклад і меню                                                                         |
+| /team/login та /team/places                 | Вхід команди та редактор. Для створення облікового запису потрібен локальний оператор |
+| /catalog, /venues/:slug, /favorites, /login | Початковий окремий київський приклад UnderLocal                                       |
+| /diagnostics                                | Перевірка API                                                                         |
 
-## Fynway · інтерактивний прототип P02.5
+## Перевірки
 
-Після `pnpm dev` відкрийте [прототип](http://127.0.0.1:5173/prototype).
-Маршрут доступний тільки в режимі розробки. Початковий каталог залишається на /.
-Усі заклади, ціни та дати перевірки умовні. Замість GPS оберіть тестову точку O.
+Виконайте `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm format:check`. Після запуску на чистому демонаборі перевірте у другому вікні PowerShell
 
-1. Виберіть каву, до 200 грн, радіус 1 км і точку O. На схемі залишиться F1.
-2. Відкрийте картку та меню. Ціна страви 123,45 грн. Перемкніть мову та поверніться.
-3. У фільтрах скиньте лише чек і застосуйте. На схемі буде спільна позначка F1 і F6. Порівняйте зі списком праворуч.
-4. Через кнопку «Прототип · тестові дані» перевірте затримку, помилки, відмову в геолокації та довгі назви. Оберіть звичайний пошук для відновлення.
+```powershell
+node tests/connection.mjs
+node tests/public.mjs
+node tests/shell.mjs
+node tests/point.mjs
+node tests/catalogue.mjs
+node tests/records.mjs
+node tests/prototype.mjs
+```
 
-Для повтору браузерних перевірок запустіть `node tests/prototype.mjs` у другому
-терміналі з кореня при відкритому сервері на 5173. Скрипт використовує
-локальний Chrome у нових ізольованих профілях. [Результати P02.5](docs/fynway/progress/P02.5.md).
+Остання команда перевіряє погоджені жести та макет на інтегрованому сайті. Браузерні перевірки потребують Chrome. Додаткові перевірки локального Docker `node tests/resilience.mjs`, `node apps/server/test/access.mjs` створюють окремі БД. [План](docs/fynway/README.md) · [Перебіг роботи](docs/fynway/progress) · [Локальна база та відновлення](docs/fynway/LOCAL.md).
