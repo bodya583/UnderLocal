@@ -1,230 +1,306 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { publicDemo } from '@underlocal/contracts/demo';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type PointerEvent,
+} from 'react';
+import {
+  ArrowLeft,
+  X,
+  BookOpen,
+  MapPin,
+  ReceiptText,
+  Clock3,
+  ChevronRight,
+  Navigation,
+  TriangleAlert,
+  BookOpenText,
+  Utensils,
+  CalendarCheck,
+} from 'lucide-react';
 import { freshness, type PlaceSummary } from '@underlocal/contracts/fynway';
-import { Icon, Food } from './art';
-import { Facts, PlaceName } from './Results';
-import { LocalText, Switch, useCopy } from './locale';
+import { Photo, CopyAddress } from './art';
+import { Switch, useCopy } from './locale';
+import { Bill, Status, Title } from './Results';
+import { demo, story } from './guide';
 
-export const demo = publicDemo();
-export function Panel({
-  children,
-  title,
-  back,
-  compact = false,
-}: {
+type Props = {
   children: ReactNode;
+  expand?: () => void;
+  screen: string;
   title: string;
   back: () => void;
-  compact?: boolean;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
+  close: () => void;
+  nested: boolean;
+};
+export function Panel(props: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const { t } = useCopy();
+  const visible = props.screen !== 'results' && props.screen !== 'home';
+  // Keep the outgoing content until the native dialog has finished sliding away.
+  const [previous, retain] = useState<Props | null>(null);
   useLayoutEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
+    if (visible) retain(props);
+  }, [props, visible]);
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    if (visible) {
+      if (!el.open) el.showModal();
+      else el.querySelector('button')?.focus({ preventScroll: true });
+    } else el.close();
+  }, [props.screen, visible]);
+  const moved = useRef(false);
+  const gesture = useRef<{ id: number; y: number; dy: number } | null>(null);
+  const panel = visible ? props : previous;
+  if (!panel && !visible) return <dialog ref={dialog} />;
+  const { title, back, close, children, nested, screen } = panel ?? props;
+  function end(e: PointerEvent, commit: boolean) {
+    const drag = gesture.current;
+    if (!drag || e.pointerId !== drag.id) return;
+    gesture.current = null;
+    const el = dialog.current!;
+    el.removeAttribute('data-drag');
+    el.style.removeProperty('transform');
+    if (!commit) return;
+    if (drag.dy > 68) back();
+    else if (drag.dy < -42) props.expand?.();
+  }
   return (
     <dialog
-      ref={ref}
+      className={
+        screen === 'preview' || screen === 'group' ? 'bottom-sheet' : ''
+      }
+      ref={dialog}
       aria-label={title}
+      inert={!visible}
       onCancel={(e) => {
         e.preventDefault();
         back();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) back();
+        if (e.target === dialog.current) close();
       }}
     >
       <div className="panel">
-        <div className="bar">
-          <button className="icon" aria-label={t.back} onClick={back}>
-            <Icon name="left" />
+        <header className="panel-bar">
+          {screen === 'preview' && (
+            <button
+              className="grip"
+              aria-label={t.swipe}
+              onPointerDown={(e) => {
+                if (e.button !== 0 || !e.isPrimary) return;
+                moved.current = false;
+                gesture.current = { id: e.pointerId, y: e.clientY, dy: 0 };
+                e.currentTarget.setPointerCapture(e.pointerId);
+                dialog.current!.dataset.drag = 'true';
+              }}
+              onPointerMove={(e) => {
+                const drag = gesture.current;
+                if (!drag || e.pointerId !== drag.id) return;
+                drag.dy = e.clientY - drag.y;
+                if (Math.abs(drag.dy) > 4) moved.current = true;
+                dialog.current!.style.transform =
+                  'translateY(' + Math.max(-56, drag.dy) + 'px)';
+              }}
+              onPointerUp={(e) => end(e, true)}
+              onLostPointerCapture={(e) => end(e, false)}
+              onPointerCancel={(e) => end(e, false)}
+              onClick={(e) => {
+                if (!moved.current || e.detail === 0) props.expand?.();
+                moved.current = false;
+              }}
+            >
+              <span />
+            </button>
+          )}
+          {nested && (
+            <button aria-label={t.back} className="icon" onClick={back}>
+              <ArrowLeft />
+            </button>
+          )}
+          <h2>{title}</h2>
+          <button
+            className="icon"
+            aria-label={t.close}
+            title={t.close}
+            onClick={close}
+          >
+            <X />
           </button>
-          <Switch />
+        </header>
+        <div className={'panel-body ' + screen} key={screen}>
+          {children}
+          <footer>
+            <span>{t.lab}</span>
+            <Switch />
+          </footer>
         </div>
-        <small>{t.demo}</small>
-        {!compact && <h2>{title}</h2>}
-        {children}
       </div>
     </dialog>
   );
 }
 
-export function Preview({
-  place: p,
+export function Place({
+  p,
   long,
+  full,
   details,
   menu,
-  category,
 }: {
-  category: string | null;
-  place: PlaceSummary;
+  p: PlaceSummary;
   long: boolean;
+  full: boolean;
   details: () => void;
   menu: () => void;
 }) {
-  const { t } = useCopy();
+  const { t, length, date, lang } = useCopy();
+  const response = demo.place(p.id);
+  if ('error' in response) return <p role="alert">{t.failed}</p>;
+  const record = response.data;
+  const s = story(p);
   return (
     <>
-      <div className="intro">
-        <Food kind={category ?? p.categoryKeys[0]} />
+      <Photo tile={full ? 5 : s.tile} />
+      <div className="place-heading">
         <div>
-          <h2>
-            <PlaceName place={p} long={long} />
-          </h2>
-          <p>
-            <LocalText value={p.address} />
-          </p>
+          <span>{lang === 'uk' ? s.genre : s.en}</span>
+          <Status p={p} />
         </div>
+        <h3>
+          <Title p={p} long={long} />
+        </h3>
       </div>
-      <Facts place={p} />
+      <div className="facts">
+        <div>
+          <MapPin />
+          <div>
+            {s.address}
+            {p.distanceMeters !== null && (
+              <small>
+                <Navigation />
+                {length(p.distanceMeters)} {t.distance}
+              </small>
+            )}
+          </div>
+          <CopyAddress address={s.address} />
+        </div>
+        <div>
+          <ReceiptText />
+          <div>
+            {t.bill}
+            {full && <small>{t.per}</small>}
+            {full && record.checks.billAt && (
+              <small>
+                {t.checked} {date(record.checks.billAt)}
+              </small>
+            )}
+          </div>
+          <Bill p={p} />
+        </div>
+        {full && (
+          <div>
+            <Clock3 />
+            <div>
+              {record.checks.hoursAt
+                ? t.hours + ' (' + t.zone + ')'
+                : t.noHours}
+              {record.checks.hoursAt && (
+                <small>
+                  {t.checked} {date(record.checks.hoursAt)}
+                </small>
+              )}
+            </div>
+          </div>
+        )}
+        {full && (
+          <div>
+            <Utensils />
+            <div>
+              {demo.categories
+                .filter((c) => record.categoryKeys.includes(c.key))
+                .map((c) => c.label[lang])
+                .join(' · ')}
+            </div>
+          </div>
+        )}
+      </div>
       <div className="actions">
-        <button className="secondary" data-return="details" onClick={details}>
-          {t.details}
-        </button>
+        {!full && (
+          <button className="secondary" data-return="details" onClick={details}>
+            {t.details}
+            <ChevronRight />
+          </button>
+        )}
         <button className="primary" data-return="menu" onClick={menu}>
-          <Icon name="menu" />
-          {t.menu}
+          <BookOpen />
+          {full ? t.openMenu : t.menu}
         </button>
       </div>
     </>
   );
 }
-export function Detail({ id, menu }: { id: string; menu: () => void }) {
-  const { t, date, price, lang } = useCopy();
-  const response = demo.place(id);
-  if ('error' in response) return <p>{t.none}</p>;
-  const p = response.data;
-  return (
-    <div className="detail">
-      <p>
-        {demo.categories
-          .filter((c) => p.categoryKeys.includes(c.key))
-          .map((c) => c.label[lang])
-          .join(' · ')}
-      </p>
-      {p.temporaryClosed && <b className="warn">{t.temporary}</b>}
-      <h3>{t.bill}</h3>
-      <strong>
-        {p.averageBillMinor === null
-          ? t.unknownBill
-          : price(p.averageBillMinor)}
-      </strong>
-      <p>{t.per}</p>
-      {p.checks.billAt && (
-        <small>
-          {t.checked} {date(p.checks.billAt)}
-        </small>
-      )}
-      <h3>
-        <LocalText value={p.address} />
-      </h3>
-      <p>{p.checks.hoursAt ? t.hours + ' (' + t.zone + ')' : t.noHours}</p>
-      {p.checks.hoursAt && (
-        <small>
-          {t.checked} {date(p.checks.hoursAt)}
-        </small>
-      )}
-      <button className="primary" data-return="menu" onClick={menu}>
-        <Icon name="menu" />
-        {t.menu}
-        <Icon name="right" />
-      </button>
-    </div>
-  );
-}
 
-export function MenuView({ id }: { id: string }) {
+export function MenuView({ p }: { p: PlaceSummary }) {
   const { t, date, price, lang } = useCopy();
-  const response = demo.menu(id);
-  if ('error' in response) return <p>{t.none}</p>;
-  const m = response.data;
-  if (m.kind === 'none') return <p className="notice">{t.noMenu}</p>;
+  const response = demo.menu(p.id);
+  if ('error' in response) return <p role="alert">{t.failed}</p>;
+  const m = response.data,
+    s = story(p);
   return (
-    <div className="detail">
-      <p>
-        {m.verifiedAt ? t.checked + ' ' + date(m.verifiedAt) : t.unverified}
-      </p>
-      {freshness(m.verifiedAt, demo.now()) === 'stale' && (
-        <div className="warn" role="status">
-          {t.stale}
+    <>
+      <Photo tile={s.tile} />
+      <h3>{s.title}</h3>
+      {m.kind === 'none' ? (
+        <div className="message">
+          <BookOpenText />
+          <h3>{t.noMenu}</h3>
+          <p>{t.noMenuHelp}</p>
         </div>
-      )}
-      {m.photo && (
+      ) : (
         <>
-          <h3>{t.image}</h3>
-          <svg
-            role="img"
-            aria-label={m.photo.alt.original}
-            viewBox="0 0 300 180"
-          >
-            <rect width="300" height="180" rx="12" fill="#ffebd7" />
-            <g fill="#172539" fontWeight="800" textAnchor="middle" lang="uk">
-              <text x="150" y="82" fontSize="24">
-                Тестове меню F6
-              </text>
-              <text x="150" y="112">
-                Демонстраційний зразок
-              </text>
-            </g>
-          </svg>
+          <p className="checked">
+            <CalendarCheck />
+            {m.verifiedAt ? t.checked + ' ' + date(m.verifiedAt) : t.unverified}
+          </p>
+          {freshness(m.verifiedAt, demo.now()) === 'stale' && (
+            <p className="warn" role="status">
+              <TriangleAlert />
+              {t.stale}
+            </p>
+          )}
+          {m.photo && (
+            <figure>
+              <figcaption>{t.image}</figcaption>
+              <div
+                className="paper-menu"
+                role="img"
+                aria-label={m.photo.alt.original}
+                lang="uk"
+              >
+                <BookOpen />
+                <b>Друга хвиля</b>
+                <span>Тестове меню F6</span>
+                <small>Демонстраційний зразок</small>
+              </div>
+            </figure>
+          )}
+          {m.sections.map((section) => (
+            <section key={section.id} lang="uk">
+              <h4>{s.section || section.title.original}</h4>
+              {section.items.map((i) => (
+                <div className="item" key={i.id}>
+                  <span>{s.item || i.name.original}</span>
+                  <strong lang={lang}>
+                    {i.priceMinor === null ? t.noPrice : price(i.priceMinor)}
+                  </strong>
+                </div>
+              ))}
+            </section>
+          ))}
+          {lang === 'en' && <small>{t.original}</small>}
         </>
       )}
-      {m.sections.map((s) => (
-        <section key={s.id}>
-          <h3>
-            <LocalText value={s.title} />
-          </h3>
-          {s.items.map((i) => (
-            <div className="bar item" key={i.id}>
-              <LocalText value={i.name} />
-              <strong>
-                {i.priceMinor === null ? t.noPrice : price(i.priceMinor)}
-              </strong>
-            </div>
-          ))}
-        </section>
-      ))}
-      {lang === 'en' && <small>{t.original}</small>}
-    </div>
-  );
-}
-
-export function Reveal({ done }: { done: () => void }) {
-  useEffect(() => {
-    const timer = setTimeout(done, 480);
-    const media = matchMedia('(prefers-reduced-motion: reduce)');
-    media.addEventListener('change', done);
-    window.addEventListener('resize', done);
-    window.addEventListener('pointerdown', done);
-    window.addEventListener('keydown', done);
-    return () => {
-      clearTimeout(timer);
-      media.removeEventListener('change', done);
-      window.removeEventListener('resize', done);
-      window.removeEventListener('pointerdown', done);
-      window.removeEventListener('keydown', done);
-    };
-  }, [done]);
-  const seam = 'M500 -10C350 250 660 620 500 1010';
-  return (
-    <div className="reveal" aria-hidden="true" onAnimationEnd={done}>
-      {['left', 'right'].map((side, i) => (
-        <svg
-          className={side}
-          key={side}
-          viewBox="0 0 1000 1000"
-          preserveAspectRatio="none"
-        >
-          <path
-            d={seam + (i ? 'H1010V-10Z' : 'H-10V-10Z')}
-            fill="white"
-            stroke="#2346dd"
-            strokeWidth="22"
-          />
-        </svg>
-      ))}
-    </div>
+    </>
   );
 }

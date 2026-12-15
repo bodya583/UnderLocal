@@ -1,210 +1,367 @@
-import type { PlaceSummary, Point } from '@underlocal/contracts/fynway';
-import { useCopy, LocalText } from './locale';
-import { Food, Icon } from './art';
+import { useRef, useEffect, useState, type KeyboardEvent } from 'react';
+import {
+  ChevronRight,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Check,
+  ChevronDown,
+  MapPin,
+  Navigation,
+  Utensils,
+} from 'lucide-react';
+import type { PlaceSummary } from '@underlocal/contracts/fynway';
+import { story, type Order, type Sort } from './guide';
+import { useCopy } from './locale';
+import { Brand } from '../Brand';
+import { Photo, CopyAddress } from './art';
 
-export function PlaceName({
-  place,
-  long = false,
-}: {
-  place: PlaceSummary;
-  long?: boolean;
-}) {
+type Listing = {
+  places: PlaceSummary[];
+  long: boolean;
+  select: (p: PlaceSummary) => void;
+  highlight?: (id: string) => void;
+  active?: string;
+};
+type Sorting = { order: Order; sort: (field: Sort) => void };
+
+export function Status({ p }: { p: PlaceSummary }) {
+  const { t } = useCopy();
+  // The fixed demo time is Tuesday at 12:00 in Kyiv.
+  return (
+    <span
+      className={
+        'status ' +
+        (p.temporaryClosed ? 'closed' : p.checks.hoursAt ? 'open' : '')
+      }
+    >
+      {p.temporaryClosed
+        ? t.temporary
+        : p.checks.hoursAt
+          ? t.opened
+          : t.hourShort}
+    </span>
+  );
+}
+export function Bill({ p }: { p: PlaceSummary }) {
+  const { price, t } = useCopy();
+  return (
+    <span className="bill">
+      {p.averageBillMinor === null ? t.unknownBill : price(p.averageBillMinor)}
+    </span>
+  );
+}
+export function Title({ p, long }: { p: PlaceSummary; long: boolean }) {
   const { t } = useCopy();
   return (
     <>
-      <LocalText value={place.name} />
-      {long ? ' · ' + t.longTitle : ''}
+      {story(p).title}
+      {long ? ' — ' + t.longTitle : ''}
     </>
   );
 }
-export function Facts({ place: p }: { place: PlaceSummary }) {
-  const { t, price, length } = useCopy();
+function move(e: KeyboardEvent<HTMLElement>) {
+  const all = Array.from(
+    e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-place]'),
+  );
+  const pos = all.indexOf(document.activeElement as HTMLButtonElement);
+  if (pos < 0) return;
+  const dest = (
+    {
+      ArrowDown: Math.min(pos + 1, all.length - 1),
+      ArrowUp: Math.max(0, pos - 1),
+      Home: 0,
+      End: all.length - 1,
+    } as Record<string, number>
+  )[e.key];
+  if (dest === undefined) return;
+  e.preventDefault();
+  all[dest].focus();
+}
+
+export function Rows({ places, select, highlight, active, long }: Listing) {
+  const { length, lang } = useCopy();
   return (
-    <div className="facts">
-      <strong>
-        {p.averageBillMinor === null
-          ? t.unknownBill
-          : price(p.averageBillMinor)}
-      </strong>
-      {p.distanceMeters !== null && (
-        <span>
-          {length(p.distanceMeters)} {t.distance}
-        </span>
+    <ul className="rows" onKeyDown={move}>
+      {places.map((p, i) => {
+        const s = story(p);
+        return (
+          <li key={p.id} style={{ animationDelay: i * 38 + 'ms' }}>
+            <button
+              data-place={p.id}
+              aria-current={active === p.id || undefined}
+              className="row"
+              onClick={() => select(p)}
+              onMouseEnter={() => highlight?.(p.id)}
+              onMouseLeave={() => highlight?.('')}
+              onFocus={() => highlight?.(p.id)}
+              onBlur={() => highlight?.('')}
+            >
+              <Photo tile={s.tile} />
+              <span className="info">
+                <strong>
+                  <Title p={p} long={long} />
+                </strong>
+                <span className="address">
+                  <MapPin />
+                  {s.address}
+                </span>
+                <span className="meta">
+                  <span>{s[lang === 'uk' ? 'genre' : 'en']}</span>
+                  <Bill p={p} />
+                  {p.distanceMeters !== null && (
+                    <span>{length(p.distanceMeters)}</span>
+                  )}
+                </span>
+                <Status p={p} />
+              </span>
+              <ChevronRight className="chev" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function SortingMenu({
+  order,
+  sort,
+  origin,
+}: { origin: boolean } & Sorting) {
+  const { t } = useCopy();
+  const [open, toggle] = useState(false);
+  const holder = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      if (!holder.current?.contains(e.target as Node)) toggle(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, [open]);
+  const options: Sort[] = ['standard', 'byName', 'byBill'];
+  if (origin) options.push('byRange');
+  return (
+    <div
+      className="sorting"
+      ref={holder}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          toggle(false);
+          trigger.current?.focus();
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!open) {
+            toggle(true);
+            return;
+          }
+          const opts = Array.from(
+            holder.current!.querySelectorAll<HTMLButtonElement>(
+              '.popover button',
+            ),
+          );
+          const i = opts.indexOf(document.activeElement as HTMLButtonElement);
+          opts[
+            (i +
+              (e.key === 'ArrowDown' ? 1 : i === -1 ? 0 : -1) +
+              opts.length) %
+              opts.length
+          ]?.focus();
+        }
+      }}
+    >
+      <button
+        className="sort"
+        ref={trigger}
+        aria-expanded={open}
+        aria-label={t.sort + ' · ' + t[order.field]}
+        onClick={() => toggle(!open)}
+      >
+        {order.field === 'standard' ? (
+          <ArrowUpDown />
+        ) : order.descending ? (
+          <ArrowDown />
+        ) : (
+          <ArrowUp />
+        )}
+        {t[order.field]}
+        <ChevronDown />
+      </button>
+      {open && (
+        <div className="popover">
+          {options.map((field) => (
+            <button
+              key={field}
+              aria-pressed={field === order.field}
+              onClick={() => {
+                sort(field);
+                toggle(false);
+                trigger.current?.focus();
+              }}
+            >
+              {t[field]}{' '}
+              {field === order.field &&
+                (field === 'standard' ? (
+                  <Check />
+                ) : order.descending ? (
+                  <ArrowDown />
+                ) : (
+                  <ArrowUp />
+                ))}
+            </button>
+          ))}
+        </div>
       )}
-      <span>
-        {p.menuKind === 'none'
-          ? t.noMenu
-          : p.menuKind === 'photo'
-            ? t.image
-            : t.menu}
-      </span>
-      {p.temporaryClosed && <b className="warn">{t.temporary}</b>}
     </div>
   );
 }
-export function Rows({
+
+export function Table({
   places,
   select,
   long,
-  category,
-}: {
-  places: PlaceSummary[];
-  select: (p: PlaceSummary) => void;
-  long: boolean;
-  category?: string | null;
-}) {
-  return (
-    <div className="rows">
-      {places.map((p) => (
-        <button key={p.id} data-place={p.id} onClick={() => select(p)}>
-          <Food kind={category ?? p.categoryKeys[0]} />
-          <div>
-            <strong>
-              <PlaceName place={p} long={long} />
-            </strong>
-            <p>
-              <LocalText value={p.address} />
-            </p>
-            <Facts place={p} />
-          </div>
-          <Icon name="right" size={18} />
+  active,
+  order,
+  sort,
+  point,
+  origin,
+  mobile,
+}: Listing &
+  Sorting & { point: () => void; origin: boolean; mobile: boolean }) {
+  const { t, length, lang } = useCopy();
+  function head(field: Sort, title: string) {
+    const selected = order.field === field;
+    const Icon = selected
+      ? order.descending
+        ? ArrowDown
+        : ArrowUp
+      : ArrowUpDown;
+    return (
+      <th
+        scope="col"
+        aria-sort={
+          selected ? (order.descending ? 'descending' : 'ascending') : 'none'
+        }
+      >
+        <button onClick={() => sort(field)}>
+          {title}
+          <Icon />
         </button>
-      ))}
-    </div>
-  );
-}
-
-export function Streets() {
-  return (
-    <svg
-      className="streets"
-      viewBox="0 0 820 780"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <pattern
-          id="blocks"
-          width="178"
-          height="146"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(-18)"
-        >
-          <rect width="178" height="146" fill="#f3f1e9" />
-          <path
-            d="M5 5h168v136H5Z M7 88h166M70 7v80"
-            fill="none"
-            stroke="white"
-            strokeWidth="8"
-          />
-          <path
-            d="M20 21h18v34h16v17H20ZM92 23h65v14H92ZM125 41h32v25h-32ZM26 107h63v18H26ZM119 111h36v14h-36Z"
-            fill="#e1e2dd"
-          />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#blocks)" />
-      <path
-        d="M0 50Q260 178 285 267L220 389 0 445ZM605 612 810 520 820 700 685 746Z"
-        fill="#cbe6c4"
-      />
-      <path
-        d="M-30 765Q34 551 214 547T520 261T875 165"
-        fill="none"
-        stroke="#addbf4"
-        strokeWidth="52"
-      />
-      <g strokeLinecap="round" fill="none">
-        {[32, 26].map((w) => (
-          <path
-            key={w}
-            stroke={w === 32 ? '#deded6' : 'white'}
-            strokeWidth={w}
-            d="M-10 181 375 470Q435 515 539 550L850 664M253 -20 447 483 538 815M-20 622 850 339M634 -15 528 196 309 360 38 811"
-          />
-        ))}
-        <path
-          d="M-10 181 375 470Q435 515 539 550L850 664M253 -20 447 483 538 815"
-          stroke="#f8d99a"
-          strokeWidth="5"
-        />
-      </g>
-    </svg>
-  );
-}
-
-type MapProps = {
-  places: PlaceSummary[];
-  origin: Point | null;
-  category: string | null;
-  choose: (group: PlaceSummary[]) => void;
-};
-export function Scheme({ places, origin, category, choose }: MapProps) {
-  const { t, lang } = useCopy();
-  const pins = new Map<string, PlaceSummary[]>();
-  for (const p of places) {
-    const key = p.point.lat + ',' + p.point.lng;
-    pins.set(key, [...(pins.get(key) ?? []), p]);
+      </th>
+    );
   }
   return (
-    <div className="scheme" aria-label={t.sim} role="region">
-      <Streets />
-      <span className="sim">{t.sim}</span>
-      <div className="pinfield">
-        {Array.from(pins.entries()).map(([key, group]) => {
-          const [p] = group;
-          // Deliberately offset stops on the synthetic diagram so all targets remain reachable.
-          const offset = p.point.lat - 50.25;
-          const x =
-            pins.size === 1
-              ? 53
-              : offset < 0.002
-                ? 49
-                : offset < 0.005
-                  ? 23
-                  : offset < 0.01
-                    ? 76
-                    : 38;
-          const y =
-            pins.size === 1
-              ? 47
-              : offset < 0.002
-                ? 79
-                : offset < 0.005
-                  ? 55
-                  : offset < 0.01
-                    ? 39
-                    : 14;
+    <table onKeyDown={move}>
+      <thead>
+        <tr>
+          {head('byName', t.place)}
+          {!mobile && (
+            <>
+              <th scope="col">{t.address}</th>
+              <th scope="col">{t.status}</th>
+            </>
+          )}
+          {head('byBill', mobile ? t.billShort : t.bill)}
+          {origin ? (
+            head('byRange', t.radius)
+          ) : (
+            <th scope="col">
+              <button aria-label={t.choose} onClick={point}>
+                <Navigation />
+                {!mobile && t.choose}
+              </button>
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {places.map((p, i) => {
+          const s = story(p);
           return (
-            <button
-              key={key}
-              className="pin"
-              style={{ left: x + '%', top: y + '%' }}
-              onClick={() => choose(group)}
-              data-places={group.map((p) => p.id).join(' ')}
-              aria-label={group
-                .map(
-                  (p) =>
-                    (lang !== p.name.lang && p.name.translation) ||
-                    p.name.original,
+            <tr
+              key={p.id}
+              style={{ animationDelay: i * 38 + 'ms' }}
+              onClick={(e) => {
+                if (
+                  !(e.target as HTMLElement).closest('button') &&
+                  !window.getSelection()?.toString()
                 )
-                .join(' · ')}
+                  select(p);
+              }}
+              aria-current={active === p.id || undefined}
             >
-              <Food kind={category ?? p.categoryKeys[0]} />
-              {group.length > 1 && <strong>{group.length}</strong>}
-              {origin && offset === 0 && (
-                <span className="dot" aria-label={t.origin} />
+              <td>
+                <button data-place={p.id} onClick={() => select(p)}>
+                  {!mobile && <Photo tile={s.tile} />}
+                  <span>
+                    <strong>
+                      <Title p={p} long={long} />
+                    </strong>
+                    {mobile ? (
+                      <>
+                        <small>{s.address}</small>
+                        <Status p={p} />
+                      </>
+                    ) : (
+                      <small>
+                        <Utensils />
+                        {lang === 'uk' ? s.genre : s.en}
+                      </small>
+                    )}
+                  </span>
+                </button>
+                {mobile && <CopyAddress address={s.address} />}
+              </td>
+              {!mobile && (
+                <>
+                  <td>
+                    <div>
+                      {s.address}
+                      <CopyAddress address={s.address} />
+                    </div>
+                  </td>
+                  <td>
+                    <Status p={p} />
+                  </td>
+                </>
               )}
-            </button>
+              <td>
+                <Bill p={p} />
+              </td>
+              <td>
+                {p.distanceMeters === null ? '—' : length(p.distanceMeters)}
+              </td>
+            </tr>
           );
         })}
-      </div>
-      {origin && (
-        <span className="legend">
+      </tbody>
+    </table>
+  );
+}
+export function Loading() {
+  return (
+    <div className="skeleton" aria-hidden="true">
+      <header>
+        <Brand />
+        <span className="load-bar" />
+      </header>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} style={{ animationDelay: i * 80 + 'ms' }}>
           <i />
-          {t.origin}
-        </span>
-      )}
+          <span>
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

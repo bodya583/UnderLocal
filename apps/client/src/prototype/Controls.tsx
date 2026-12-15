@@ -1,6 +1,18 @@
 import { useRef, type PointerEvent, type KeyboardEvent } from 'react';
 import { categories, limits, type Filters } from '@underlocal/contracts/fynway';
-import { Food, Icon } from './art';
+import {
+  Navigation,
+  Infinity as InfinityIcon,
+  ReceiptText,
+  Radar,
+  ChevronRight,
+  LayoutGrid,
+  Minus,
+  Plus,
+  RotateCcw,
+  LocateFixed,
+  Check,
+} from 'lucide-react';
 import { useCopy } from './locale';
 
 export const blank: Filters = {
@@ -13,31 +25,54 @@ export const blank: Filters = {
 type Input = { value: Filters; update: (changes: Partial<Filters>) => void };
 type Scale = 'averageBillMaxMinor' | 'radiusMeters';
 
-export function Choices({ value, update }: Input) {
-  const { lang } = useCopy();
+export function CategoryArt({ kind }: { kind: string }) {
+  return <span className={'food-art ' + kind} aria-hidden="true" />;
+}
+export function Choices({
+  value,
+  update,
+  hero = false,
+}: Input & { hero?: boolean }) {
+  const { lang, t } = useCopy();
   return (
-    <div className="choices">
+    <div className={hero ? 'cuisines' : 'choices'}>
+      {!hero && (
+        <button
+          aria-pressed={!value.category}
+          onClick={() => update({ category: null })}
+        >
+          <LayoutGrid />
+          {t.all}
+        </button>
+      )}
       {categories.map((c) => {
         const active = value.category === c.key;
         return (
           <button
             key={c.key}
             aria-pressed={active}
+            data-category={c.key}
             onClick={() => update({ category: active ? null : c.key })}
           >
-            <span className="disc">
-              <Food kind={c.key} />
-              {active && (
-                <span className="tick">
-                  <Icon name="check" size={17} />
-                </span>
-              )}
-            </span>
-            {c.label[lang]}
+            <CategoryArt kind={c.key} />
+            <span>{c.label[lang]}</span>
+            {active && hero && (
+              <i className="picked">
+                <Check />
+              </i>
+            )}
           </button>
         );
       })}
     </div>
+  );
+}
+
+function Reading({ value }: { value: string }) {
+  return (
+    <span className="reading" key={value}>
+      {value}
+    </span>
   );
 }
 
@@ -161,10 +196,10 @@ function ScaleControl({ name, value, update }: Input & { name: Scale }) {
       onClick={() => delta(direction)}
       disabled={n === (direction === 1 ? max : min)}
     >
-      <Icon name={direction === 1 ? 'plus' : 'minus'} />
+      {direction === 1 ? <Plus /> : <Minus />}
     </button>
   );
-  const [x, y] = polar(fraction);
+
   return (
     <div
       className={
@@ -174,8 +209,15 @@ function ScaleControl({ name, value, update }: Input & { name: Scale }) {
       }
     >
       <div className="labelrow">
-        <h2>{label}</h2>
-        {!radius && <div className="amount">{display}</div>}
+        <h2>
+          {radius ? <Radar /> : <ReceiptText />}
+          {label}
+        </h2>
+        {!radius && (
+          <div className="amount">
+            <Reading value={display} />
+          </div>
+        )}
         {n !== null && (
           <button
             className="remove"
@@ -183,11 +225,13 @@ function ScaleControl({ name, value, update }: Input & { name: Scale }) {
             aria-label={t.remove + ' · ' + label}
             onClick={() => adjust(null)}
           >
-            <Icon name="reset" size={16} />
+            <RotateCcw />
           </button>
         )}
       </div>
-      <p className="hint">{radius ? t.straight : t.per}</p>
+      <p className="hint">
+        {radius ? t.straight : n === null ? t.per : t.unknown}
+      </p>
       <div className="control">
         {button(-1)}
         {radius ? (
@@ -204,12 +248,12 @@ function ScaleControl({ name, value, update }: Input & { name: Scale }) {
             >
               <svg viewBox="0 0 216 172" aria-hidden="true">
                 <g fill="none" strokeLinecap="round">
-                  <path d={curve} stroke="var(--track)" strokeWidth="8" />
+                  <path d={curve} stroke="var(--track)" strokeWidth="10" />
                   <path
                     d={curve}
                     pathLength="1"
                     stroke="var(--blue)"
-                    strokeWidth="8"
+                    strokeWidth="10"
                     strokeDasharray={fraction + ' 1'}
                     opacity={fraction ? 1 : 0}
                   />
@@ -223,23 +267,31 @@ function ScaleControl({ name, value, update }: Input & { name: Scale }) {
                         y1={b}
                         x2={c}
                         y2={d}
-                        strokeWidth="2"
+                        strokeWidth="2.4"
                         stroke={
                           i / 18 <= fraction && n !== null
                             ? 'var(--blue)'
-                            : '#a6b0c4'
+                            : '#9faed1'
                         }
                       />
                     );
                   })}
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r="12"
-                    fill="white"
-                    stroke={n === null ? 'var(--quiet)' : 'var(--blue)'}
-                    strokeWidth="5"
-                  />
+                  <g
+                    className="arm"
+                    style={{
+                      transform: 'rotate(' + (fraction * 240 - 120) + 'deg)',
+                    }}
+                  >
+                    <circle
+                      cx="108"
+                      cy="28"
+                      r="12"
+                      className="dial-knob"
+                      fill="var(--blue)"
+                      stroke="white"
+                      strokeWidth="4"
+                    />
+                  </g>
                 </g>
               </svg>
               <div
@@ -249,13 +301,26 @@ function ScaleControl({ name, value, update }: Input & { name: Scale }) {
                 {...pointer}
               />
             </div>
-            <span className="amount">{display}</span>
+            <span className="amount">
+              {n === null ? <InfinityIcon /> : <Navigation />}
+              <Reading value={display} />
+            </span>
           </div>
         ) : (
           <div className="line" ref={control}>
             <span className="track">
-              <span style={{ width: fraction * 100 + '%' }} />
-              <i style={{ left: fraction * 100 + '%' }} />
+              <span style={{ transform: 'scaleX(' + fraction + ')' }} />
+              <span className="snap-ticks">
+                {Array.from({ length: 20 }, (_, i) => (
+                  <b key={i} />
+                ))}
+              </span>
+              <span
+                className="thumb"
+                style={{ transform: 'translateX(' + fraction * 100 + '%)' }}
+              >
+                <i />
+              </span>
             </span>
             <input
               type="range"
@@ -279,7 +344,6 @@ function ScaleControl({ name, value, update }: Input & { name: Scale }) {
         )}
         {button(1)}
       </div>
-      {!radius && <p className="exclusion">{n !== null ? t.unknown : null}</p>}
     </div>
   );
 }
@@ -290,9 +354,14 @@ export function Controls({ point, ...props }: Input & { point: () => void }) {
     <>
       <ScaleControl name="averageBillMaxMinor" {...props} />
       <ScaleControl name="radiusMeters" {...props} />
-      <button onClick={point} className="point" data-return="point">
-        <Icon name={props.value.origin ? 'check' : 'target'} size={19} />
+      <button
+        onClick={point}
+        className={'point' + (props.value.origin ? ' is-set' : '')}
+        data-return="point"
+      >
+        {props.value.origin ? <Check /> : <LocateFixed />}
         {props.value.origin ? t.origin : t.choose}
+        <ChevronRight />
       </button>
     </>
   );

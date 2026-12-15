@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-type Screen =
+export type Screen =
   | 'home'
   | 'results'
   | 'filters'
@@ -18,7 +18,7 @@ type Frame = {
   panelOffset?: number;
   action?: string;
 };
-const frameId = () => crypto.randomUUID();
+const frameId = () => crypto.randomUUID?.() ?? String(Date.now());
 export function useScreens() {
   const stack = useRef<Frame[]>([{ screen: 'home' }]);
   const session = useRef('');
@@ -26,6 +26,12 @@ export function useScreens() {
   const [, refresh] = useState(0);
   const current = stack.current[index];
   const restore = useRef(false);
+  const returning = useRef(false);
+  function leave(steps: number) {
+    if (returning.current || steps < 1) return;
+    returning.current = true;
+    history.go(-steps);
+  }
   useEffect(() => {
     session.current = frameId();
     history.replaceState({ step: 0, flow: session.current }, '');
@@ -33,6 +39,7 @@ export function useScreens() {
     history.scrollRestoration = 'manual';
     function pop(e: PopStateEvent) {
       const step = e.state?.step;
+      returning.current = false;
       restore.current = true;
       setIndex(
         e.state?.flow === session.current && stack.current[step] ? step : 0,
@@ -45,10 +52,11 @@ export function useScreens() {
     };
   }, []);
   useLayoutEffect(() => {
-    const dialog = document.querySelector('dialog');
+    const dialog = document.querySelector('dialog[open]');
     if (restore.current) {
       window.scrollTo(0, current.offset ?? 0);
-      if (dialog) dialog.scrollTop = current.panelOffset ?? 0;
+      const body = dialog?.querySelector('.panel-body');
+      if (body) body.scrollTop = current.panelOffset ?? 0;
       const action = current.action
         ? document.querySelector<HTMLElement>(
             '[data-return="' + CSS.escape(current.action) + '"]',
@@ -68,7 +76,7 @@ export function useScreens() {
   }, [current]);
   function open(screen: Screen, id?: string) {
     current.offset = scrollY;
-    current.panelOffset = document.querySelector('dialog')?.scrollTop;
+    current.panelOffset = document.querySelector('.panel-body')?.scrollTop;
     if (document.activeElement instanceof HTMLElement) {
       current.focus = document.activeElement;
       current.action = current.focus.dataset.return;
@@ -89,7 +97,10 @@ export function useScreens() {
   return {
     current,
     open,
-    back: () => history.back(),
+    back: () => leave(1),
+    close: () =>
+      leave(index - (stack.current[1]?.screen === 'results' ? 1 : 0)),
+    home: () => leave(index),
     frames: stack.current.slice(0, index + 1),
   };
 }

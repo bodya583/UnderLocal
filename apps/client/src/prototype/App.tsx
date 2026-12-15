@@ -1,14 +1,40 @@
-import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Search,
+  SlidersHorizontal,
+  MapPin,
+  Map as MapIcon,
+  Table2,
+  FlaskConical,
+  ChevronDown,
+  Check,
+  LocateFixed,
+  List,
+  X,
+  SearchX,
+  CloudOff,
+  RefreshCw,
+  ArrowRight,
+  RotateCcw,
+  MapPinOff,
+} from 'lucide-react';
 import { O } from '@underlocal/contracts/demo';
 import type { Filters, PlaceSummary } from '@underlocal/contracts/fynway';
-import { Brand, Icon, Paper } from './art';
+import { useHandoff } from './Motion';
+import { Brand } from '../Brand';
 import { blank, Choices, Controls } from './Controls';
-import { Locale, Switch, useCopy } from './locale';
-import { demo, Panel, Preview, Detail, MenuView, Reveal } from './Panels';
-import { Scheme, Rows } from './Results';
+import { Locale, useCopy, Switch } from './locale';
+import { Panel, Place, MenuView } from './Panels';
+import { Rows, Table, Loading, SortingMenu } from './Results';
+import { Scheme } from './Scheme';
+import { find, ordered, type Sort, type Order } from './guide';
 import { useScreens } from './history';
-import '@fontsource-variable/manrope';
 import './style.css';
+import './map.css';
+import './panels.css';
+import './welcome.css';
 
 const cases = [
   'normal',
@@ -20,400 +46,530 @@ const cases = [
   'long',
 ] as const;
 type Scenario = (typeof cases)[number];
-
+const compact = matchMedia('(max-width: 820px)');
+const original: Order = { field: 'standard', descending: false };
 function Discovery() {
-  const { t, lang, count } = useCopy();
-  const { current, open, back, frames } = useScreens();
+  const { t, count, price, length } = useCopy();
+  const { current, open, back, frames, close, home } = useScreens();
   const [draft, setDraft] = useState<Filters>(blank);
   const [applied, setApplied] = useState<Filters>(blank);
-  const [list, setList] = useState(false);
-  const [reveal, setReveal] = useState(false);
+  const [mobile, setMobile] = useState(compact.matches);
+  const [view, setView] = useState<'map' | 'table' | 'list'>(() => 'map');
+  useEffect(() => {
+    const resize = () => {
+      setMobile(compact.matches);
+      if (!compact.matches) setView((v) => (v === 'list' ? 'map' : v));
+    };
+    compact.addEventListener('change', resize);
+    return () => compact.removeEventListener('change', resize);
+  }, []);
+  const [order, setOrder] = useState<Order>(original);
   const [scenario, setScenario] = useState<Scenario>('normal');
-  const [loading, setLoading] = useState(false);
-  const busy = useRef(false);
-  const results = frames.some((f) => f.screen === 'results');
-  const editing = frames.some((f) => f.screen === 'filters');
+  const [busy, setBusy] = useState(false);
+  const [hover, highlight] = useState('');
+  const input = useRef<HTMLInputElement>(null);
   const screen = current.screen;
-  const query = useMemo(() => demo.search(applied), [applied]);
-  const failed = scenario === 'error' || 'error' in query;
-  const places = 'data' in query && scenario !== 'empty' ? query.data : [];
-  const selected = places.find((p) => p.id === current.id);
-  const active = [
-    applied.category,
-    applied.averageBillMaxMinor,
-    applied.radiusMeters,
-  ].filter(Boolean).length;
-  const long = scenario === 'long';
-  const done = useCallback(() => setReveal(false), []);
-  // Returning to results discards uncommitted panel edits, including browser Back.
+  const results = frames.some((f) => f.screen === 'results');
+  const take = useHandoff(screen);
+  const editing = frames.some((f) => f.screen === 'filters');
   useEffect(() => {
     if (screen === 'results') setDraft(applied);
   }, [screen, applied]);
+  const query = useMemo(() => find(applied), [applied]);
+  const failed = scenario === 'error' || 'error' in query;
+  const places = useMemo(
+    () =>
+      ordered('data' in query && scenario !== 'empty' ? query.data : [], order),
+    [query, scenario, order],
+  );
+  const selected = places.find((p) => p.id === current.id);
+  const long = scenario === 'long';
+  const limited =
+    Number(!!applied.averageBillMaxMinor) + Number(!!applied.radiusMeters);
+  const active = selected?.id ?? hover;
+  const pending = !!draft.radiusMeters && !draft.origin;
   useEffect(() => {
-    if (!results) {
-      setReveal(false);
-      busy.current = false;
-    }
-  }, [results]);
-  useEffect(() => {
-    if (!loading) return;
-    const timer = setTimeout(() => setLoading(false), 1900);
+    if (!busy) return;
+    const timer = setTimeout(() => setBusy(false), 1900);
     return () => clearTimeout(timer);
-  }, [loading]);
+  }, [busy, applied]);
+  useEffect(() => {
+    if (screen !== 'results') return;
+    function key(e: KeyboardEvent) {
+      if (e.defaultPrevented) return;
+      if (
+        ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') ||
+        (e.key === '/' && e.target !== input.current)
+      ) {
+        e.preventDefault();
+        input.current?.focus();
+        input.current?.select();
+      }
+      if (
+        e.key === 'Escape' &&
+        e.target === input.current &&
+        !input.current?.value
+      )
+        input.current?.blur();
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [screen]);
+  function sort(field: Sort) {
+    setOrder({
+      field,
+      descending:
+        field !== 'standard' && order.field === field && !order.descending,
+    });
+  }
+  function apply(changes: Partial<Filters>) {
+    const next = { ...applied, ...changes };
+    setApplied(next);
+    setDraft(next);
+    if (!next.origin && order.field === 'byRange') setOrder(original);
+    setBusy(scenario === 'delay');
+    highlight('');
+  }
   function update(changes: Partial<Filters>) {
     setDraft((d) => ({ ...d, ...changes }));
   }
-  function apply(filters: Filters) {
-    if (filters.radiusMeters && !filters.origin) {
+  function start(screen: 'filters' | 'origin') {
+    setDraft(applied);
+    open(screen);
+  }
+  function show(value: Filters) {
+    if (value.radiusMeters && !value.origin) {
       open('origin');
       return;
     }
-    if (busy.current && !editing) return;
-    setApplied(filters);
-    setDraft(filters);
-    setLoading(scenario === 'delay');
-    if (editing) {
-      back();
-      return;
-    }
-    busy.current = true;
-    setList(false);
-    setReveal(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (value.category)
+      take(
+        '.cuisines [aria-pressed="true"] .food-art',
+        '.tools [aria-pressed="true"] .food-art',
+      );
+    setView('map');
+    setOrder(original);
+    apply(value);
     open('results');
   }
+  function locate(origin: Filters['origin']) {
+    const change = origin ? { origin } : { origin: null, radiusMeters: null };
+    if (!results || editing) update(change);
+    else apply(change);
+    back();
+  }
   function select(p: PlaceSummary) {
+    take(
+      '[data-place="' + p.id + '"]:focus .photo',
+      'dialog[open] .preview .photo',
+    );
     open('preview', p.id);
   }
-  const point = () => open('origin');
-  const home = () => history.go(1 - frames.length);
-  const reset = () => {
-    setApplied(blank);
-    setDraft(blank);
+  function reset() {
+    apply(blank);
+    setOrder(original);
     setScenario('normal');
-  };
-  const badge = (
-    <button
-      className="badge"
-      data-return="lab"
-      onClick={() => open('lab')}
-      title={t.lab}
-    >
-      <Icon name="lab" size={17} />
-      {t.demo}
-    </button>
+    setBusy(false);
+  }
+  const listing = { places, select, long, active };
+  const sorting = { order, sort, origin: !!applied.origin };
+  const point = () => start('origin');
+  const message = busy || failed || places.length === 0;
+  const tabs = (
+    <nav className="view-switch" aria-label={t.view}>
+      {(['list', 'map', 'table'] as const).map((mode) => {
+        const Icon = mode === 'map' ? MapIcon : mode === 'list' ? List : Table2;
+        return (
+          <button
+            key={mode}
+            aria-pressed={view === mode}
+            className={'tab-' + mode}
+            onClick={() => setView(mode)}
+          >
+            <Icon />
+            {t[mode]}
+          </button>
+        );
+      })}
+    </nav>
   );
-  const sliderProps = { value: draft, update, point };
-  const listing = (
-    <Rows
-      category={applied.category}
-      places={places}
-      select={select}
-      long={long}
-    />
-  );
-  const footer = (
-    <button
-      data-return="apply"
-      className="primary submit"
-      onClick={() => apply(draft)}
-    >
-      <Icon name={editing ? 'check' : 'map'} size={23} />
-      {editing ? t.apply : t.show}
-      <Icon name="right" size={22} />
-    </button>
-  );
+  const title = {
+    home: '',
+    results: '',
+    lab: t.lab,
+    origin: t.location,
+    filters: t.filters,
+    preview: t.place,
+    detail: t.moreInfo,
+    menu: t.menu,
+    group: t.overlap,
+  }[screen];
   return (
-    <main className={'fyn ' + (results ? 'explore' : 'welcome')}>
-      {!results ? (
-        <>
-          <Paper />
-          <div className="sheet">
-            <header>
-              <div className="identity">
-                <Brand />
-                <span className="city">
-                  <Icon name="pin" size={18} />
-                  {t.city}
-                </span>
-              </div>
-              {badge}
-              <Switch />
-            </header>
-            <div className="workspace">
-              <section className="question">
-                <h1 id="screen-start" tabIndex={-1}>
-                  {t.title.slice(0, -2)}
-                  <span className="accent">
-                    {t.title.slice(-2)}
-                    <svg
-                      aria-hidden="true"
-                      className="rays"
-                      viewBox="0 0 46 46"
-                    >
-                      <path
-                        d="M5 19 12 3M17 26 35 12M23 39 43 36"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="5"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </span>
-                </h1>
-                <p>{t.lead}</p>
-                {draft.q && (
-                  <button
-                    className="term"
-                    onClick={() => update({ q: '' })}
-                    aria-label={t.reset + ' · ' + draft.q}
-                  >
-                    <Icon name="search" />
-                    {draft.q}
-                    <Icon name="close" />
-                  </button>
-                )}
-                <Choices {...sliderProps} />
-                <button
-                  className="browse"
-                  data-return="all"
-                  onClick={() => apply(blank)}
-                >
-                  {t.all}
-                  <Icon name="up" size={19} />
-                </button>
-              </section>
-              <section className="criteria">
-                <Controls {...sliderProps} />
-                {footer}
-              </section>
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
-          <header className="result-head">
-            <button className="icon" onClick={home} aria-label={t.home}>
-              <Icon name="left" />
-            </button>
-            <Brand />
-            {badge}
-            <Switch />
-          </header>
-          <div className="toolbar">
-            <label>
-              <Icon name="search" />
-              <input
-                type="search"
-                maxLength={80}
-                placeholder={t.search}
-                aria-label={t.search}
-                value={applied.q}
-                onChange={(e) => setApplied({ ...applied, q: e.target.value })}
-              />
-            </label>
+    <main className={'fyn ' + (results ? 'explore view-' + view : 'welcome')}>
+      <header className="top">
+        <div className="identity">
+          {results && (
             <button
-              className="secondary"
-              onClick={() => {
-                setDraft(applied);
-                open('filters');
-              }}
-              aria-label={t.filters}
+              className="icon go-home"
+              onClick={home}
+              aria-label={t.returnHome}
+              data-tip={t.returnHome}
             >
-              <Icon name="filter" />
-              <span>{t.filters}</span>
-              {active || ''}
+              <ArrowLeft />
             </button>
-          </div>
-          <div className="result-body">
-            <h1 id="screen-start" tabIndex={-1} aria-live="polite">
-              {loading ? t.loading : failed ? t.failed : count(places.length)}
-            </h1>
-            {loading ? (
-              <div className="skeleton" aria-busy="true" />
-            ) : failed || !places.length ? (
-              <section className="message">
-                <Icon name={failed ? 'info' : 'search'} size={42} />
-                {!failed && <h2>{t.none}</h2>}
-                <button
-                  className="primary"
-                  onClick={failed ? () => setScenario('normal') : reset}
-                >
-                  {failed ? t.retry : t.resetAll}
-                </button>
-              </section>
-            ) : (
-              <div className={'stage' + (list ? ' list' : '')}>
-                <aside className="catalog">{listing}</aside>
-                <div className="mapbox">
-                  {scenario === 'offline' ? (
-                    <section className="message">
-                      <p>{t.mapFail}</p>
-                      <button className="primary" onClick={() => setList(true)}>
-                        {t.list}
-                      </button>
-                      <button onClick={() => setScenario('normal')}>
-                        {t.retry}
-                      </button>
-                    </section>
-                  ) : (
-                    <Scheme
-                      category={applied.category}
-                      places={places}
-                      origin={applied.origin}
-                      choose={(group) =>
-                        group.length > 1
-                          ? open('group', group[0].id)
-                          : select(group[0])
-                      }
-                    />
-                  )}
-                </div>
-                <nav className="rail" aria-label={t.results}>
-                  <button
-                    title={list ? t.map : t.list}
-                    aria-label={list ? t.map : t.list}
-                    onClick={() => setList(!list)}
-                  >
-                    <Icon name={list ? 'map' : 'list'} />
-                  </button>
-                  <button
-                    title={t.choose}
-                    aria-label={t.choose}
-                    onClick={() => {
-                      setDraft(applied);
-                      point();
-                    }}
-                  >
-                    <Icon name="target" />
-                  </button>
-                  <button title={t.home} aria-label={t.home} onClick={home}>
-                    <Icon name="home" />
-                  </button>
-                </nav>
-              </div>
-            )}
-          </div>
-          {reveal && <Reveal done={done} />}
-        </>
-      )}
-      {screen === 'lab' && (
-        <Panel title={t.lab} back={back}>
-          <p>{t.mode}</p>
-          <div className="scenarios">
-            {cases.map((c) => (
+          )}
+          <Brand />
+          <button
+            className="city"
+            onClick={() => (results ? point() : open('origin'))}
+            aria-label={t.city + ' · ' + t.location}
+          >
+            <MapPin />
+            {t.city}
+            <ChevronDown />
+          </button>
+        </div>
+        {results && (
+          <div className="search">
+            <Search />
+            <input
+              ref={input}
+              type="search"
+              aria-label={t.search}
+              placeholder={t.search}
+              maxLength={80}
+              value={applied.q}
+              onChange={(e) => apply({ q: e.target.value })}
+            />
+            {applied.q ? (
               <button
-                key={c}
-                aria-pressed={scenario === c}
+                aria-label={t.reset + ' · ' + t.query}
                 onClick={() => {
-                  setScenario(c);
-                  setLoading(results && c === 'delay');
-                  back();
+                  apply({ q: '' });
+                  input.current?.focus();
                 }}
               >
-                {t[c]}
-                {scenario === c && <Icon name="check" />}
+                <X />
               </button>
-            ))}
+            ) : (
+              <kbd>/</kbd>
+            )}
           </div>
-        </Panel>
-      )}
-      {screen === 'filters' && (
-        <Panel title={t.filters} back={back}>
-          <Choices {...sliderProps} />
-          <Controls {...sliderProps} />
-          {footer}
-          <div className="actions">
-            <button onClick={() => setDraft(blank)}>{t.resetAll}</button>
-            <button onClick={back}>{t.cancel}</button>
-          </div>
-        </Panel>
-      )}
-      {screen === 'origin' && (
-        <Panel title={t.point} back={back}>
-          {scenario === 'denied' && (
-            <p role="status" className="warn">
-              {t.noGPS}
-            </p>
-          )}
-          {draft.radiusMeters && !draft.origin && (
-            <p className="notice">{t.pending}</p>
-          )}
-          <p>{t.simHelp}</p>
+        )}
+        <div className="utilities">
           <button
-            className="primary"
-            onClick={() => {
-              update({ origin: O });
-              if (results && !editing) setApplied({ ...applied, origin: O });
-              back();
-            }}
+            className="demo"
+            aria-label={t.lab}
+            title={t.lab}
+            data-return="lab"
+            onClick={() => open('lab')}
           >
-            <Icon name="target" />
-            {t.use}
+            <FlaskConical />
+            <span>{t.demo}</span>
+            <small>{t.shortDemo}</small>
+            <ChevronDown />
           </button>
-          {(draft.origin || draft.radiusMeters) && (
+          <Switch />
+        </div>
+      </header>
+      {!results ? (
+        <section className="start">
+          <div className="ask">
+            <h1 tabIndex={-1} id="screen-start">
+              {t.home.slice(0, -1)}
+              <em>?</em>
+            </h1>
+            <p>{t.intro}</p>
+            {draft.q && (
+              <button className="query" onClick={() => update({ q: '' })}>
+                <Search />
+                {draft.q}
+                <X />
+              </button>
+            )}
+            <Choices value={draft} update={update} hero />
             <button
-              className="secondary"
-              onClick={() => {
-                const changes = { origin: null, radiusMeters: null };
-                update(changes);
-                if (results && !editing) setApplied({ ...applied, ...changes });
-                back();
-              }}
+              className="browse"
+              data-return="all"
+              onClick={() => show(blank)}
             >
-              {draft.origin ? t.clear : t.remove}
+              {t.browse}
+              <ArrowUpRight />
             </button>
+          </div>
+          <section className="preferences">
+            <Controls
+              value={draft}
+              update={update}
+              point={() => open('origin')}
+            />
+            <button
+              className="primary submit"
+              data-return="submit"
+              onClick={() => show(draft)}
+            >
+              <MapIcon />
+              {t.submit}
+              <ArrowRight />
+            </button>
+          </section>
+        </section>
+      ) : (
+        <div className="layout">
+          <section className="catalog">
+            <div className="tools">
+              <div className="headline">
+                <h1 id="screen-start" tabIndex={-1}>
+                  {t.title.slice(0, t.title.lastIndexOf(' '))}{' '}
+                  <em>{t.title.slice(t.title.lastIndexOf(' ') + 1)}</em>
+                </h1>
+                <button
+                  className="filter secondary"
+                  aria-label={t.filters}
+                  onClick={() => start('filters')}
+                >
+                  <SlidersHorizontal />
+                  {t.filters}
+                  {limited > 0 && <b>{limited}</b>}
+                </button>
+              </div>
+              <Choices value={applied} update={apply} />
+              {limited > 0 && (
+                <div className="limits">
+                  {applied.averageBillMaxMinor !== null && (
+                    <button
+                      onClick={() => apply({ averageBillMaxMinor: null })}
+                    >
+                      {t.cap} {price(applied.averageBillMaxMinor)}
+                      <X />
+                    </button>
+                  )}
+                  {applied.radiusMeters !== null && (
+                    <button onClick={() => apply({ radiusMeters: null })}>
+                      {length(applied.radiusMeters)}
+                      <X />
+                    </button>
+                  )}
+                </div>
+              )}
+              <div className="summary">
+                <span aria-live="polite">
+                  <span key={busy ? 'busy' : failed ? 'fail' : places.length}>
+                    {busy ? t.loading : failed ? t.error : count(places.length)}
+                  </span>
+                </span>
+                <SortingMenu {...sorting} />
+              </div>
+            </div>
+            <div
+              className="scroller"
+              key={
+                view +
+                '-' +
+                scenario +
+                '-' +
+                [
+                  applied.q,
+                  applied.category,
+                  applied.averageBillMaxMinor,
+                  applied.radiusMeters,
+                  !!applied.origin,
+                ].join('-')
+              }
+              aria-busy={busy}
+            >
+              {busy ? (
+                <Loading />
+              ) : message ? (
+                <div className="message">
+                  {failed ? <CloudOff /> : <SearchX />}
+                  <h3>{failed ? t.failed : t.none}</h3>
+                  <p>{failed ? t.retryInfo : t.lead}</p>
+                  <button
+                    className="primary"
+                    onClick={failed ? () => setScenario('normal') : reset}
+                  >
+                    {failed ? <RefreshCw /> : <RotateCcw />}
+                    {failed ? t.retry : t.resetAll}
+                  </button>
+                </div>
+              ) : view === 'table' ? (
+                <Table
+                  {...listing}
+                  {...sorting}
+                  point={point}
+                  mobile={mobile}
+                />
+              ) : (
+                <Rows {...listing} highlight={highlight} />
+              )}
+            </div>
+          </section>
+          {view !== 'table' && (
+            <div className="mapbox">
+              {view === 'map' && mobile && !message && (
+                <button
+                  className="map-filters secondary"
+                  aria-label={t.filters}
+                  onClick={() => start('filters')}
+                >
+                  <SlidersHorizontal />
+                  {t.filters}
+                  {limited ? ' · ' + limited : ''}
+                </button>
+              )}
+              {scenario === 'offline' ? (
+                <div className="message">
+                  <MapPinOff />
+                  <h3>{t.mapFail}</h3>
+                  <button
+                    className="primary"
+                    onClick={() => setView(mobile ? 'list' : 'table')}
+                  >
+                    {mobile ? t.list : t.table}
+                  </button>
+                  <button
+                    className="secondary"
+                    onClick={() => setScenario('normal')}
+                  >
+                    <RefreshCw />
+                    {t.retry}
+                  </button>
+                </div>
+              ) : (
+                <Scheme
+                  places={message ? [] : places}
+                  active={active}
+                  origin={!!applied.origin}
+                  point={point}
+                  highlight={highlight}
+                  choose={(group) => {
+                    take('.marker button:focus span', 'dialog[open]');
+                    if (group.length > 1) open('group', group[0].id);
+                    else open('preview', group[0].id);
+                  }}
+                />
+              )}
+            </div>
           )}
-        </Panel>
+          {tabs}
+        </div>
       )}
-      {screen === 'group' && selected && (
-        <Panel title={t.overlap} back={back}>
+      <Panel
+        screen={screen}
+        back={back}
+        close={close}
+        title={title}
+        nested={frames.length > (results ? 3 : 2)}
+        expand={
+          screen === 'preview' && selected
+            ? () => open('detail', selected.id)
+            : undefined
+        }
+      >
+        {screen === 'lab' && (
+          <>
+            <p>{t.mode}</p>
+            <h4>{t.conditions}</h4>
+            <div className="scenarios">
+              {cases.map((c) => (
+                <button
+                  key={c}
+                  aria-pressed={scenario === c}
+                  onClick={() => {
+                    setScenario(c);
+                    setBusy(results && c === 'delay');
+                    back();
+                  }}
+                >
+                  {t[c]}
+                  {scenario === c && <Check />}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {screen === 'filters' && (
+          <>
+            <Choices value={draft} update={update} />
+            <Controls
+              value={draft}
+              update={update}
+              point={() => open('origin')}
+            />
+            <div className="actions">
+              <button className="secondary" onClick={() => setDraft(blank)}>
+                <RotateCcw />
+                {t.reset}
+              </button>
+              <button
+                className="primary"
+                data-return="apply"
+                onClick={() => {
+                  if (pending) open('origin');
+                  else {
+                    apply(draft);
+                    back();
+                  }
+                }}
+              >
+                {t.apply}
+                <ArrowRight />
+              </button>
+            </div>
+          </>
+        )}
+        {screen === 'origin' && (
+          <>
+            <div className="point-symbol">
+              <LocateFixed />
+            </div>
+            {scenario === 'denied' && (
+              <p role="status" className="warn">
+                {t.noGPS}
+              </p>
+            )}
+            {pending && <p className="notice">{t.pending}</p>}
+            <p>{t.simHelp}</p>
+            <button className="primary" onClick={() => locate(O)}>
+              <LocateFixed />
+              {t.use}
+            </button>
+            {(draft.origin || draft.radiusMeters) && (
+              <button className="secondary" onClick={() => locate(null)}>
+                {draft.origin ? t.clear : t.remove}
+              </button>
+            )}
+          </>
+        )}
+        {screen === 'group' && selected && (
           <Rows
-            category={applied.category}
+            {...listing}
+            active=""
             places={places.filter(
               (p) =>
                 p.point.lat === selected.point.lat &&
                 p.point.lng === selected.point.lng,
             )}
-            select={select}
-            long={long}
           />
-        </Panel>
-      )}
-      {screen === 'preview' && selected && (
-        <Panel title={t.place} compact back={back}>
-          <Preview
-            category={applied.category}
-            place={selected}
+        )}
+        {(screen === 'preview' || screen === 'detail') && selected && (
+          <Place
+            p={selected}
             long={long}
-            details={() => open('detail', selected.id)}
-            menu={() => open('menu', selected.id)}
+            full={screen === 'detail'}
+            details={() => {
+              take('.preview .photo', '.detail .photo');
+              open('detail', selected.id);
+            }}
+            menu={() => {
+              take('.preview .photo', '.menu .photo');
+              open('menu', selected.id);
+            }}
           />
-        </Panel>
-      )}
-      {screen === 'detail' && selected && (
-        <Panel
-          title={
-            (lang !== selected.name.lang && selected.name.translation) ||
-            selected.name.original
-          }
-          back={back}
-        >
-          <Detail id={selected.id} menu={() => open('menu', selected.id)} />
-        </Panel>
-      )}
-      {screen === 'menu' && selected && (
-        <Panel
-          title={
-            t.menu +
-            ' · ' +
-            ((lang !== selected.name.lang && selected.name.translation) ||
-              selected.name.original)
-          }
-          back={back}
-        >
-          <MenuView id={selected.id} />
-        </Panel>
-      )}
+        )}
+        {screen === 'menu' && selected && <MenuView p={selected} />}
+      </Panel>
     </main>
   );
 }

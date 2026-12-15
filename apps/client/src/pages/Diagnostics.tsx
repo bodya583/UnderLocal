@@ -47,15 +47,12 @@ export function Diagnostics() {
     return () => controller.abort();
   }, [attempt]);
   return (
-    <section lang={language} style={{ fontFamily: 'system-ui', padding: 20 }}>
-      <button
-        style={{ minHeight: 48, minWidth: 64 }}
-        onClick={() => setLanguage(language === 'uk' ? 'en' : 'uk')}
-      >
-        {language === 'uk' ? 'English' : 'Українська'}
+    <section className="check-api" lang={language}>
+      <button onClick={() => setLanguage(language === 'uk' ? 'en' : 'uk')}>
+        {language === 'uk' ? 'Англійська' : 'Українська'}
       </button>
       <h1>{t[0]}</h1>
-      <p role="status">
+      <p role="status" data-status={status}>
         {status === 'checking'
           ? t[1]
           : status === 'failed'
@@ -63,7 +60,6 @@ export function Diagnostics() {
             : t[2] + ' · ' + t[status === 'demo' ? 5 : 6]}
       </p>
       <button
-        style={{ minHeight: 48 }}
         disabled={status === 'checking'}
         onClick={() => {
           setStatus('checking');

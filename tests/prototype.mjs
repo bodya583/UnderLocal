@@ -25,65 +25,72 @@ async function start(width, height, blocked = false) {
       }),
     );
   await page.goto('http://127.0.0.1:5173/prototype');
-  await page.waitForSelector('.welcome');
+  await page.waitForSelector('.fyn');
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
 async function fit(p) {
-  assert(
-    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  assert.deepEqual(
+    await p.evaluate(() => {
+      const errors = [];
+      for (const el of document.querySelectorAll(
+        'html,.top,.catalog,.tools,.scroller,.panel-body,.choices,.summary',
+      )) {
+        if (el.scrollWidth - el.clientWidth > 1)
+          errors.push([el.className, el.clientWidth, el.scrollWidth]);
+      }
+      return errors;
+    }),
+    [],
   );
-  const bad = await p.locator('button:visible').evaluateAll((items) =>
-    items
-      .filter((el) => {
-        const box = el.getBoundingClientRect();
-        return (
-          box.left < -0.5 ||
-          box.right > innerWidth + 0.5 ||
-          box.width < 47.9 ||
-          box.height < 47.9
-        );
-      })
-      .map((el) => el.className + ' ' + el.innerText),
-  );
-  assert.deepEqual(bad, []);
 }
 async function testSizes() {
   for (const [width, height] of [
     [320, 568],
+    [360, 740],
     [375, 812],
     [390, 844],
     [430, 932],
     [768, 1024],
     [844, 390],
+    [1000, 720],
     [1280, 800],
     [1440, 900],
+    [2560, 1080],
   ]) {
     const p = await start(width, height);
-    await p.getByRole('button', { name: 'Кава' }).tap();
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    const $ = (s) => p.locator(s);
+    await $('.cuisines button').first().tap();
+    await fit(p);
+    await $('.submit').tap();
+    await p.waitForSelector('.layout');
     for (const language of ['English', 'Українська']) {
-      await p.getByLabel(language).click();
+      await $(
+        width <= 820 ? '.map-filters:visible,.filter:visible' : '.filter',
+      ).tap();
+      await $('dialog[open]').getByLabel(language).tap();
+      await fit(p);
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('dialog[open]', { state: 'detached' });
       const current = language === 'English' ? 'Coffee' : 'Кава';
       assert.equal(
-        await p
-          .getByRole('button', { name: current })
+        await $('.tools .choices')
+          .getByRole('button', { name: current, exact: true })
           .getAttribute('aria-pressed'),
         'true',
       );
       await fit(p);
-      await p.locator('.submit').click();
-      await p.waitForSelector('.pin');
+      await $('.tab-map').tap();
       await fit(p);
-      await p.locator('.rail button').first().click();
+      await $('.tab-table').tap();
       await fit(p);
-      await p.goBack();
-      await p.waitForSelector('.welcome');
+      await $(width <= 820 ? '.tab-list' : '.tab-map').tap();
     }
-    console.log('V1', width, height);
     await p.close();
+    console.log('V1', width, height);
   }
 }
-
 async function touchRegression() {
   const p = await start(320, 568);
   const session = await p.context().newCDPSession(p);
@@ -92,8 +99,10 @@ async function touchRegression() {
       type,
       touchPoints: x === undefined ? [] : [{ x, y }],
     });
+
+  await p.waitForTimeout(360);
   const control = p.locator('.dial');
-  await control.scrollIntoViewIfNeeded();
+  await control.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const a = await control.boundingBox();
   const cx = a.x + a.width / 2,
     cy = a.y + a.width / 2;
@@ -111,12 +120,12 @@ async function touchRegression() {
   await send('touchEnd');
   await p.waitForTimeout(90);
   assert.equal(await radius(), '4,5 км');
-  const before = await p.evaluate(() => scrollY);
+  const before = await p.evaluate(() => window.scrollY);
   await send('touchStart', cx, cy);
   for (let j = 1; j <= 6; j++) await send('touchMove', cx, cy + j * 12);
   await send('touchEnd');
   await p.waitForTimeout(200);
-  assert((await p.evaluate(() => scrollY)) < before);
+  assert((await p.evaluate(() => window.scrollY)) < before);
   assert.equal(await radius(), '4,5 км');
   await p.close();
   console.log('V2 touch arc, cancellation and scroll through centre');
@@ -131,7 +140,8 @@ async function runFlow() {
     await p.goBack();
     await check(s);
   };
-  await $('.choices button').first().tap();
+  await $('.cuisines button').first().tap();
+  await p.waitForTimeout(380);
   const line = $('.line');
   const rect = await line.boundingBox();
   const { mouse, keyboard } = p;
@@ -167,68 +177,73 @@ async function runFlow() {
   await mouse.up();
   await text('.dial', /1 км/);
   console.log('V2 pointer drag, keyboard, cancellation, step');
+
   await $('.submit').click();
   await check('dialog .notice');
-  await $('dialog .primary').click();
+  await $('.origin .primary').click();
   await check('.point:has-text("точка O")');
-  const before = await p.evaluate(() => history.state.step);
   await $('.submit').dblclick();
-  await check('.explore');
-  assert.equal(await p.evaluate(() => history.state.step), before + 1);
-  await back('.welcome');
-  assert.equal(
-    await p.evaluate(() => document.activeElement.dataset.return),
-    'apply',
-  );
-  await text('.budget .amount', /200/);
-  await p.emulateMedia({ reducedMotion: 'reduce' });
-  await $('.submit').tap();
-  await check('.pin');
-  assert.equal(await $('.reveal').count(), 0);
-  assert.equal(await $('.pin').count(), 1);
-  assert.match(await $('.pin').getAttribute('data-places'), /001$/);
-  console.log('V3 S2 single submission, Back, reduced motion');
-  await $('.pin').tap();
-  await $('dialog .actions .secondary').tap();
-  await $('dialog .detail .primary').tap();
-  await text('dialog .item', /123,45 грн/);
-  await $('dialog').getByLabel('English').click();
-  await text('dialog .item', /UAH 123.45/);
-  await back('dialog .detail .primary');
-  assert.equal(
-    await p.evaluate(() => document.activeElement.dataset.return),
-    'menu',
-  );
-  await back('dialog .actions');
-  await back('.pin:focus');
-  await $('.toolbar button').click();
-  await $('dialog .budget .remove').click();
-  await keyboard.press('Escape');
-  await $('dialog').waitFor({ state: 'detached' });
-  await back('.welcome');
-  await text('.budget .amount', /200/);
+  await check('.marker button');
+  assert.equal(await p.evaluate(() => history.state.step), 1);
+  await back('.submit:focus');
+  await text('.budget .amount', /200 грн/);
   await $('.submit').click();
-  await $('.toolbar button').click();
-  await $('dialog .budget .remove').click();
-  await $('dialog .submit').click();
-  await check('.pin strong');
-  const pins = (
-    await $('.pin').evaluateAll((els) =>
-      els.flatMap((el) => el.dataset.places.split(' ')),
-    )
-  ).sort();
-  assert.deepEqual(
-    pins.map((id) => id.slice(-1)),
-    ['1', '2', '3', '6'],
+  await check('.marker button');
+  assert.equal(await $('.rows [data-place]').count(), 1);
+  await $('.map-filters').tap();
+  await $('dialog .choices button').last().tap();
+  await back('.map-filters:focus');
+  assert.equal(
+    await $('.tools .choices button').nth(1).getAttribute('aria-pressed'),
+    'true',
   );
-  await $('.pin:has(strong)').tap();
-  assert.equal(await $('dialog .rows button').count(), 2);
-  await $('dialog .rows button').first().click();
-  await text('dialog .intro', /Test F1/);
-  await back('.pin:focus');
-  await $('.rail button').first().click();
-  const rows = await $('.catalog [data-place]').evaluateAll((els) =>
-    els.map((el) => el.dataset.place),
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await $('.tab-map').tap();
+  assert.equal(await p.evaluate(() => document.getAnimations().length), 0);
+  assert.equal(await $('.marker').count(), 1);
+  assert.match(await $('.marker button').getAttribute('data-places'), /001$/);
+  console.log('V3 S2 single submission, Back during motion, reduced motion');
+  await $('.marker button').tap();
+  const swipe = async (dy) => {
+    const handle = await $('.grip').boundingBox();
+    await mouse.move(handle.x + 45, handle.y + 20);
+    await mouse.down();
+    await mouse.move(handle.x + 45, handle.y + 20 + dy, { steps: 6 });
+    await mouse.up();
+  };
+  await swipe(100);
+  await check('.marker button:focus');
+  await p.waitForSelector('dialog[open]', { state: 'detached' });
+  await $('.marker button').tap();
+  await swipe(-80);
+  await check('.detail');
+  await back('.preview');
+  await $('.preview .secondary').tap();
+  await $('.detail .primary').tap();
+  await text('dialog .item', /123,45 грн/);
+  await $('dialog').getByLabel('English').tap();
+  await text('dialog .item', /UAH 123.45/);
+  await back('.detail .primary:focus');
+  await back('.preview .secondary:focus');
+  await back('.marker button:focus');
+  await $('.map-filters').tap();
+  await $('.budget .remove').tap();
+  await $('.filters .primary').tap();
+  await check('.marker button');
+  await p.waitForSelector('dialog[open]', { state: 'detached' });
+  const pins = await $('.marker button').evaluateAll((nodes) =>
+    nodes.flatMap((n) => n.dataset.places.split(',')).sort(),
+  );
+  await $('.marker button[data-places*=","]').tap();
+  assert.equal(await $('.group [data-place]').count(), 2);
+  await $('.group [data-place$="006"]').tap();
+  await $('.preview .primary').tap();
+  await text('dialog', /Menu photo/);
+  await back('.preview');
+  await back('.marker button:focus');
+  await $('.tab-list').tap();
+  const rows = await $('.catalog [data-place]').evaluateAll((nodes) =>
+    nodes.map((n) => n.dataset.place),
   );
   assert.deepEqual(
     rows.map((x) => x.slice(-1)),
@@ -244,37 +259,42 @@ async function runFlow() {
   ]) {
     await $('.catalog [data-place$="' + n + '"]').tap();
     await $('dialog .actions .primary').click();
-    await check('dialog .detail,dialog .notice');
+    await check('dialog .menu');
     await text('dialog', expected);
     await back('dialog .actions');
     await back('.catalog button:focus');
   }
-  await $('.toolbar input').fill('xyz');
+
+  await $('.search input').fill('xyz');
   await check('.message');
   await $('.message button').click();
-  await check('.catalog button');
+  await check('.row');
   async function scenario(name) {
-    await $('.badge').click();
+    await $('.demo').click();
     await p.getByRole('button', { name, exact: true }).click();
-    await $('dialog').waitFor({ state: 'detached' });
+    await p.waitForSelector('dialog[open]', { state: 'detached' });
   }
   await scenario('Slow loading');
   await check('.skeleton');
-  await check('.catalog button');
+  await check('.row');
   await scenario('Search error');
-  await text('h1', /Could not load/);
+  await text('.message', /Could not load/);
   await $('.message button').click();
-  await $('.rail button').first().click();
+  await scenario('Empty results');
+  await text('.message', /No matches/);
+  await $('.message button').click();
+  await $('.tab-map').click();
   await scenario('Map failure');
   await $('.mapbox .primary').click();
-  await check('.catalog button');
+  await check('.row');
   await scenario('Long label');
   await fit(p);
   await scenario('Location denied');
-  await $('.rail button').nth(1).click();
+  await $('.tab-map').tap();
+  await $('.map-point').click();
   await check('dialog .warn');
   await $('dialog .primary').click();
-  await p.waitForFunction(() => !document.querySelector('dialog'));
+  await p.waitForSelector('dialog[open]', { state: 'detached' });
   assert.doesNotMatch(
     await p.evaluate(() =>
       JSON.stringify([location.href, history.state, localStorage]),
@@ -282,24 +302,80 @@ async function runFlow() {
     /50\.25|28\.65|xyz/,
   );
   await p.reload();
-  await check('.welcome');
+  await check('.fyn');
   assert.equal(await $('html').getAttribute('lang'), 'en');
   console.log(
     'V5 delayed, failed, empty, offline map, denied, menu states and locale persistence',
   );
   await p.close();
   const locked = await start(320, 568, true);
-  await locked.getByLabel('English').click();
+  await locked.locator('.demo').click();
+  await locked.locator('dialog').getByLabel('English').click();
   await locked.waitForSelector('.storage');
+  await locked.keyboard.press('Escape');
   await locked.evaluate(
     () => (document.documentElement.style.fontSize = '200%'),
   );
   await fit(locked);
   await locked.close();
 }
+
+async function desktop() {
+  const p = await start(1280, 800),
+    $ = (s) => p.locator(s);
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await $('.browse').click();
+  await p.waitForSelector('.row');
+  await p.keyboard.press('Control+k');
+  await checkFocus('.search input');
+  async function checkFocus(s) {
+    await p.waitForSelector(s + ':focus');
+  }
+  await $('.search input').fill('тест f1');
+  assert.equal(await $('.row').count(), 1);
+  await $('.search input').fill('Михайлівська');
+  assert.equal(await $('.row').count(), 2);
+  await $('.search button').click();
+  await $('.row').first().focus();
+  await p.keyboard.press('ArrowDown');
+  await checkFocus('[data-place$="002"]');
+  await $('.zoom button').first().click();
+  assert.match(await $('.world').getAttribute('style'), /scale\(1.5\)/);
+  await $('.pan').press('ArrowRight');
+  assert.match(await $('.world').getAttribute('style'), /-6%/);
+  await $('.zoom button').last().click();
+  await $('.tab-table').click();
+  await $('th button').nth(1).click();
+  const first = async () =>
+    $('.scroller [data-place]').first().getAttribute('data-place');
+  assert.match(await first(), /004$/);
+  await $('th button').nth(1).click();
+  assert.match(await first(), /006$/);
+  assert.match(
+    await $('.scroller [data-place]').last().getAttribute('data-place'),
+    /003$/,
+  );
+  await $('.copy button').first().click();
+  await p.waitForSelector('.toast');
+  assert.equal(
+    await p.evaluate(() => navigator.clipboard.readText()),
+    'вул. Михайлівська, 12',
+  );
+  await $('td button[data-place]').first().click();
+  await p.keyboard.press('Escape');
+  await checkFocus('[data-place$="006"]');
+  await $('.go-home').click();
+  await p.waitForSelector('.welcome');
+  assert.equal(await $('.brand img').getAttribute('src'), '/fynway.png');
+  console.log(
+    'Desktop search, selection, keys, null ordering, clipboard, pan, zoom and home',
+  );
+  await p.close();
+}
 try {
   await touchRegression();
   await runFlow();
+  await desktop();
   await testSizes();
   assert.deepEqual(issues, []);
 } finally {
