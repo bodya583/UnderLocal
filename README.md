@@ -21,6 +21,8 @@ pnpm dev
 | ------------------------------------------- | ------------------------------------------------------------------------------------- |
 | / та /explore                               | Швидкий пошук, карта, список, таблиця                                                 |
 | /places/:id та /places/:id/menu             | Заклад і меню                                                                         |
+| /saved                                      | Обране. У демоверсії доступні реєстрація, вхід та синхронізація між пристроями        |
+| /owner/places та /team/claims               | Кабінет представника закладу й перевірка заявок командою в деморежимі                 |
 | /team/login та /team/places                 | Вхід команди та редактор. Для створення облікового запису потрібен локальний оператор |
 | /catalog, /venues/:slug, /favorites, /login | Початковий окремий київський приклад UnderLocal                                       |
 | /diagnostics                                | Перевірка API                                                                         |
@@ -36,6 +38,7 @@ node tests/shell.mjs
 node tests/point.mjs
 node tests/catalogue.mjs
 node tests/records.mjs
+node tests/saved.mjs
 node tests/prototype.mjs
 ```
 

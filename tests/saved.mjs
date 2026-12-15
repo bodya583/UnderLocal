@@ -66,7 +66,9 @@ async function check() {
     await p.goto(host + '/explore?view=list');
     for (const n of [2, 1, 3, 4])
       await p.click('.rows [data-save$="00' + n + '"]');
-    await p.waitForSelector('.saved-feedback[data-active=true]');
+    await p.waitForSelector(
+      '.guest-dialog[open], .saved-feedback[data-active=true]',
+    );
     assert.deepEqual(await saved(), [id(2), id(1), id(3)]);
     await p.goto(host + '/saved');
     await p.click('.saved .switch [lang=en]');

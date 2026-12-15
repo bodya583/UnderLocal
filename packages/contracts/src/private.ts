@@ -128,3 +128,19 @@ export const proposalReview = z.union([
   z.strictObject({ approve: z.literal(true), verified: z.literal(true) }),
 ]);
 export const proposal = replace.refine((v) => !v.draft.sources?.length);
+
+export const deleteGuest = z.strictObject({
+  password: login.shape.password,
+  confirm: z.literal(true),
+});
+export const savedChange = z.discriminatedUnion('kind', [
+  transition.extend({ kind: z.literal('add'), id: uuid }),
+  transition.extend({ kind: z.literal('remove'), id: uuid }),
+  transition.extend({ kind: z.literal('clear') }),
+  transition.extend({ kind: z.literal('undo') }),
+  transition.extend({
+    kind: z.literal('import'),
+    ids: z.array(uuid).min(1).max(4),
+    consent: z.literal(true),
+  }),
+]);

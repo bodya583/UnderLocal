@@ -1,3 +1,11 @@
+import {
+  useGuest,
+  session,
+  guestView,
+  writeGuest,
+  clearGuestNotice,
+  discardRetry,
+} from './guest';
 import { useSyncExternalStore } from 'react';
 import { uuid } from '@underlocal/contracts/fynway';
 
@@ -98,17 +106,37 @@ function subscribe(fn: () => void) {
     }
   };
 }
-export function useFavourites() {
+export function useLocal() {
   return useSyncExternalStore(subscribe, current);
 }
+export function useFavourites() {
+  const local = useLocal(),
+    guest = useGuest();
+  return guest.account
+    ? {
+        ids: guest.account.ids,
+        notice: guest.notice,
+        previous: guest.undo,
+        memory: false,
+        damaged: false,
+      }
+    : guest.notice
+      ? { ...local, notice: guest.notice, previous: undefined }
+      : local;
+}
 export function dismissNotice() {
+  clearGuestNotice();
+  clearLocalNotice();
+}
+function clearLocalNotice() {
+  window.clearTimeout(timeout);
   const { ids, memory, damaged } = current();
   update({ ids, memory, damaged });
 }
 function announce(next: State, message: Message, previous?: readonly string[]) {
   window.clearTimeout(timeout);
   update({ ...next, notice: message, previous });
-  if (!previous) timeout = window.setTimeout(dismissNotice, 3500);
+  if (!previous) timeout = window.setTimeout(clearLocalNotice, 3500);
 }
 type Change =
   | { kind: 'add' | 'remove'; id: string }
@@ -125,6 +153,11 @@ function commit(change: Change) {
     const adding = change.kind === 'add';
     if (ids.includes(change.id) === adding) return;
     if (adding && ids.length >= limit) {
+      if (session().available && !session().offline) {
+        clearLocalNotice();
+        guestView('register', change.id);
+        return;
+      }
       announce(state, 'savedLimit');
       return;
     }
@@ -159,6 +192,14 @@ function commit(change: Change) {
 // Re-read inside the lock so a stale tab applies its intent to the latest list.
 export function changeSaved(change: Change) {
   if (!favouritesEnabled) return;
+  const { account, pending } = session();
+  if (account) {
+    if ('expected' in change && change.expected !== account.ids) return;
+    if (pending) discardRetry();
+    void writeGuest('id' in change ? change : { kind: change.kind });
+    return;
+  }
+  clearGuestNotice();
   try {
     if (navigator.locks) {
       void navigator.locks

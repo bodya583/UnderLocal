@@ -41,6 +41,7 @@ if (process.argv[2] === 'restore-test') {
     '-Fc',
     '--exclude-table-data=team_session',
     '--exclude-table-data=owner_session',
+    '--exclude-table-data=guest_session',
     '-f',
     '/tmp/' + copy + '.dump',
     'fynway_demo',

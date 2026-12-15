@@ -2,13 +2,18 @@ import password from '@inquirer/password';
 import { hash, argon2id } from 'argon2';
 import { atomic, pool, mode } from './db.ts';
 import { normalize } from '@underlocal/contracts/fynway';
-const role = process.argv[2] === '--owner' ? 'owner' : 'team';
-const args = process.argv.slice(role === 'owner' ? 3 : 2);
+const role =
+  process.argv[2] === '--guest'
+    ? 'guest'
+    : process.argv[2] === '--owner'
+      ? 'owner'
+      : 'team';
+const args = process.argv.slice(role !== 'team' ? 3 : 2);
 const [action, raw] = args;
 if (
   !process.stdin.isTTY ||
   args.length !== 2 ||
-  (role === 'owner' && mode !== 'demo') ||
+  (role !== 'team' && mode !== 'demo') ||
   !['create', 'disable', 'reset'].includes(action) ||
   !raw?.trim() ||
   raw.length > 140

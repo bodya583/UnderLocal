@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { mountSite, headers } from './site.ts';
-import { team, owner } from './team.ts';
+import { team, owner, me } from './team.ts';
 import { guest } from './public.ts';
 import { Fault, pool } from './db.ts';
 import { randomUUID } from 'node:crypto';
@@ -21,6 +21,8 @@ app.use('/api', (_req, res, next) => {
   next();
 });
 app.use('/api/team', team);
+if (mode === 'demo' && process.env.FYNWAY_GUEST_ACCOUNTS !== '0')
+  app.use('/api/me', me);
 if (mode === 'demo') app.use('/api/owner', owner);
 app.use(express.json({ limit: '16kb' }));
 app.get('/health', (_req, res) => {

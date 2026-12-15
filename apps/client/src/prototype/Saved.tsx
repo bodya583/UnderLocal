@@ -25,6 +25,8 @@ import {
   favouritesEnabled,
   useFavourites,
 } from './favourites';
+import { GuestDialog, GuestBar } from './GuestProfile';
+import { useGuest, discardRetry, writeGuest } from './guest';
 import './saved.css';
 
 export function HeartButton({ id, name }: { id: string; name: string }) {
@@ -77,36 +79,55 @@ export function SavedLink({ show }: { show: () => void }) {
 export function SavedFeedback() {
   const { t } = useCopy();
   const { ids, previous, notice, memory } = useFavourites();
+  const { pending } = useGuest();
   if (!favouritesEnabled) return null;
   const msg =
     notice === 'addedHere' && memory ? t.tempAdd : notice ? t[notice] : '';
   return (
-    <div className="saved-feedback" data-active={!!notice}>
-      <span role="status" aria-live="polite" aria-atomic="true">
-        {msg && (
-          <>
-            {notice !== 'savedLimit' && notice !== 'listUpdated' && (
-              <Check aria-hidden="true" />
-            )}
-            <span>
-              {msg}
-              {memory && <small>{t.tempSaved}</small>}
-            </span>
-          </>
+    <>
+      <GuestDialog />
+      <div className="saved-feedback" data-active={!!notice}>
+        <span role="status" aria-live="polite" aria-atomic="true">
+          {msg && (
+            <>
+              {notice &&
+                [
+                  'addedHere',
+                  'removedHere',
+                  'cloudSaved',
+                  'clearedHere',
+                  'restoredHere',
+                  'mergedSaved',
+                ].includes(notice) && <Check aria-hidden="true" />}
+              <span>
+                {msg}
+                {memory && <small>{t.tempSaved}</small>}
+              </span>
+            </>
+          )}
+        </span>
+        {notice && previous && (
+          <button onClick={() => changeSaved({ kind: 'undo', expected: ids })}>
+            <Undo2 />
+            {t.undoSaved}
+          </button>
         )}
-      </span>
-      {notice && previous && (
-        <button onClick={() => changeSaved({ kind: 'undo', expected: ids })}>
-          <Undo2 />
-          {t.undoSaved}
-        </button>
-      )}
-      {notice && (
-        <button aria-label={t.close} onClick={dismissNotice}>
-          <X />
-        </button>
-      )}
-    </div>
+        {pending && (
+          <button onClick={() => void writeGuest(pending)}>
+            <RefreshCw />
+            {t.retry}
+          </button>
+        )}
+        {notice && (
+          <button
+            aria-label={t.close}
+            onClick={pending ? discardRetry : dismissNotice}
+          >
+            <X />
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -226,6 +247,7 @@ function Entry({
 export function Saved({ open, browse }: { open: Open; browse: () => void }) {
   const { t, count } = useCopy();
   const { ids, memory, damaged } = useFavourites();
+  const { account } = useGuest();
   const [load] = useState(reader);
   const modal = useRef<HTMLDialogElement>(null);
   const expected = useRef(ids);
@@ -270,10 +292,13 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
           </button>
         )}
       </div>
-      <div className="saved-scope" role="note">
-        <Smartphone />
-        <span>{memory ? t.tempSaved : t.onlyHere}</span>
-      </div>
+      <GuestBar />
+      {!account && (
+        <div className="saved-scope" role="note">
+          <Smartphone />
+          <span>{memory ? t.tempSaved : t.onlyHere}</span>
+        </div>
+      )}
       {damaged && (
         <p className="saved-warning" role="alert">
           {t.brokenSaved}
@@ -304,6 +329,7 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
         </section>
       )}
       <dialog
+        key={account?.member}
         className="saved-confirm"
         ref={modal}
         aria-labelledby="confirm-saved"
@@ -313,7 +339,9 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
       >
         <Trash2 />
         <h3 id="confirm-saved">{t.confirmSaved}</h3>
-        <p id="confirm-info">{memory ? t.tempSaved : t.confirmInfo}</p>
+        <p id="confirm-info">
+          {account ? t.confirmCloud : memory ? t.tempSaved : t.confirmInfo}
+        </p>
         <div>
           <button className="secondary" onClick={() => modal.current?.close()}>
             {t.keepSaved}

@@ -6,6 +6,7 @@ import { hash, verify, argon2id } from 'argon2';
 import { login } from '@underlocal/contracts/editor';
 import { normalize } from '@underlocal/contracts/fynway';
 import type { PoolClient } from 'pg';
+import { saved, deleteAccount } from './saved.ts';
 import { ownership } from './ownership.ts';
 import { mode, atomic, Fault } from './db.ts';
 import { edit } from './edit.ts';
@@ -25,9 +26,9 @@ type Session = {
   digest: string;
   active: boolean;
 };
-// Table names and cookie scopes come only from the two router instances.
-function privateRouter(role: 'team' | 'owner') {
-  const name = role === 'team' ? baseName : baseName + '-owner';
+// Table names and cookie scopes come only from the router instances.
+function privateRouter(role: 'team' | 'owner' | 'guest') {
+  const name = role === 'team' ? baseName : baseName + '-' + role;
   async function current(
     db: PoolClient,
     req: Request,
@@ -93,6 +94,16 @@ function privateRouter(role: 'team' | 'owner') {
         : {}),
     });
   team.use(throttle(180));
+  // Anonymous catalogue visits do not create a private session.
+  if (role === 'guest')
+    team.get('/status', async (req, res) => {
+      const data = await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.member || !s.active) return null;
+        return { ...(await saved(db, s.member)), csrf: s.csrf };
+      });
+      res.json({ data });
+    });
   team.get('/session', async (req, res) => {
     send(
       res,
@@ -105,7 +116,7 @@ function privateRouter(role: 'team' | 'owner') {
   });
   const small = express.json({ limit: '16kb' });
   team.post(
-    role === 'owner' ? ['/login', '/register'] : '/login',
+    role !== 'team' ? ['/login', '/register'] : '/login',
     small,
     throttle(10, 900000),
     throttle(10, 900000, true),
@@ -115,7 +126,7 @@ function privateRouter(role: 'team' | 'owner') {
         check(req, s);
         const parsed = login.safeParse(req.body);
         if (!parsed.success) throw new Fault(401, 'INVALID_CREDENTIALS');
-        if (role === 'owner' && req.path === '/register') {
+        if (role !== 'team' && req.path === '/register') {
           const { login, password } = parsed.data;
           if (
             !/^[a-z0-9_-]{4,48}$/i.test(login) ||
@@ -124,11 +135,11 @@ function privateRouter(role: 'team' | 'owner') {
           )
             throw new Fault(422, 'VALIDATION');
           const inserted = await db.query(
-            'INSERT INTO owner_user(login,hash) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id',
+            `INSERT INTO ${role}_user(login,hash) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id`,
             [normalize(login), await hash(password, { type: argon2id })],
           );
           if (!inserted.rowCount) throw new Fault(409, 'LOGIN_UNAVAILABLE');
-          await db.query('DELETE FROM owner_session WHERE digest=$1', [
+          await db.query(`DELETE FROM ${role}_session WHERE digest=$1`, [
             s!.digest,
           ]);
           return issue(db, inserted.rows[0].id);
@@ -207,6 +218,39 @@ function privateRouter(role: 'team' | 'owner') {
   team.use((req, res, next) =>
     req.method === 'GET' ? next() : writes(req, res, next),
   );
+  if (role === 'guest') {
+    team.post('/delete', small, throttle(6, 900000), async (req, res) => {
+      await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.member || s.member !== res.locals.actor || !s.active)
+          throw new Fault(401, 'SESSION_EXPIRED');
+        check(req, s);
+        await deleteAccount(db, s.member, req.body);
+      });
+      res.clearCookie(name, options).json({ data: { deleted: true } });
+    });
+    team.all('/saved', small, async (req, res) => {
+      if (!['GET', 'POST'].includes(req.method))
+        throw new Fault(404, 'NOT_FOUND');
+      const data = await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.member || s.member !== res.locals.actor || !s.active)
+          throw new Fault(401, 'SESSION_EXPIRED');
+        if (req.method === 'POST') check(req, s);
+        return {
+          ...(await saved(
+            db,
+            s.member,
+            req.method === 'GET' ? undefined : (req.body ?? null),
+          )),
+          csrf: s.csrf,
+        };
+      });
+      res.json({ data });
+    });
+    team.use((_req, _res, next) => next(new Fault(404, 'NOT_FOUND')));
+    return team;
+  }
   team.use(express.json({ limit: '512kb' }));
   team.all(
     [
@@ -237,3 +281,4 @@ function privateRouter(role: 'team' | 'owner') {
 }
 export const team = privateRouter('team');
 export const owner = privateRouter('owner');
+export const me = privateRouter('guest');

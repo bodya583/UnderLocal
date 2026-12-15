@@ -16,11 +16,11 @@ for (const file of readdirSync(folder).filter((f) => f.endsWith('.js'))) {
   );
 }
 const logs = [];
-async function start() {
+async function start(overrides = {}) {
   const then = performance.now();
   child = spawn(node, ['--env-file=.env', 'scripts/serve.mjs'], {
     windowsHide: true,
-    env: { ...process.env, SITE_PORT: '43954' },
+    env: { ...process.env, SITE_PORT: '43954', ...overrides },
   });
   for (const stream of [child.stdout, child.stderr])
     stream.on('data', (chunk) => logs.push(chunk.toString()));
@@ -96,7 +96,14 @@ try {
   await p.waitForSelector('.marker button', { timeout: 12000 });
   assert.deepEqual(errors, []);
   await stop();
-  await start();
+  await start({ FYNWAY_GUEST_ACCOUNTS: '0' });
+  assert.equal((await fetch(host + '/api/me/status')).status, 404);
+  assert.equal((await fetch(host + '/api/team/session')).status, 200);
+  await p.goto(host + '/saved');
+  await p.waitForSelector('.saved-empty');
+  await p.waitForSelector('.guest-bar', { state: 'detached' });
+  await p.click('.saved-empty .primary');
+  await p.waitForSelector('.saved-link');
   const r = await fetch(host + '/api/places/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
