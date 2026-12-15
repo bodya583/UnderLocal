@@ -1,0 +1,41 @@
+P07 | Build truthful place details, menu and an external directions action
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires P02 public models and P03 shell. Use P05 for acceptance and P06 for search-return checks. Inspect live routes and navigation snapshots. Verify the current external URL specification before any connection.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+C owns public place and menu screens. E reviews copy, rights and timestamps. D owns public DTO fields. Coordinate any shared Kyiv-hours utility with A. No admin editing or route service in this task.
+
+V3.0 CHECKPOINT
+Apply DATA_COLLECTION.md. Verify the exact freshness boundary, unknown date and the difference between average bill and item price.
+
+CONTRACT TO USE
+GET /api/places/:id and /api/places/:id/menu per API_CONTRACT §3. Use published revision IDs, Text fallback, checked dates, integer UAH minor units, ordered sections and local weekly intervals. TECH_CHECKS documents the proposed destination-only directions link.
+
+CHECK BEFORE EDITING
+Start with H1 at the opening and closing boundary, plus a published place with no menu. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Implement accessible direct routes, loading and retry, ID change cancellation, safe back targets and a visible language switcher. Show name, categories, address, public point, optional approved photos, description, contact, verified links and scoped review dates. Discard stale details on ID changes.
+2. Create a pure opening-state calculation with an injected instant in Europe/Kyiv. Cover unknown day, closed, split shifts, next-day offsets, Sunday rollover, temporary closure and daylight-saving changes. Show a local schedule and recompute on resume.
+3. Present average bill as an estimate independent of prices. Structure menu by accessible section anchors. Render portions, optional descriptions, exact prices, null price, unverified/stale warning, photo-only and absent states. Handle publication changes between detail and menu reads.
+4. Validate destination coordinates, encode once using the verified official URL syntax and label the external provider before leaving. Send no guest origin. Provide copyable address and coordinates if the link cannot be used. Synthetic records must never invite travel to a purported real venue.
+5. Preserve map/list context on return. Use explicit parent navigation when opened directly. A hidden or missing place must not briefly display the previous record.
+
+UX AND FAILURE BEHAVIOR
+Prioritize opening status, address, bill, menu and directions. Do not invent ratings, ingredients, translated brand names or travel times. If a long menu has no photos, keep spacing compact. Keep exact prices stable on locale switch.
+
+ACCEPTANCE CRITERIA
+[ ] Each selected ID leads to the right detail and menu, with no cross-record flash. None versus hidden versus network failure produce different outcomes.
+[ ] Kyiv interval tests pass at exact opening and closing instants. No hours never implies always open.
+[ ] The directions URL follows the current primary source and excludes origin. A real link is enabled only for permissible live destinations.
+
+VERIFICATION
+Run S5–S6, H1–H3 and I1–I3. Inspect a generated destination link in an isolated test without navigating to fictional data. If an approved public destination exists, check the external handoff separately and report actual outcome. Verify deep refresh, keyboard section navigation and Back from mobile and desktop.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Pass the guest-path results and any missing data fields to P08 and P09.

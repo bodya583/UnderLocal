@@ -1,0 +1,18 @@
+OPEN_NOW | Optional search refinement | Off by default
+Only if expressly selected after P09 with time for regression checks. Otherwise skip it and proceed to P10. This is a proposed extension to the P02 baseline. Follow MASTER_PROMPT.txt and PROGRESS.md. A coordinates contract changes, D owns ordering and time, B and C own controls and results, E tests the clock.
+
+PREREQUISITES AND SCOPE
+Verify the actual P05 public search, P07 hours evaluation, P09 integrated map/list and H1–H3. Agree on the extension and rollback before modifying the contract. Do not add owner hours, holiday inference, database columns, paid APIs or device-timezone guesses.
+
+PROPOSED CONTRACT
+Add optional boolean openNow to POST /api/places/search. Missing or false leaves the existing response and eligibility unchanged. Reject wrong types with 422 VALIDATION and a field code FORMAT. Keep this preference in the current search state only. Leave the URL allowlist unchanged and reset on reload. Update shared validators, client, docs and tests together.
+For true evaluate once per request at the server UTC minute in Europe/Kyiv using API_CONTRACT §3, including the previous day tail. Apply before sort, total and pagination. Only known open qualifies. Exclude unknown, temporary closure and closed. If conversion fails for the service, report UNAVAILABLE and offer to remove the filter. For active searches return meta.asOfMinute as the UTC minute start in ISO format and meta.refreshAfterMs as a positive integer delay until the next server minute at response assembly. If the minute has already changed, send 1. Use this delay for a single bounded refresh timer with network backoff. Re-read on resume. Never accept client clock authority.
+On a new page with a different asOfMinute or catalogVersion drop the old sequence and restart at page 1 with notice. On minute change or resume revalidate active results, suppress obsolete requests and avoid refresh loops. Keep one result set for both views. A stale offline page must lose any assertion that places are currently open.
+
+UX
+Offer an accessible translated toggle in filters with pending, applied and clear states. Explain exclusion of unknown schedules and the schedule-based estimate. Cancel restores the previous value. Apply resets pagination. Preserve language, origin and unrelated controls. Provide a clear exit from zero results.
+
+ACCEPTANCE AND VERIFICATION
+[ ] Off reproduces S1–S6. True with no other filters at T yields F1,F2,F6 in ID order. F3 is unknown, F4 temporarily closed and F5 private.
+[ ] Use an injected clock for opening minute, exclusive closing minute, overnight spill, week boundary, unknown yesterday, daylight-saving changes, delayed page and tab resume. Verify counts, shared map/list IDs and removal of a mismatched selection.
+[ ] Test both languages, keyboard, disabled switch, invalid input, conversion failure and withdrawal. Disable UI and stop sending the field before removing server support. Rerun P10 impacted checks and record results in Ukrainian. No release depends on enabling this option.

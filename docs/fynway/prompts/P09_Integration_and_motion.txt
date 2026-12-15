@@ -1,0 +1,41 @@
+P09 | Finish the signature reveal and integrate the full phone-first website
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires merged, inspected P03–P08 features. Verify the actual guest path and publication path before adding transitions. Inspect active environment mode, network calls and motion settings. Disable fixture adapters for integration.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus DEMO_CHECKLIST.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+A coordinates cross-feature integration. B owns reveal and feedback, C owns map lifecycle and return state, D diagnoses server issues, E reviews gestures and languages. Agree on a single transition owner.
+
+V3.0 CHECKPOINT
+Remove the temporary prototype entry and synthetic client adapter from release paths. Preserve explicit server demo mode. Measure the integrated flow using PERFORMANCE_SPEC.md.
+
+CONTRACT TO USE
+MOTION_SPEC timeline and interrupted paths, DESIGN_DIRECTION frame states, I18N_SPEC and API_CONTRACT §2. Navigation, search and map initialization cannot depend on animation completion or tile availability.
+
+CHECK BEFORE EDITING
+Define a single-dispatch check and a reproducible Back-during-reveal scenario before integrating motion. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Connect category, optional bill, optional point/radius and direct-all paths to one committed search. Verify server-backed guest selection through menu and the publication-to-guest update using separate sessions.
+2. Implement two noninteractive shaped blue-edged halves over the target surface, sideways opening from the center, immediate search dispatch, focus transfer and unconditional cleanup. Keep a simpler lateral contour fallback if needed. No screenshot of private content.
+3. Handle repeat activation, Back mid-flight, cancelled navigation, orientation, reduced-motion changes, slow tiles and stale responses. Do not replay on filter edits, locale switch or Back from a menu. Keep the blue contour outside the MapLibre GL JS canvas. Verify the OpenFreeMap base style and app overlays survive resize and selection. Cancel camera motion on touch or Back. Keep radius geometry aligned with the selected origin. Do not wait for a map idle event to enable search or the list.
+4. Polish feedback for category ring, numeric thumb and arc, filter expansion, selected card, loading and saved state. Ensure animation never implies success early. Remove dead mock routes, fake counters, duplicate listeners and development fallbacks.
+5. Review every visible state with both locales, including invalid URL, network recovery, keyboard, unpublished place, lost session and conflict. Fix focus, safe-area, attribution, zoom, contrast and overflow defects in the same task.
+
+UX AND FAILURE BEHAVIOR
+Make map, list and retry reachable through delayed loading. Big motion disappears when reduced motion is requested. A narrow phone must retain an obvious browse-all option and a visible switcher. Desktop gets an intentional split, not a stretched phone.
+
+ACCEPTANCE CRITERIA
+[ ] One confirm produces one active result request, even if the animation is cancelled. No invisible overlay intercepts input or focus.
+[ ] All five interaction concepts are present. The appearance differs structurally from the presentation. Real results and team edits survive the full path.
+[ ] Switching locale preserves active data, focus context and unsaved edits without replay or a new search.
+
+VERIFICATION
+Run relevant checks plus M1–M7, I1–I3 and the DEMO_CHECKLIST guest/editor paths. Capture local evidence at start, midpoint and completion. Inspect request start relative to movement. Test rapid double action, Back, reduced motion, rotation, 320 px, desktop and real touch if available. Delay tiles and API independently. Avoid remote provider load testing.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Send a reproducible failure list or observed evidence to P10.

@@ -1,0 +1,41 @@
+P05 | Persist the shared model and serve real public search and menu data
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires P01 startup and P02 schemas and fixtures. Can run alongside P02.5/P03/P04. Inspect database tooling, migration history and environment target without exposing credentials. Never infer an empty DB from an empty Git history.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+D owns DB, migrations, API services and seed tooling. A reviews shared contract compatibility, E checks synthetic labels. Coordinate new migration sequence numbers with P08. Do not enable team writes in this stage.
+
+V3.0 CHECKPOINT
+Use DATABASE_SCHEMA.md and DATA_COLLECTION.md. Test cross-place references, immutable reads and catalogue consistency in an isolated database.
+
+CONTRACT TO USE
+Implement API_CONTRACT §§1–4 including response field allowlists, catalogVersion, category keys, place revisions, hours, sources, prices and statuses. Use PostgreSQL with parameterized SQL and transactional migrations. Keep runtime validators at the HTTP boundary.
+
+CHECK BEFORE EDITING
+Exercise the public search and hidden-place response against a disposable database. Begin with explicit S2 and S6 expectations. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Document PowerShell setup for a local PostgreSQL server and optional existing Docker path, safe role creation, server-only environment, schema versioning, startup, readiness and recovery. Create actual migration, demo-seed and test scripts with clear naming.
+2. Create constraints, indexes, relationships and public/working revision separation. Establish isolated demo and live modes. Require explicit seed operator action and target checks. Seed F1–F6 idempotently using one P02 source. Never truncate a database or seed live automatically.
+3. Implement GET health/readiness, categories, detail, menu and POST search. Return structured failures, nulls and published records only. Validate step, bounds, coordinate pairs, unknown fields and text normalization. Use no body logging and no shared caching. Put public handlers in a dedicated router. Build allowlisted responses independent of session state. Exercise the anonymous half of A7 now. Complete the team-cookie comparison with P08.
+4. Apply text, category, inclusive bill and exact geodesic filters before sorting and slicing. Handle unknown bill, no origin and exact boundaries. Return consistent page metadata and catalogVersion from one snapshot. Avoid per-result query loops.
+5. Add PostgreSQL-backed integration tests and a brief data-flow note explaining query cost and why the pilot can start without a spatial extension. Provide a typed API connection point to C.
+
+UX AND FAILURE BEHAVIOR
+Guest search and menus must work without login. Published without menu returns an honest none shape. Direct draft access returns 404. Live empty is empty. Service outage gives 503 where appropriate and never becomes a fake result set.
+
+ACCEPTANCE CRITERIA
+[ ] Fresh migrations and a second migration run succeed. Two seed runs do not duplicate or silently overwrite team data.
+[ ] Search and detail reflect actual DB rows and matching IDs, including when demo UI adapters are disabled.
+[ ] No source notes, unpublished edits, passwords or guest coordinates appear in public outputs or logs.
+
+VERIFICATION
+Run the documented database workflow on a disposable local target. Test S1–S6 and direct GETs against real HTTP. Verify body/content-type failures, late pagination snapshot change, null values and unavailable database. Check seed rejection using an isolated live-mode test configuration. Rehearse backup and restoration to a separate blank DB.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Pass script names, migration status, DTO evidence and sandbox setup to P06, P07 and P08.

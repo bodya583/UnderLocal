@@ -1,0 +1,41 @@
+P03 | Build the visual foundation, navigation and persistent bilingual shell
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires P02 routes, error codes and fixture shapes plus a recorded P02.5 reuse decision. Verify the prototype locally. Promote its primitives and replace temporary wiring incrementally. Do not create a second design system. Run the P01 shell and inspect existing styling, router, fonts and any assets. P05 can proceed independently.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+B owns tokens and primitives, A coordinates routing, providers and dependencies, E reviews composition and bilingual text. Reserve feature outlets for B, C and D without writing their feature implementations.
+
+V3.0 CHECKPOINT
+Check visual continuity, temporary route isolation and real locale persistence against V1–V5.
+
+CONTRACT TO USE
+Implement PROJECT_CONTEXT route table, DESIGN_DIRECTION tokens, I18N_SPEC and the reduced-motion foundation in MOTION_SPEC. Read health mode through the shared type. Verify any proposed router and localization dependencies before installation.
+
+CHECK BEFORE EDITING
+Define a switch-and-reload case for both languages and a missing-key check before wiring the shell. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Translate the design brief into an updated repository design note, token layer and phone-first layout. Show a white organic field inside a shaped blue edge. Create original circular food artwork with consistent stroke, fallback symbol and asset-rights note.
+2. Create reusable semantic buttons, focus rings, labeled fields, numeric readouts, switcher, alert/status, dialog with focus return, right rail, loading and error surfaces. Add a development-only component preview for short, long, selected, disabled, busy and failure examples.
+3. Mount the route tree including direct loads, localized 404, safe Back defaults and a team boundary. Route placeholders must be visibly development-only. No pretend protection. Remove temporary health-screen dominance.
+4. Initialize local uk/en catalogs before first paint. Set document language, persist explicit selection, support blocked storage and parameterized strings. Keep app state providers mounted across locale changes. Localize error codes, titles, accessibility text and demo marker.
+5. Document feature slots, locale namespaces and entry points for P04, P06, P07 and P08. Route any dependency changes through A.
+
+UX AND FAILURE BEHAVIOR
+Use the new organic composition, not the old rectangular tile dashboard. Preserve visible switcher access including dialogs. Support dynamic viewport height, safe areas, keyboard, high contrast, touch and desktop split layout. Do not trap focus on the map.
+
+ACCEPTANCE CRITERIA
+[ ] Every proposed route has an intentional entry, title and Back behavior or an explicitly documented pending feature.
+[ ] The switch survives navigation and reload, handles storage failure and never resets typed content.
+[ ] A narrow screen fits both languages. Reduced motion, keyboard focus and non-blur rail are demonstrable.
+
+VERIFICATION
+Run existing checks and add key/placeholder parity checks including plural forms. Exercise 320, 390 and 1440 px, 200% text, long Ukrainian strings, UK/EN reload, unavailable storage, keyboard-only modal open/close and a direct menu URL. Record real evidence and missing devices.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Publish stable component and router interfaces to P04, P06, P07 and P08.

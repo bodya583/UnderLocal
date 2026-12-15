@@ -1,0 +1,47 @@
+P06 | Build the OpenFreeMap + MapLibre GL JS map and synchronized catalogue
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires P02 and P03 to start, P04 and P05 for real integration sign-off. Inspect the actual query adapter, shell sizing and shared URL parser. Develop with named synthetic responses while the DB branch is pending.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+C owns exploration, renderer adapter, point picker, list and selection. B supplies filter controls. Coordinate shared search state and route ownership through A. D owns server filtering.
+
+V3.0 CHECKPOINT
+Replace the schematic adapter with real map behavior. Measure list readiness separately from tile readiness using PERFORMANCE_SPEC.md.
+
+CONTRACT TO USE
+API_CONTRACT §§2–3, DESIGN_DIRECTION frame 2, MOTION_SPEC and TECH_CHECKS map policy. Use the same ordered, cumulative published IDs for markers and rows. Store only safe allowlisted URL values. A centered city view never implies the user's location. The user approved OpenFreeMap vector tiles rendered directly with MapLibre GL JS (D11). OpenStreetMap is the underlying data source. Positron is a proposed starting style. The external directions action belongs to P07.
+
+CHECK BEFORE EDITING
+Test the coordinate round trip and distinct IDs for coincident markers before map integration. Do not use remote map servers for automated load tests. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Recheck official OpenFreeMap eligibility for the integrating party, terms, attribution, free no-card use and the MapLibre license. See TECH_CHECKS. If public use is blocked, continue with local adapter tests and the real catalogue, document the blocker and do not claim a working live map.
+2. Coordinate the maplibre-gl dependency with A. Import the supported CSS and configure the worker for the installed version and Vite. Check development and production assets. Load the map module on demand without blocking search or the list. Create one map per mounted surface once the container has size. Manage resize, keyboard zoom, style readiness, cancellation, listener cleanup and map disposal on unmount.
+3. Verify the current Positron style through the provider guide. Host the reviewed, customized style JSON with the app. Use the official vector source and valid glyph and sprite references. Identify real layer names before editing. Remove competing food/business labels and icons, retaining street names and landmarks. Preserve source attribution with accessible links to OpenFreeMap, OpenMapTiles and OpenStreetMap. No region downloads, scraping or public load tests.
+4. Create a Fynway GeoJSON source from the cumulative public search IDs. Update its data when the result set changes. Keep overlays independent of the basemap. Restore app sources and layers after any style reload without duplicate listeners. Render origin and selected radius as separate in-memory overlays. Use geodesic meters, never a fixed pixel radius. Keep the server authoritative for filtering.
+5. Use one bidirectional coordinate adapter for points and [longitude,latitude] arrays. Disable URL camera hashing. Do not pass filters or precise user coordinates as provider query parameters. Explain that visible areas can be inferred from tile requests.
+6. Use a reviewed public Zhytomyr viewport configuration, independent of search origin. Add an explicit device-location action with explanation, bounded timeout, dismissal and no surprise retry. Provide a selectable map crosshair with confirmation, accessible numeric entry and clear origin. Handle late location callbacks after manual choice.
+7. Integrate top search, accessible filter panel trigger, visible language control and right-side translucent vertical rail with opaque fallback. Support explicit text submit, clear, reopen Quick Search, list/map switch, pagination and retry.
+8. Share one real search client. Abort or ignore stale responses, reset pages on changed filters, prevent mixed catalog revisions and restore in-memory pan/zoom, focus and list offset on Back. Keep a selectedPlaceId only while valid. Resolve overlapping pins to an ID choice.
+9. Open a dismissible contextual preview only on selection. Show name, honest bill, distance if available, menu status and correct detail/menu links. Keep attribution visible. Support a wide-screen split without divergence.
+
+UX AND FAILURE BEHAVIOR
+Do not require a large persistent sheet or bottom bar. Support loading, no matches, API error, offline, tiles unavailable, location denied, missing restored origin and invalid URL. Distinguish missing graphics support, context loss, broken worker or style, isolated tile errors and API failure. Keep list, text search and manual point entry usable. Show a localized map retry for a failed basemap without reissuing search or asking for GPS again. Never treat a single tile failure as an empty catalogue. Do not show ETA.
+
+ACCEPTANCE CRITERIA
+[ ] In the actual Vite production build, OpenFreeMap renders with MapLibre GL JS, with legible Cyrillic and Latin labels, linked attribution, no duplicate third-party food pins and a functional retry path.
+[ ] Overlay geometry stays correct after zoom, resize and locale changes. No stable ID is lost when F1 and F6 overlap.
+[ ] With the development adapter disabled a real pan/zoom map shows the same loaded IDs as the list. Selecting any pin or row opens that ID and its menu.
+[ ] Denying or timing out GPS never blocks browsing. A manually selected origin changes server matches without revealing it in links.
+[ ] Delayed old responses, changing language, rotating and paging leave selection and attribution coherent.
+
+VERIFICATION
+Run shared and web checks. Exercise S1–S6 and M1–M7 on actual API, then block tiles separately from API requests. Inspect network destinations, URL, history and redacted logs. Test keyboard list alternative, narrow portrait, landscape, slow response ordering, denied permission and overlapping coordinates. Check style, glyphs, sprites, tiles and worker requests in the production build. Simulate unavailable WebGL, block the style URL and recover. Check for duplicate canvases, listeners or markers after navigation. Record whether real tiles and secure device access were tested.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Join the first end-to-end guest path with P07, then hand the reveal surface to P09.

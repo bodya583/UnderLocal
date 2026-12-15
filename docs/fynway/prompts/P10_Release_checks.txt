@@ -1,0 +1,42 @@
+P10 | Test real business rules, fix defects and assess release readiness
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires the P09 combined branch and P08 permission tests. Inspect current suite, baseline failures, actual scripts and clean-install documentation. Isolate all writes from production and personal data.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus DEMO_CHECKLIST.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+E drives scenarios with A coordinating corrections. B, C and D own fixes within their features. Add targeted regression cases. Avoid replacing existing test tooling or broad refactors.
+
+V3.0 CHECKPOINT
+Collect the three scoped reviews in reviews/ with their evidence limitations. Recheck V1–V5 on integrated UI, DB1–DB5 and the performance baseline. Consult DEFENSE_PREPARATION.md.
+
+CONTRACT TO USE
+Treat TEST_MATRIX, API_CONTRACT, I18N_SPEC, MOTION_SPEC and DEMO_CHECKLIST as the acceptance baseline. Compare externally observable behavior with independently derived expected values. Do not mark untested cases as passed.
+
+CHECK BEFORE EDITING
+Reproduce each confirmed defect before fixing it. Record a regression check for the failing behavior. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Reproduce fresh Windows install and migrations in a clean authorized checkout or disposable copy with a blank test DB. Repeat migration and seed. Verify no dependence on local-only untracked settings, a paid plan, generated files or installed Docker.
+2. Run and extend domain and HTTP tests for bill boundaries, missing bills, category membership, radius rounding, ordered pages, published-only projections, revision changes, overnight schedules and unknown values. Verify against PostgreSQL rather than only a mock.
+3. Check the session, origin, CSRF, role, expiry, concurrency and validation matrix through the local test application. Inspect secret handling, private-field projections, link safety, logs, recovery and public frontend bundles. No real service probing.
+4. Include A7–A9 and explicitly distinguish automated permission tests from the manual editorial review. Audit the before/after evidence of previous changes and identify gaps without fabricating earlier results.
+5. Review actual UI on narrow and wide viewports, one physical phone when available, keyboard-only and reduced motion. Test both languages, blocked storage, browser Back, missing translations, invalid URL and external outages. Inspect focus, contrast, labels, target size and scroll.
+6. Record each reproducible defect with expected and observed result, environment and severity. Fix in-scope issues, add regression coverage, rerun affected and root checks and update misleading startup steps. Escalate remaining security, data and core-flow blockers.
+
+UX AND FAILURE BEHAVIOR
+Give priority to losing data, unauthorized writes, false prices, broken selection, map/list mismatch, trapped navigation and clipped language controls. A still screenshot does not verify a gesture. Mark physical-device coverage separately from emulation.
+
+ACCEPTANCE CRITERIA
+[ ] Root build, typecheck, format and applicable automated tests have recorded outcomes. Fresh DB start and critical behaviors have reproducible evidence.
+[ ] All applicable matrix rows are marked pass, fail, blocked or untested with reasons. No unjustified release-ready label.
+[ ] No exposed drafts or secrets, unauthorized writes or unresolved blocking defects are accepted for public deployment.
+
+VERIFICATION
+Use only verified repository scripts. Run TEST_MATRIX end to end including M5–M7 for the OpenFreeMap + MapLibre GL JS production build. Exercise unsupported WebGL and style failure separately from API failure. Compare a real phone with desktop when available. Report any slow first render, missing glyphs, inaccessible controls or broken overlap selection. Review final diff and Git status. Ensure the defect report names actual commands, device/browser, dataset mode, observed result and retest. If a check cannot run, preserve its explicit repro steps.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Provide P11 with a go/no-go recommendation for demo and public release separately.

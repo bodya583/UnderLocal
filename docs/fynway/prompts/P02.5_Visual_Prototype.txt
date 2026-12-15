@@ -1,0 +1,27 @@
+P02.5 | Visual Prototype | Test the entire discovery interaction on a phone
+MVP | One interactive checkpoint between P02 and P03
+
+START AND OWNERSHIP
+Follow MASTER_PROMPT.txt. Verify the app starts in the real P01 workspace and P02 types, public projections, fixtures F1–F6 and filter behavior exist. B owns the experience. E observes the walkthrough. A protects shared entry points. Coordinate with C and avoid touching P05. Inspect existing UI before creating any view. When upgrading an existing project, run the same walkthrough on the current interface and change only demonstrated gaps.
+
+SCOPE AND CONTRACT
+Build one runnable development-only flow inside the existing web app. Use the P02 fixture adapter and the same domain rules, state shapes and IDs as API_CONTRACT §§2–3. No live service, DB, login, extra framework, production route or real location prompt. No mock data in a production bundle. Label all states as prototype and synthetic in both locales. An isolated schematic surface with working pins, selection and list is sufficient here. Label it explicitly as a simulation. Preserve a clean map adapter for P06. This task does not establish a working map integration.
+
+WORK AND UX
+1. Start with a failing or baseline check for S2 or a focused interaction. Make an original composition from DESIGN_DIRECTION, with a flowing blue edge, white space, type hierarchy and at least three distinct original food illustrations in circular controls. No copied slide grid, generic emoji substitutes or unlicensed imagery. Make the active choice readable without color.
+2. Use reusable typed controls, tokens and a small bilingual dictionary compatible with I18N_SPEC. Switch locale mid-gesture safely, keep committed values and store the preference with a safe fallback. Provide a draggable per-person cap, explicit no-limit reset, a non-wrapping radius arc, step buttons, keyboard input and a manual choice of synthetic O. Never guess a location. Ensure vertical scrolling outside active controls.
+3. Apply once. Implement the two-sided blue contour reveal in MOTION_SPEC, with immediate content underneath. Keep motion interruptible. Offer the same flow with reduced motion. Open a right-hand translucent vertical rail with readable opaque fallback. Connect results, list, filter edits and reset to actual state. No decorative dead actions. Keep a clear way to explore all places.
+4. Select F1, show a compact card, open detail, then section and item price. Preserve filters, selection and focus on Back. Show missing menu for F3 and a dated stale warning for F2 at fixture time T. Keep F5 out and only show F6 public fields. Simulate a delayed load, error and empty result separately.
+5. Avoid one-off duplicates. Document which primitives graduate to P03, controls to P04, map boundary to P06, detail to P07 and transitions to P09. Give an exact locally verified start command and entry point. Plan removal of the temporary entry and adapter before P09 integration sign-off.
+
+ACCEPTANCE CRITERIA
+[ ] A teammate can operate the full loop on a narrow screen without a mouse or remote dependency. Real device status is stated separately.
+[ ] At O, coffee, 200 UAH and 1 km yield only F1. Its 123.45 UAH item stays distinct. Removing the cap produces S3 at 1 km. Overlapping F1 and F6 can be chosen individually.
+[ ] Back during reveal, cancellation, rapid repeat, language switch, long text, denied location simulation and reduced motion leave one usable view. No focus trap, clipping or blocked scroll. Desktop uses available space.
+[ ] A dated handoff includes entry, evidence, open issues, reuse plan and the team's actual verdict or pending decision. Passing a build alone cannot close this task.
+
+VERIFICATION
+Run the relevant P02 tests, V1–V5 in TEST_MATRIX and an adjacent negative case. Inspect 320, 390 and 1280 CSS px, both locales and keyboard. Try a physical phone where available. Capture sanitized views of choice, radius, split, result and menu plus a short motion sample if supported. If capture is unavailable record the observed actions and missing evidence. Compare against PERFORMANCE_SPEC for this stage. Request reviews/DESIGN_REVIEW_PROMPT.txt against the running version. Do not invent sign-off.
+
+HANDOFF
+Follow PROGRESS.md. In Ukrainian report what looked distinctive, what interrupted the flow and what needs revision. B and E record reuse, revise or pending against the inspected version. P03 begins once reuse is agreed. P05 can proceed independently. Stop here.

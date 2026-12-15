@@ -1,0 +1,35 @@
+P30 | Improve indexability, share previews and the sitemap
+FUTURE HYPOTHESIS | Outside the MVP. No approval implied.
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Run only when this module is explicitly commissioned. Verify the evidence and prerequisites below. If a decision blocks activation, complete safe local preparation, document the gap and leave the feature off. Do not silently add adjacent modules.
+
+START AND OWNERSHIP
+Read the applicable AGENTS.md and PROGRESS.md. Recheck the shipped code and open a separate record for this module. Use the v3.0 review and evidence workflow in MASTER_PROMPT.txt.
+After P11. Requires a stable public domain, approval to index, licensed preview media and live published content. Verify current crawler documentation first. Inspect the shipped version and migrations before assuming any proposed path exists.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus BACKLOG.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+A owns serving strategy, C owns metadata and D owns publication invalidation. A coordinates schema changes, versioning and rollout. Preserve existing contracts for disabled modules.
+
+CONTRACT TO USE OR EXTEND BY AGREEMENT
+Canonical public place/menu paths only. Generate sitemap and localized metadata from public projections. No private point, draft, team route, search URL or synthetic environment may be submitted.
+
+WORK TO COMPLETE
+1. Treat the cross-team SEO discussion as a question to test. Do not assume all React sites are invisible to search engines. Inspect the raw HTTP response for direct public URLs. Compare a minimal Express metadata layer or pre-rendered pages before proposing framework changes. Ensure real status codes for missing or withdrawn content.
+2. Generate canonical links and accurate share previews without fake ratings or translations. Use language alternates only for actual distinct locale URLs. Avoid leaking locale-specific cache variants.
+3. Refresh sitemap and metadata on publication changes. Protect private endpoints through authorization regardless of crawler hints. Exclude demos. Do not submit to external services without permission.
+4. Document the opt-in or rollout condition, failure recovery and a reversible way to disable this module without breaking the MVP.
+
+UX AND FAILURE BEHAVIOR
+Shared links open the right public place and use the viewer’s language. A removed place returns a truthful 404 and useful navigation.
+
+ACCEPTANCE CRITERIA
+[ ] Raw page metadata and sitemap reflect only published live records. Withdrawal removes stale entries and inaccessible images.
+[ ] No URL contains private filters or user location. No promise of rankings.
+[ ] Disabling the feature restores the core guest and team flows without changing existing publication rules.
+
+VERIFICATION
+Inspect raw HTML and statuses without client execution, parse the generated sitemap and check public, draft, inaccessible, withdrawn, demo and encoded-title cases. Verify deep links in both locales. Run the relevant existing checks and repeat the affected phone and desktop flow in uk and en, including keyboard and disabled states.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Return the feature decision, remaining risks and regression evidence to the team. Stop here.
