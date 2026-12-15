@@ -14,6 +14,7 @@ import type { PlaceSummary } from '@underlocal/contracts/fynway';
 
 import { story, type Order, type Sort } from './guide';
 import { useCopy } from './locale';
+import { HeartButton } from './Saved';
 import { Brand } from '../Brand';
 import { Photo, CopyAddress } from './art';
 
@@ -113,6 +114,7 @@ export function Rows({ places, select, highlight, active, long }: Listing) {
               </span>
               <ChevronRight className="chev" />
             </button>
+            <HeartButton id={p.id} name={s.title} />
           </li>
         );
       })}
@@ -314,6 +316,7 @@ export function Table({
                   </span>
                 </button>
                 {mobile && <CopyAddress address={s.address} />}
+                <HeartButton id={p.id} name={s.title} />
               </td>
               {!mobile && (
                 <>

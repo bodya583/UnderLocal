@@ -26,6 +26,11 @@ import {
   type Text,
   type PlaceSummary,
 } from '@underlocal/contracts/fynway';
+import { blank } from './Controls';
+import { useScreens } from './history';
+import { Panel } from './Panels';
+import { SavedLink, SavedFeedback, Saved, HeartButton } from './Saved';
+import { favouritesEnabled } from './favourites';
 import { Brand } from '../Brand';
 import { direct, useTitle } from '../Shell';
 import { Switch, useCopy } from './locale';
@@ -99,7 +104,16 @@ export function RecordView(props: Props) {
     return <Loading />;
   return <Facts {...props} {...data} />;
 }
-function Facts({ p, mode, m, view, details, menu, distance }: Loaded & Props) {
+function Facts({
+  id,
+  p,
+  mode,
+  m,
+  view,
+  details,
+  menu,
+  distance,
+}: Loaded & Props) {
   const { lang, t, price, date, length } = useCopy();
   const [now, tick] = useState(Date.now);
   useEffect(() => {
@@ -123,7 +137,10 @@ function Facts({ p, mode, m, view, details, menu, distance }: Loaded & Props) {
     return (
       <>
         {image}
-        <h3>{title(p.name)}</h3>
+        <div className="record-name">
+          <h3>{title(p.name)}</h3>
+          <HeartButton id={id} name={title(p.name)} />
+        </div>
         {m.kind === 'none' ? (
           <div className="message">
             <BookOpenText />
@@ -223,7 +240,10 @@ function Facts({ p, mode, m, view, details, menu, distance }: Loaded & Props) {
             {t[status]}
           </span>
         </div>
-        <h3>{title(p.name)}</h3>
+        <div className="record-name">
+          <h3>{title(p.name)}</h3>
+          <HeartButton id={id} name={title(p.name)} />
+        </div>
       </div>
       {full && !!p.photos.length && (
         <div className="gallery">
@@ -408,6 +428,13 @@ export default function Direct() {
         <a href="/">
           <Brand />
         </a>
+        {favouritesEnabled && (
+          <DirectSaved
+            path={path + (menu ? '/menu' : '')}
+            title={title}
+            demo={demo}
+          />
+        )}
         <Switch />
       </header>
       <article>
@@ -428,5 +455,53 @@ export default function Direct() {
         </section>
       </article>
     </main>
+  );
+}
+
+function DirectSaved({
+  path,
+  title,
+  demo,
+}: {
+  path: string;
+  title: string;
+  demo: boolean;
+}) {
+  const { t } = useCopy();
+  const { current, open, back, close } = useScreens(blank, 'list', path);
+  const { screen, id } = current;
+  const label =
+    screen === 'saved'
+      ? t.saved
+      : screen === 'detail'
+        ? t.moreInfo
+        : screen === 'menu'
+          ? t.menu
+          : title;
+  useTitle(label);
+  return (
+    <>
+      <SavedLink show={() => open('saved')} />
+      {screen === 'home' && <SavedFeedback />}
+      <Panel
+        demo={demo}
+        screen={screen}
+        title={label}
+        close={close}
+        back={back}
+        nested={screen !== 'saved'}
+      >
+        {screen === 'saved' && <Saved open={open} browse={back} />}
+        {id && (screen === 'detail' || screen === 'menu') && (
+          <RecordView
+            key={screen + id}
+            view={screen}
+            id={id}
+            details={() => open('detail', id)}
+            menu={() => open('menu', id)}
+          />
+        )}
+      </Panel>
+    </>
   );
 }

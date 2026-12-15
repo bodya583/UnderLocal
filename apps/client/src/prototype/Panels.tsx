@@ -6,6 +6,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
+import { SavedFeedback } from './Saved';
 import { Switch, useCopy } from './locale';
 type Props = {
   children: ReactNode;
@@ -124,6 +125,7 @@ export function Panel(props: Props) {
             <Switch />
           </footer>
         </div>
+        {visible && <SavedFeedback />}
       </div>
     </dialog>
   );

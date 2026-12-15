@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { uuid } from '@underlocal/contracts/fynway';
 import { Brand, Loader } from './Brand';
 import { useCopy, Locale, Switch } from './prototype/locale';
+import { favouritesEnabled } from './prototype/favourites';
 import { MapPinOff } from 'lucide-react';
 import './shell.css';
 const Portal = lazy(() => import('./team/Portal'));
@@ -64,7 +65,8 @@ export function Shell() {
           <Team />
         ) : direct ? (
           <Direct />
-        ) : ['/', '/explore'].includes(path) ? (
+        ) : ['/', '/explore'].includes(path) ||
+          (favouritesEnabled && path === '/saved') ? (
           <Discovery />
         ) : (
           <Landing />

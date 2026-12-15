@@ -7,6 +7,39 @@ import {
 } from 'react';
 
 const uk = {
+  saved: 'Обране',
+  toSaved: 'Відкрити обране',
+  bookmark: 'Додати в обране',
+  unbookmark: 'Прибрати з обраного',
+  addedHere: 'Збережено в цьому браузері',
+  removedHere: 'Прибрано з обраного',
+  clearedHere: 'Обране очищено',
+  restoredHere: 'Обране відновлено',
+  savedLimit: 'В обраному вже 3 заклади. Приберіть один, щоб додати інший.',
+  listUpdated: 'Список змінився в іншій вкладці. Перевірте його ще раз.',
+  tempSaved:
+    'Зміни діють лише до перезавантаження цієї сторінки. Перевірте доступ до сховища браузера.',
+  tempAdd: 'Додано на час цього перегляду',
+  brokenSaved:
+    'Не вдалося прочитати частину обраного. Наступна зміна збереже лише доступні записи.',
+  onlyHere:
+    'Список зберігається лише в цьому браузері. Для перегляду закладів потрібен інтернет.',
+  undoSaved: 'Повернути',
+  clearSaved: 'Очистити список',
+  confirmSaved: 'Очистити обране?',
+  confirmInfo:
+    'Усі заклади зникнуть з обраного в цьому браузері. Мова й налаштування пошуку залишаться.',
+  keepSaved: 'Залишити',
+  savedEmpty: 'Куди хочеться повернутися?',
+  saveHint: 'Натисніть сердечко біля закладу, щоб швидко знайти його меню тут.',
+  browseSaved: 'Знайти заклади',
+  removedVenue: 'Цього закладу вже немає в каталозі.',
+  savedFailed: 'Не вдалося завантажити заклад',
+  savedRetry:
+    'Запис залишився в обраному. Перевірте з’єднання та спробуйте ще раз.',
+  loadingSaved: 'Завантажуємо заклад',
+  newHere: 'Додано в обране',
+  clearNow: 'Очистити',
   forPlace: 'Для закладів',
   digitalMenu: 'Меню зі стравами',
   closed: 'Зачинено',
@@ -137,6 +170,38 @@ const uk = {
   query: 'Пошуковий запит',
 };
 const en: typeof uk = {
+  saved: 'Saved',
+  toSaved: 'View saved places',
+  bookmark: 'Save place',
+  unbookmark: 'Remove from saved',
+  addedHere: 'Saved in this browser',
+  removedHere: 'Removed from saved',
+  clearedHere: 'Saved list cleared',
+  restoredHere: 'Saved list restored',
+  savedLimit: 'You have 3 saved places. Remove one to add another.',
+  listUpdated: 'The list changed in another tab. Check it again.',
+  tempSaved:
+    'Changes last only until this page reloads. Check browser storage access.',
+  tempAdd: 'Saved for this visit',
+  brokenSaved:
+    'Some saved data could not be read. Your next change will keep only valid entries.',
+  onlyHere:
+    'Your list stays in this browser. An internet connection is needed to see venue details.',
+  undoSaved: 'Undo',
+  clearSaved: 'Clear list',
+  confirmSaved: 'Clear saved places?',
+  confirmInfo:
+    'All saved places will be removed from this browser. Your language and search settings will stay the same.',
+  keepSaved: 'Keep list',
+  savedEmpty: 'Where would you go again?',
+  saveHint: 'Tap the heart beside a place to find its menu here next time.',
+  browseSaved: 'Find places',
+  removedVenue: 'This place is no longer in the catalogue.',
+  savedFailed: 'Could not load this place',
+  savedRetry: 'Still saved. Check your connection and try again.',
+  loadingSaved: 'Loading place',
+  newHere: 'Added to saved',
+  clearNow: 'Clear',
   forPlace: 'For venues',
   digitalMenu: 'Itemised menu',
   closed: 'Closed',

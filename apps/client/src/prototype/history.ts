@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export type Screen =
+  | 'saved'
   | 'home'
   | 'results'
   | 'filters'
@@ -28,13 +29,16 @@ import {
 export const initial = parseRoute(
   location.pathname === '/explore' ? location.search : '',
 );
+import { favouritesEnabled, dismissNotice } from './favourites';
 const entries: Frame[] = [{ screen: 'home' }];
+if (favouritesEnabled && location.pathname === '/saved')
+  entries.push({ screen: 'saved' });
 if (location.pathname === '/explore') {
   entries.push({ screen: 'results' });
   if (initial.selected)
     entries.push({ screen: 'preview', id: initial.selected });
 }
-export function useScreens(filters: Filters, view: string) {
+export function useScreens(filters: Filters, view: string, root = '/') {
   const stack = useRef<Frame[]>(entries);
   const session = useRef('');
   const base = useRef(entries.length - 1);
@@ -80,19 +84,26 @@ export function useScreens(filters: Filters, view: string) {
   useLayoutEffect(() => {
     {
       const url =
-        current.screen === 'menu' || current.screen === 'detail'
-          ? '/places/' + current.id + (current.screen === 'menu' ? '/menu' : '')
-          : stack.current[1]?.screen === 'results' && index > 0
-            ? serializeRoute({
-                view: view === 'map' ? 'map' : 'list',
-                filters,
-                selected:
-                  current.screen === 'preview' ? (current.id ?? null) : null,
-              })
-            : '/';
+        current.screen === 'saved'
+          ? '/saved'
+          : current.screen === 'menu' || current.screen === 'detail'
+            ? '/places/' +
+              current.id +
+              (current.screen === 'menu' ? '/menu' : '')
+            : stack.current[1]?.screen === 'results' && index > 0
+              ? serializeRoute({
+                  view: view === 'map' ? 'map' : 'list',
+                  filters,
+                  selected:
+                    current.screen === 'preview' ? (current.id ?? null) : null,
+                })
+              : root;
       history.replaceState({ step: index, flow: session.current }, '', url);
     }
-  }, [filters, index, view, current]);
+  }, [filters, index, view, current, root]);
+  useLayoutEffect(() => {
+    if (favouritesEnabled) dismissNotice();
+  }, [current]);
   useLayoutEffect(() => {
     const dialog = document.querySelector('dialog[open]');
     if (restore.current) {
@@ -135,7 +146,9 @@ export function useScreens(filters: Filters, view: string) {
     if (stack.current[index] !== current || history.state?.step !== index)
       return;
     current.offset = scrollY;
-    current.panelOffset = document.querySelector('.panel-body')?.scrollTop;
+    current.panelOffset = document.querySelector(
+      'dialog[open] .panel-body',
+    )?.scrollTop;
     if (document.activeElement instanceof HTMLElement) {
       current.focus = document.activeElement;
       current.action = current.focus.dataset.return;

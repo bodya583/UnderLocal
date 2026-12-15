@@ -20,6 +20,7 @@ import {
   MapPinOff,
 } from 'lucide-react';
 import { center as O, PointPicker } from './PointPicker';
+import { Saved, SavedFeedback, SavedLink } from './Saved';
 import { useTitle } from '../Shell';
 import type { Filters, PlaceSummary } from '@underlocal/contracts/fynway';
 import { useHandoff } from './Motion';
@@ -68,6 +69,7 @@ export default function Discovery() {
   const [hover, highlight] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const screen = current.screen;
+  const fromSaved = frames.some((f) => f.screen === 'saved');
   const results = frames.some((f) => f.screen === 'results');
   const take = useHandoff(screen);
   const [reveal, revealNow] = useState(false);
@@ -219,6 +221,7 @@ export default function Discovery() {
     detail: t.moreInfo,
     menu: t.menu,
     group: t.nearbyGroup,
+    saved: t.saved,
   }[screen];
   useTitle(title || (results ? t.title : t.home));
   return (
@@ -303,6 +306,7 @@ export default function Discovery() {
               <span>{t.forPlace}</span>
             </a>
           )}
+          <SavedLink show={() => open('saved')} />
           <Switch />
         </div>
       </header>
@@ -560,19 +564,23 @@ export default function Discovery() {
           <i />
         </div>
       )}
+      {(screen === 'home' || screen === 'results') && <SavedFeedback />}
       <Panel
         demo={catalog?.meta.mode === 'demo'}
         screen={screen}
         back={back}
         close={close}
         title={title}
-        nested={frames.length > (results ? 3 : 2)}
+        nested={
+          fromSaved ? screen !== 'saved' : frames.length > (results ? 3 : 2)
+        }
         expand={
           screen === 'preview' && selected
             ? () => open('detail', selected.id)
             : undefined
         }
       >
+        {screen === 'saved' && <Saved open={open} browse={back} />}
         {screen === 'lab' && (
           <>
             <p>{t.previewMode}</p>
@@ -667,22 +675,23 @@ export default function Discovery() {
             places={places.filter((p) => groupIds.includes(p.id))}
           />
         )}
-        {selected &&
+        {current.id &&
+          (selected || fromSaved) &&
           (screen === 'preview' ||
             screen === 'detail' ||
             screen === 'menu') && (
             <RecordView
-              key={selected.id + screen}
-              id={selected.id}
+              key={current.id + screen}
+              id={current.id}
               view={screen}
-              distance={selected.distanceMeters}
+              distance={fromSaved ? null : selected?.distanceMeters}
               details={() => {
                 take('.preview .photo', '.detail .photo');
-                open('detail', selected.id);
+                open('detail', current.id);
               }}
               menu={() => {
                 take('.preview .photo', '.menu .photo');
-                open('menu', selected.id);
+                open('menu', current.id);
               }}
             />
           )}
