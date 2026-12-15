@@ -138,7 +138,21 @@ async function seed() {
       )
     ).rowCount
   )
-    await saveRevision(db, id, rev, { name: text('PRIVATE F5') });
+    await saveRevision(db, id, rev, {
+      name: text('PRIVATE F5'),
+      categoryKeys: ['coffee'],
+      averageBillMinor: 5000,
+      point: { lat: 50.251, lng: 28.65 },
+      sources: [
+        {
+          scope: 'profile',
+          kind: 'synthetic',
+          reference: 'PRIVATE F5',
+          checkedAt: null,
+          mediaPermission: false,
+        },
+      ],
+    });
   if (changed) await db.query('UPDATE catalogue SET version=version+1');
   console.log(changed ? 'Inserted synthetic places' : 'No changes');
 }

@@ -1,3 +1,4 @@
+import { useCopy } from './locale';
 import { memo } from 'react';
 import { Landmark, Trees, TrainFront, Drama } from 'lucide-react';
 
@@ -178,6 +179,8 @@ const roads: [number, number, number, string][] = [
   [39, 83, 8, 'Тетерів'],
 ];
 export const Cartography = memo(function Cartography() {
+  const { lang, t } = useCopy();
+  const uk = lang === 'uk';
   return (
     <div className="cartography" aria-hidden="true">
       <Streets />
@@ -194,28 +197,28 @@ export const Cartography = memo(function Cartography() {
           {label}
         </span>
       ))}
-      <span className="district">Житомир</span>
+      <span className="district">{t.city}</span>
       <span className="poi north">
         <Landmark />
-        Музей
+        {uk ? 'Музей' : 'Museum'}
       </span>
       <span className="poi theatre">
         <Drama />
-        Театр
+        {uk ? 'Театр' : 'Theatre'}
       </span>
       <span className="poi station">
         <TrainFront />
-        Вокзал
+        {uk ? 'Вокзал' : 'Station'}
       </span>
       <span className="poi park">
         <Trees />
-        Шодуарівський
+        {uk ? 'Шодуарівський' : 'Shoduar'}
         <br />
-        парк
+        {uk ? 'парк' : 'Park'}
       </span>
       <span className="poi grove">
         <Trees />
-        Сквер
+        {uk ? 'Сквер' : 'Square'}
       </span>
     </div>
   );

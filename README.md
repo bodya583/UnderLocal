@@ -40,3 +40,7 @@ node tests/prototype.mjs
 ```
 
 Остання команда перевіряє погоджені жести та макет на інтегрованому сайті. Браузерні перевірки потребують Chrome. Додаткові перевірки локального Docker `node tests/resilience.mjs`, `node apps/server/test/access.mjs` створюють окремі БД. [План](docs/fynway/README.md) · [Перебіг роботи](docs/fynway/progress) · [Локальна база та відновлення](docs/fynway/LOCAL.md).
+
+## Зібраний сайт
+
+Після налаштування бази й `pnpm build` виконайте `pnpm start`. Відкрийте [локальний показ](http://127.0.0.1:4173/). Додаткові перевірки після збірки — `node tests/release.mjs` і `$env:BASE_URL='http://127.0.0.1:4173'; node tests/performance.mjs`. [Демонстрація та межі запуску](docs/fynway/DEMO.md) · [Перевірки](docs/fynway/QA.md).

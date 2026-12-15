@@ -4,6 +4,7 @@
   "packageManager": "pnpm@12.15.0",
   "scripts": {
     "team": "node --env-file=.env.migrate apps/server/dist/account.js",
+    "start": "node --env-file-if-exists=.env scripts/serve.mjs",
     "db:init": "node scripts/local-db.mjs init",
     "db:migrate": "node --env-file=.env.migrate apps/server/dist/operator.js migrate",
     "db:seed": "node --env-file=.env.migrate apps/server/dist/operator.js seed",

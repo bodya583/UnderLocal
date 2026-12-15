@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { mountSite, headers } from './site.ts';
 import { team } from './team.ts';
 import { guest } from './public.ts';
 import { Fault, pool } from './db.ts';
@@ -14,6 +15,7 @@ if (mode !== 'demo' && mode !== 'live') throw new Error('Invalid FYNWAY_MODE');
 
 const app = express();
 app.disable('x-powered-by');
+app.use(headers);
 app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
@@ -32,6 +34,10 @@ app.use('/api', guest);
 const failure = (code: string) => ({
   error: { code, requestId: randomUUID() },
 });
+app.use('/api', (_req, res) => {
+  res.status(404).json(failure('NOT_FOUND'));
+});
+if (process.env.SERVE_CLIENT === '1') mountSite(app);
 app.use((_req, res) => {
   res.status(404).json(failure('NOT_FOUND'));
 });
@@ -46,11 +52,12 @@ const errors: ErrorRequestHandler = (error, _req, res, _next) => {
     });
     return;
   }
-  const status = [400, 413, 415].includes(error.status)
+  const status = [400, 404, 413, 415].includes(error.status)
     ? Number(error.status)
     : 500;
   const codes: Record<number, string> = {
     400: 'BAD_REQUEST',
+    404: 'NOT_FOUND',
     413: 'TOO_LARGE',
     415: 'UNSUPPORTED_MEDIA',
     500: 'INTERNAL',

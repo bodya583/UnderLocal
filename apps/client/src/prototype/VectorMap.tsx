@@ -33,6 +33,7 @@ setWorkerUrl(workerUrl);
 
 const external = import.meta.env.VITE_OPENFREEMAP === '1';
 const city: [number, number] = [28.65, 50.261];
+let centeredOn: Point | null = null;
 let camera = { center: city, zoom: 13.35 };
 export function mapCenter() {
   return fromMap(camera.center);
@@ -115,9 +116,15 @@ export default function VectorMap(props: Props) {
         const c = renderer.project(city);
         bg.current.style.transform =
           'translate(' +
-          ((c.x - el.clientWidth / 2) % el.clientWidth) +
+          Math.max(
+            -el.clientWidth * 0.2,
+            Math.min(el.clientWidth * 0.2, c.x - el.clientWidth / 2),
+          ) +
           'px,' +
-          ((c.y - el.clientHeight / 2) % el.clientHeight) +
+          Math.max(
+            -el.clientHeight * 0.2,
+            Math.min(el.clientHeight * 0.2, c.y - el.clientHeight / 2),
+          ) +
           'px) scale(' +
           Math.max(1, Math.min(4, 2 ** (camera.zoom - 13.35))) +
           ')';
@@ -163,6 +170,26 @@ export default function VectorMap(props: Props) {
     };
   }, []);
   const { places, origin, radius } = props;
+  useLayoutEffect(() => {
+    const renderer = map.current;
+    if (!renderer || !ready || centeredOn === origin) return;
+    centeredOn = origin;
+    if (origin && radius) {
+      const elem = renderer.getContainer();
+      const size = Math.max(
+        180,
+        Math.min(elem.clientHeight, elem.clientWidth) - 86,
+      );
+      const meters = 40030174 * Math.cos((origin.lat * Math.PI) / 180);
+      renderer.jumpTo({
+        center: toMap(origin),
+        zoom: Math.min(
+          16,
+          Math.max(5, Math.log2((meters * size) / (1024 * radius))),
+        ),
+      });
+    } else if (!origin) renderer.jumpTo({ center: city, zoom: 13.35 });
+  }, [ready, origin, radius]);
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
@@ -293,6 +320,7 @@ export default function VectorMap(props: Props) {
               data-lng={p.point.lng}
               className={
                 'marker' +
+                (origin && p.distanceMeters === 0 ? ' at-origin' : '') +
                 (rows.some((r) => r.id === props.active) ? ' hot' : '')
               }
             >

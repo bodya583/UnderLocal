@@ -7,6 +7,7 @@ import {
 } from 'react';
 
 const uk = {
+  digitalMenu: 'Меню зі стравами',
   closed: 'Зачинено',
   route: 'Маршрут у Google Maps',
   siteLink: 'Сайт закладу',
@@ -135,6 +136,7 @@ const uk = {
   query: 'Пошуковий запит',
 };
 const en: typeof uk = {
+  digitalMenu: 'Itemised menu',
   closed: 'Closed',
   route: 'Directions in Google Maps',
   siteLink: 'Visit website',

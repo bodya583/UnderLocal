@@ -279,7 +279,7 @@ function Facts({ p, mode, m, view, details, menu, distance }: Loaded & Props) {
                 ? t.noMenu
                 : p.menuKind === 'photo'
                   ? t.image
-                  : t.openMenu}
+                  : t.digitalMenu}
             </div>
           </div>
         )}
