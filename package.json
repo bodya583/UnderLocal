@@ -6,7 +6,7 @@
     "dev": "pnpm --filter @underlocal/contracts build && pnpm -r --parallel dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm --filter @underlocal/contracts build && pnpm -r exec tsc --noEmit",
-    "test": "pnpm --filter @underlocal/server build && pnpm -r test",
+    "test": "pnpm --filter @underlocal/contracts build && pnpm --filter @underlocal/server build && pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
