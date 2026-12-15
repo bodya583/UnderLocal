@@ -3,6 +3,8 @@
   "private": true,
   "packageManager": "pnpm@12.15.0",
   "scripts": {
+    "db:migrate": "pnpm --filter @underlocal/server db:migrate",
+    "db:seed": "pnpm --filter @underlocal/contracts build && pnpm --filter @underlocal/server db:seed",
     "dev": "pnpm --filter @underlocal/contracts build && pnpm -r --parallel dev",
     "build": "pnpm -r build",
     "format": "prettier --write .",
