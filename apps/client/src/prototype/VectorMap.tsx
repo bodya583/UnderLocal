@@ -24,6 +24,7 @@ import {
 } from '@underlocal/contracts/fynway';
 import { story } from './guide';
 import { Photo, Tool } from './art';
+import { tileRequest } from './cityTiles';
 import { cityStyle } from './cityStyle';
 import { useCopy } from './locale';
 import './vector.css';
@@ -112,6 +113,7 @@ function CityMap(props: Props & { retry: () => void }) {
     try {
       renderer = new Renderer({
         container: el,
+        transformRequest: openFreeMap ? undefined : tileRequest,
         style: openFreeMap ? '/positron.json' : cityStyle(lang),
         ...(autoFrame ? cityView(el) : camera),
         bearing: 0,

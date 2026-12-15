@@ -1,6 +1,6 @@
 # Fynway · UnderLocal
 
-Пошук закладів Житомира двома мовами. React, Vite, Express, TypeScript та PostgreSQL. У демонстраційному режимі використовуються вигадані заклади, умовні адреси й ілюстрації. У [карті Житомира](http://127.0.0.1:4173/explore?view=map) географія реальна. MapLibre завантажує векторні дані [© OpenStreetMap](https://www.openstreetmap.org/copyright) під час перегляду.
+Пошук закладів Житомира двома мовами. React, Vite, Express, TypeScript та PostgreSQL. У демонстраційному режимі використовуються вигадані заклади, умовні адреси й ілюстрації. У [карті Житомира](http://127.0.0.1:4173/explore?view=map) географія реальна. MapLibre завантажує векторні дані [© OpenStreetMap](https://www.openstreetmap.org/copyright) для Житомира з [локальної копії Geofabrik](docs/fynway/progress/Map.md) під час перегляду.
 
 ## Запуск на Windows
 

@@ -87,13 +87,16 @@ try {
     ),
   );
   assert(!requests.some((url) => vectorTile.test(url)));
-  const tile = p.waitForResponse(vectorTile, { timeout: 12000 });
+  const tile = p.waitForResponse(/\/assets\/zhytomyr-[\w-]+\.bin$/, {
+    timeout: 12000,
+  });
   await p.click('.browse');
   await p.waitForSelector(
     '.maplibregl-ctrl-attrib a[href="https://www.openstreetmap.org/copyright"]',
   );
-  assert.equal((await tile).status(), 200);
-  assert(requests.some((url) => vectorTile.test(url)));
+  assert.equal((await tile).status(), 206);
+  assert.match((await tile).headers()['content-range'], /^bytes \d+-\d+\//);
+  assert(!requests.some((url) => vectorTile.test(url)));
   await p.waitForSelector('.marker button', { timeout: 12000 });
   assert(requests.some((url) => url.includes('maplibre-gl-worker')));
   assert(
