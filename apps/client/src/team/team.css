@@ -1,0 +1,301 @@
+.team {
+  background: var(--surface);
+  min-height: 100dvh;
+  color: var(--text);
+  --space: clamp(16px, 3vw, 32px);
+}
+.team header,
+.team-title,
+.order,
+.directory a,
+.commit,
+.success {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.team header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 12px var(--gutter);
+}
+.team .switch {
+  margin-left: auto;
+}
+.team-content {
+  max-width: 1140px;
+  margin: auto;
+  padding: 24px var(--space) 72px;
+}
+.team-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 16px 0 32px;
+}
+.team h1 {
+  font: 800 clamp(1.8rem, 4vw, 2.6rem)/1.15 var(--display);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.team p,
+.team small {
+  color: var(--sub);
+}
+.team-title small {
+  font-size: 0.55em;
+}
+.team .tag {
+  background: var(--accent-soft);
+  color: var(--deep);
+  padding: 7px 12px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 560;
+}
+.team a.return {
+  color: var(--deep);
+  font-weight: 510;
+}
+.team .signin,
+.editing,
+.directory {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: var(--space);
+  animation: appear 0.32s var(--ease);
+}
+.team .signin {
+  max-width: 450px;
+  margin: clamp(12px, 8vh, 100px) auto;
+  display: grid;
+  gap: 20px;
+  border-top: 5px solid var(--blue);
+}
+.signin > .lucide {
+  width: 46px;
+  height: 46px;
+  color: var(--blue);
+}
+.team label,
+.team legend {
+  font-size: 0.875rem;
+  font-weight: 530;
+  color: var(--sub);
+  min-width: 0;
+}
+.team input:not([type='checkbox']),
+.team select {
+  display: block;
+  margin-top: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid #b8c9e2;
+  background: white;
+  font:
+    400 1rem 'Golos Text Variable',
+    sans-serif;
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.team select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.workspace nav {
+  display: grid;
+  gap: 6px;
+  position: sticky;
+  top: 16px;
+}
+.workspace nav button {
+  justify-content: flex-start;
+  padding: 8px 16px;
+  color: var(--sub);
+}
+.workspace nav [aria-pressed='true'] {
+  background: var(--blue);
+  color: white;
+  box-shadow: var(--shadow);
+}
+.team .entry:not([hidden]),
+.dish,
+.entry fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  animation: appear 0.25s var(--ease);
+}
+.team fieldset {
+  min-width: 0;
+  margin: 0;
+}
+.entry fieldset,
+.dish {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+}
+.entry legend {
+  padding: 0 6px;
+}
+.team .pair,
+.translation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.translation {
+  grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr);
+}
+.team .tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--text);
+}
+.team [type='checkbox'] {
+  accent-color: var(--blue);
+  width: 20px;
+  height: 20px;
+}
+.team .order {
+  justify-content: end;
+  gap: 4px;
+}
+.order button:hover,
+.directory a:hover {
+  background: var(--surface);
+  color: var(--deep);
+}
+.team .commit {
+  margin-top: 24px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.team .commit button {
+  flex: 1;
+}
+.order button:last-child,
+.team .problem {
+  color: var(--red);
+}
+.team .problem,
+.team .success {
+  padding: 16px;
+  border-radius: 16px;
+  background: white;
+  margin-bottom: 16px;
+  border: 1px solid currentColor;
+}
+.team .success {
+  color: var(--green);
+}
+.team .problem button,
+.team .problem a {
+  margin-inline: 12px;
+  text-decoration: underline;
+}
+.team pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.team .directory {
+  padding: 8px 0;
+  overflow: hidden;
+}
+.directory a {
+  width: 100%;
+  padding: 18px var(--space);
+  justify-content: space-between;
+  min-height: 76px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.directory strong {
+  margin-right: auto;
+}
+.directory a span {
+  font-size: 0.875rem;
+  color: var(--sub);
+}
+.directory p {
+  padding: var(--space);
+}
+@media (max-width: 920px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .workspace nav {
+    display: flex;
+    flex-wrap: wrap;
+    position: relative;
+    top: 0;
+  }
+  .workspace nav button {
+    padding: 8px 10px;
+    font-size: 0.875rem;
+  }
+  .team .translation {
+    grid-template-columns: minmax(0, 1fr) 98px;
+  }
+  .translation label:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 540px) {
+  .team header {
+    gap: 4px;
+    padding: 8px;
+  }
+  .team .brand {
+    width: 82px;
+  }
+  .team header .tag {
+    padding: 4px;
+    font-size: 0.75rem;
+  }
+  .team .switch button {
+    padding: 4px;
+  }
+  .team .team-title {
+    margin: 12px 0 20px;
+  }
+  .team .commit {
+    position: static;
+  }
+  .team .translation,
+  .team .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .team .entry fieldset,
+  .dish {
+    padding: 12px;
+  }
+  .directory a {
+    flex-wrap: wrap;
+  }
+  .team .signin {
+    margin: 24px auto;
+  }
+  .workspace nav button {
+    font-size: 0.8125rem;
+  }
+}

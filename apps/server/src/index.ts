@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { team } from './team.ts';
 import { guest } from './public.ts';
 import { Fault, pool } from './db.ts';
 import { randomUUID } from 'node:crypto';
@@ -17,6 +18,7 @@ app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
+app.use('/api/team', team);
 app.use(express.json({ limit: '16kb' }));
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
@@ -35,15 +37,13 @@ app.use((_req, res) => {
 });
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof Fault) {
-    res
-      .status(error.status)
-      .json({
-        error: {
-          code: error.code,
-          requestId: randomUUID(),
-          fields: error.fields,
-        },
-      });
+    res.status(error.status).json({
+      error: {
+        code: error.code,
+        requestId: randomUUID(),
+        fields: error.fields,
+      },
+    });
     return;
   }
   const status = [400, 413, 415].includes(error.status)

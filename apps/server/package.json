@@ -9,7 +9,10 @@
     "start": "node --env-file-if-exists=../../.env dist/index.js"
   },
   "dependencies": {
+    "@inquirer/password": "^7.0.0",
     "@underlocal/contracts": "workspace:*",
+    "argon2": "^0.45.3",
+    "cookie": "^2.0.2",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.6",
     "pg": "^8.23.1"
