@@ -7,6 +7,18 @@ import {
 } from 'react';
 
 const uk = {
+  lat: 'Широта',
+  lng: 'Довгота',
+  locate: 'Визначити моє місце',
+  locating: 'Визначаємо місце…',
+  wrongPoint: 'Вкажіть широту від −90 до 90 та довготу від −180 до 180.',
+  gpsError: 'Не вдалося визначити місце. Введіть координати вручну.',
+  gpsTimeout: 'Час очікування вичерпано. Спробуйте ще раз.',
+  privacy:
+    'Координати потрібні для обчислення відстаней. Після оновлення сторінки точка зникне.',
+  chosen: 'Точку обрано',
+  inactive: 'Радіус поки не діє. Обрати точку',
+  badFilter: 'Некоректні фільтри пропущено',
   missing: 'Такої сторінки немає',
   team: 'Для команди',
   city: 'Житомир',
@@ -115,6 +127,18 @@ const uk = {
   query: 'Пошуковий запит',
 };
 const en: typeof uk = {
+  lat: 'Latitude',
+  lng: 'Longitude',
+  locate: 'Use my location',
+  locating: 'Locating…',
+  wrongPoint: 'Use latitude from −90 to 90 and longitude from −180 to 180.',
+  gpsError: 'Location unavailable. Enter coordinates manually.',
+  gpsTimeout: 'Location timed out. Try again.',
+  privacy:
+    'Coordinates are used to calculate distances. Reloading clears your point.',
+  chosen: 'Point set',
+  inactive: 'Radius paused. Choose a point',
+  badFilter: 'Invalid filters skipped',
   missing: 'Page not found',
   team: 'Team workspace',
   city: 'Zhytomyr',

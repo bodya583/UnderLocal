@@ -1,3 +1,4 @@
+import { prototype } from './PointPicker';
 import { useRef, type PointerEvent, type KeyboardEvent } from 'react';
 import { categories, limits, type Filters } from '@underlocal/contracts/fynway';
 import {
@@ -360,7 +361,7 @@ export function Controls({ point, ...props }: Input & { point: () => void }) {
         data-return="point"
       >
         {props.value.origin ? <Check /> : <LocateFixed />}
-        {props.value.origin ? t.origin : t.choose}
+        {props.value.origin ? (prototype ? t.origin : t.chosen) : t.choose}
         <ChevronRight />
       </button>
     </>

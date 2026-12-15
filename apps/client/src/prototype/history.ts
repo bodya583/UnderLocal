@@ -19,22 +19,48 @@ type Frame = {
   action?: string;
 };
 const frameId = () => crypto.randomUUID?.() ?? String(Date.now());
-export function useScreens() {
-  const stack = useRef<Frame[]>([{ screen: 'home' }]);
+import {
+  parseRoute,
+  serializeRoute,
+  type Filters,
+} from '@underlocal/contracts/fynway';
+import { prototype } from './PointPicker';
+export const initial = parseRoute(
+  location.pathname === '/explore' ? location.search : '',
+);
+const entries: Frame[] = [{ screen: 'home' }];
+if (location.pathname === '/explore') {
+  entries.push({ screen: 'results' });
+  if (initial.selected)
+    entries.push({ screen: 'preview', id: initial.selected });
+}
+export function useScreens(filters: Filters, view: string) {
+  const stack = useRef<Frame[]>(entries);
   const session = useRef('');
-  const [index, setIndex] = useState(0);
+  const base = useRef(entries.length - 1);
+  const [index, setIndex] = useState(base.current);
   const [, refresh] = useState(0);
   const current = stack.current[index];
   const restore = useRef(false);
   const returning = useRef(false);
   function leave(steps: number) {
     if (returning.current || steps < 1) return;
+    if (index - steps < base.current) {
+      if (index > base.current) {
+        location.replace(index === steps ? '/' : '/explore');
+        return;
+      }
+      base.current = index - steps;
+      restore.current = true;
+      setIndex(base.current);
+      return;
+    }
     returning.current = true;
     history.go(-steps);
   }
   useEffect(() => {
     session.current = frameId();
-    history.replaceState({ step: 0, flow: session.current }, '');
+    history.replaceState({ step: base.current, flow: session.current }, '');
     const original = history.scrollRestoration;
     history.scrollRestoration = 'manual';
     function pop(e: PopStateEvent) {
@@ -51,6 +77,22 @@ export function useScreens() {
       history.scrollRestoration = original;
     };
   }, []);
+  useLayoutEffect(() => {
+    if (!prototype) {
+      const url =
+        current.screen === 'menu' || current.screen === 'detail'
+          ? '/places/' + current.id + (current.screen === 'menu' ? '/menu' : '')
+          : stack.current[1]?.screen === 'results' && index > 0
+            ? serializeRoute({
+                view: view === 'map' ? 'map' : 'list',
+                filters,
+                selected:
+                  current.screen === 'preview' ? (current.id ?? null) : null,
+              })
+            : '/';
+      history.replaceState({ step: index, flow: session.current }, '', url);
+    }
+  }, [filters, index, view, current]);
   useLayoutEffect(() => {
     const dialog = document.querySelector('dialog[open]');
     if (restore.current) {
@@ -75,6 +117,8 @@ export function useScreens() {
     restore.current = false;
   }, [current]);
   function open(screen: Screen, id?: string) {
+    if (stack.current[index] !== current || history.state?.step !== index)
+      return;
     current.offset = scrollY;
     current.panelOffset = document.querySelector('.panel-body')?.scrollTop;
     if (document.activeElement instanceof HTMLElement) {

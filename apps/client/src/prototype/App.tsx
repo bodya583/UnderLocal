@@ -20,7 +20,8 @@ import {
   RotateCcw,
   MapPinOff,
 } from 'lucide-react';
-import { O } from '@underlocal/contracts/demo';
+import { center as O, prototype, PointPicker } from './PointPicker';
+import { useTitle } from '../Shell';
 import type { Filters, PlaceSummary } from '@underlocal/contracts/fynway';
 import { useHandoff } from './Motion';
 import { Brand } from '../Brand';
@@ -30,7 +31,7 @@ import { Panel, Place, MenuView } from './Panels';
 import { Rows, Table, Loading, SortingMenu } from './Results';
 import { Scheme } from './Scheme';
 import { find, ordered, type Sort, type Order } from './guide';
-import { useScreens } from './history';
+import { initial, useScreens } from './history';
 import './style.css';
 import './map.css';
 import './panels.css';
@@ -50,11 +51,19 @@ const compact = matchMedia('(max-width: 820px)');
 const original: Order = { field: 'standard', descending: false };
 export default function Discovery() {
   const { t, count, price, length } = useCopy();
-  const { current, open, back, frames, close, home } = useScreens();
-  const [draft, setDraft] = useState<Filters>(blank);
-  const [applied, setApplied] = useState<Filters>(blank);
+
+  const [draft, setDraft] = useState<Filters>(initial.filters);
+  const [applied, setApplied] = useState<Filters>(initial.filters);
   const [mobile, setMobile] = useState(compact.matches);
-  const [view, setView] = useState<'map' | 'table' | 'list'>(() => 'map');
+  const [view, setView] = useState<'map' | 'table' | 'list'>(() =>
+    initial.view === 'list' && !compact.matches ? 'table' : initial.view,
+  );
+  const { current, open, back, frames, close, home } = useScreens(
+    applied,
+    view,
+  );
+  const [invalid, dismiss] = useState(!!initial.invalid.length);
+  const paused = !!applied.radiusMeters && !applied.origin;
   useEffect(() => {
     const resize = () => {
       setMobile(compact.matches);
@@ -75,7 +84,10 @@ export default function Discovery() {
   useEffect(() => {
     if (screen === 'results') setDraft(applied);
   }, [screen, applied]);
-  const query = useMemo(() => find(applied), [applied]);
+  const query = useMemo(
+    () => find(paused ? { ...applied, radiusMeters: null } : applied),
+    [applied, paused],
+  );
   const failed = scenario === 'error' || 'error' in query;
   const places = useMemo(
     () =>
@@ -204,6 +216,7 @@ export default function Discovery() {
     menu: t.menu,
     group: t.overlap,
   }[screen];
+  useTitle(title || (results ? t.title : t.home));
   return (
     <main className={'fyn ' + (results ? 'explore view-' + view : 'welcome')}>
       <header className="top">
@@ -265,13 +278,24 @@ export default function Discovery() {
             onClick={() => open('lab')}
           >
             <FlaskConical />
-            <span>{t.demo}</span>
+            <span>{prototype ? t.demo : t.shortDemo}</span>
             <small>{t.shortDemo}</small>
             <ChevronDown />
           </button>
           <Switch />
         </div>
       </header>
+      {results && invalid && (
+        <button className="invalid-filters" onClick={() => dismiss(false)}>
+          {t.badFilter}
+          <X />
+        </button>
+      )}
+      {results && paused && (
+        <button className="pending-point" onClick={point}>
+          {t.inactive}
+        </button>
+      )}
       {!results ? (
         <section className="start">
           <div className="ask">
@@ -530,8 +554,18 @@ export default function Discovery() {
               </p>
             )}
             {pending && <p className="notice">{t.pending}</p>}
-            <p>{t.simHelp}</p>
-            <button className="primary" onClick={() => locate(O)}>
+            {!prototype && (
+              <PointPicker
+                active={screen === 'origin'}
+                choose={locate}
+                value={draft.origin}
+              />
+            )}
+            {prototype && <p>{t.simHelp}</p>}
+            <button
+              className={prototype ? 'primary' : 'secondary'}
+              onClick={() => locate(O)}
+            >
               <LocateFixed />
               {t.use}
             </button>

@@ -84,7 +84,8 @@ export function Shell() {
   return (
     <Locale>
       <Suspense fallback={<Loader />}>
-        {import.meta.env.DEV && path === '/prototype' ? (
+        {import.meta.env.DEV &&
+        ['/', '/explore', '/prototype'].includes(path) ? (
           <Discovery />
         ) : (
           <Landing />
