@@ -132,22 +132,28 @@ export function budgetText(
   return high ? t.cap + ' ' + price(high) : t.limit;
 }
 export const maxBill = 1_000_000;
+export const quickMax = 500_000;
 // Keep the everyday 0–1000 UAH range easy to reach on a narrow screen.
 const knee = limits.averageBillMaxMinor.max;
 const share = 0.6;
-const fraction = (n: number) =>
-  n <= knee
-    ? (share * n) / knee
-    : share + ((1 - share) * Math.log(n / knee)) / Math.log(maxBill / knee);
-const fromFraction = (f: number) =>
-  f <= share
-    ? (knee * f) / share
-    : knee * (maxBill / knee) ** ((f - share) / (1 - share));
-export function Budget({ value, update }: Input) {
+export function Budget({
+  value,
+  update,
+  max = maxBill,
+}: Input & { max?: number }) {
+  const fraction = (n: number) =>
+    n <= knee
+      ? (share * n) / knee
+      : share + ((1 - share) * Math.log(n / knee)) / Math.log(max / knee);
+  const fromFraction = (f: number) =>
+    f <= share
+      ? (knee * f) / share
+      : knee * (max / knee) ** ((f - share) / (1 - share));
+
   const copy = useCopy(),
     { t, price } = copy;
   const { step } = limits.averageBillMaxMinor;
-  const max = maxBill;
+
   const maxLabel = (max / 100).toLocaleString(
     copy.lang === 'uk' ? 'uk-UA' : 'en-GB',
   );
@@ -368,6 +374,11 @@ export function Budget({ value, update }: Input) {
   );
 }
 
+function readingOffset(radius: number, angle: number) {
+  const offset =
+    radius >= 54 ? Math.min(42, radius - 21) : Math.max(44, radius + 17);
+  return Math.sin(angle) > 0.5 ? -offset : offset;
+}
 function RadarFace({
   radius,
   angle,
@@ -379,12 +390,8 @@ function RadarFace({
   display: string;
   limited: boolean;
 }) {
-  // Keep the reading clear of both the small rings and a downward drag.
   const guides = useId();
-  const offset =
-    radius >= 54 ? Math.min(42, radius - 21) : Math.max(44, radius + 17);
-  const above = Math.sin(angle) > 0.5;
-  const reading = above ? -offset : offset;
+  const reading = readingOffset(radius, angle);
   const rotation = 'rotate(' + (angle * 180) / Math.PI + ' 100 100)';
   return (
     <>
@@ -481,6 +488,8 @@ function Distance({ value, update }: Input) {
   const { t, lang } = useCopy();
   const { min, max, step } = limits.radiusMeters;
   const n = value.radiusMeters;
+  const [typed, typeKm] = useState<string | null>(null);
+  const checkpoint = useRef<number | null>(null);
   const [angle, rotate] = useState(-Math.PI / 5);
   const drag = useRef<{
     id: number;
@@ -499,7 +508,14 @@ function Distance({ value, update }: Input) {
       radiusMeters: v === null ? null : Math.min(max, Math.max(min, v)),
     });
   const delta = (by: number) =>
-    adjust(n === null ? (by > 0 ? min : max) : n + step * by);
+    update({
+      radiusMeters:
+        n === null
+          ? by > 0
+            ? min
+            : max
+          : Math.min(max, Math.max(10, n + step * by)),
+    });
   function track(e: PointerEvent<HTMLDivElement>, start = false) {
     const target = e.currentTarget;
     if (start) {
@@ -524,7 +540,7 @@ function Distance({ value, update }: Input) {
     if (!d || (id !== undefined && d.id !== id)) return;
     drag.current = null;
     if (rollback) {
-      adjust(d.before);
+      update({ radiusMeters: d.before });
       rotate(d.angle);
     }
     if (dial.current?.hasPointerCapture(d.id))
@@ -588,7 +604,7 @@ function Distance({ value, update }: Input) {
           aria-label={t.radius}
           aria-description={t.straight}
           aria-valuetext={display}
-          aria-valuemin={min}
+          aria-valuemin={10}
           aria-valuemax={max}
           aria-valuenow={n ?? max}
           onKeyDown={key}
@@ -605,6 +621,60 @@ function Distance({ value, update }: Input) {
             limited={n !== null}
           />
         </div>
+        <label
+          className="km-entry"
+          style={{ top: 50 + readingOffset(radius, angle) / 2 + '%' }}
+        >
+          <input
+            type="text"
+            inputMode="decimal"
+            enterKeyHint="done"
+            autoComplete="off"
+            aria-label={
+              lang === 'uk'
+                ? 'Ввести відстань у кілометрах'
+                : 'Enter distance in kilometres'
+            }
+            value={
+              typed ??
+              (n === null
+                ? ''
+                : String(n / 1000).replace('.', lang === 'uk' ? ',' : '.'))
+            }
+            placeholder={lang === 'uk' ? '0,01–5' : '0.01–5'}
+            onFocus={(e) => {
+              checkpoint.current = n;
+              e.currentTarget.select();
+            }}
+            onChange={(e) => {
+              const raw = e.target.value.trim().replace('.', ',');
+              if (!/^\d*(,\d{0,2})?$/.test(raw)) return;
+              const km = Number(raw.replace(',', '.'));
+              typeKm(
+                km > max / 1000
+                  ? String(max / 1000)
+                  : raw.replace(',', lang === 'uk' ? ',' : '.'),
+              );
+              update({
+                radiusMeters: km ? Math.min(max, Math.round(km * 1000)) : null,
+              });
+            }}
+            onBlur={() => typeKm(null)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                update({ radiusMeters: checkpoint.current });
+                e.currentTarget.blur();
+              }
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }}
+          />
+          <span>{t.km}</span>
+        </label>
       </div>
     </section>
   );

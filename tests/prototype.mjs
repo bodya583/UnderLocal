@@ -95,11 +95,11 @@ async function testSizes() {
       await $('.tab-map').tap();
       await fit(p);
       await $('.tab-list').click();
-      await $('.tab-table').tap();
-      await p.waitForSelector('.comparison-options select');
-      await p.selectOption('.comparison-options select', 'lactoseFree');
+      assert.equal(await $('.tab-table').count(), 0);
+      assert.equal(await $('.return-map').count(), Number(width <= 820));
+      assert.equal(await $('.glass-rail').count(), Number(width > 820));
       await fit(p);
-      await $(width <= 820 ? '.tab-list' : '.tab-map').tap();
+      await $('.tab-map').tap();
     }
     await p.close();
     console.log('V1', width, height);
@@ -185,14 +185,14 @@ async function runFlow() {
   await text('.budget .amount', /Без обмежень/);
   const upper = $('.bounds input').last();
   assert.equal(await upper.inputValue(), '');
-  assert.match(await upper.getAttribute('placeholder'), /^10\s000$/);
+  assert.match(await upper.getAttribute('placeholder'), /^5\s000$/);
   assert.equal(
     await $('.range-line input').last().getAttribute('max'),
-    '1000000',
+    '500000',
   );
   await upper.fill('15 000');
   await upper.press('Enter');
-  await text('.budget .amount', /10\s000 грн/);
+  await text('.budget .amount', /5\s000 грн/);
   await $('.budget .remove').tap();
   assert.equal(
     await $('.range-fill').evaluate(
@@ -237,6 +237,10 @@ async function runFlow() {
     await arc.locator('.amount').getAttribute('data-limited'),
     'true',
   );
+  await $('.km-entry input').tap();
+  await $('.km-entry input').fill('1,35');
+  await $('.km-entry input').press('Enter');
+  await text('.distance .amount', /1,35 км/);
   await arc.press('End');
   await text('.distance .amount', /5 км/);
   await arc.press('Home');
@@ -432,15 +436,22 @@ async function desktop() {
   await $('.renderer canvas').press('ArrowRight');
   await $('.renderer canvas').press('-');
   await $('.tab-list').click();
-  await $('.tab-table').click();
+  await $('.row').first().click();
+  await p.waitForSelector('dialog[open] .preview .compare-start');
+  await $('dialog[open] .compare-start').click();
+  await p.waitForSelector('.pick-place');
+  for (const place of await $('.pick-place').all()) await place.click();
+  await $('.pick .primary').click();
+  await p.waitForSelector('.comparison-options select');
+  await p.selectOption('.comparison-options select', 'lactoseFree');
   await $('th button').nth(1).click();
   const first = async () =>
-    $('.scroller [data-place]').first().getAttribute('data-place');
+    $('.comparison [data-place]').first().getAttribute('data-place');
   assert.match(await first(), /004$/);
   await $('th button').nth(1).click();
   assert.match(await first(), /006$/);
   assert.match(
-    await $('.scroller [data-place]').last().getAttribute('data-place'),
+    await $('.comparison [data-place]').last().getAttribute('data-place'),
     /003$/,
   );
   await $('.copy button').first().click();
@@ -451,7 +462,9 @@ async function desktop() {
   );
   await $('td button[data-place]').first().click();
   await p.keyboard.press('Escape');
-  await checkFocus('[data-place$="006"]');
+  await p.waitForSelector('.comparison');
+  await $('.panel-bar .icon:last-child').click();
+  await p.waitForSelector('dialog', { state: 'hidden' });
   await $('.go-home').click();
   await p.waitForSelector('.welcome');
   assert.equal(

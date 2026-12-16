@@ -41,7 +41,15 @@ try {
   await p.click('.tab-map');
   await p.click('.zoom button:first-child');
   await p.click('.tab-list');
-  await p.click('.tab-table');
+  assert.equal(await p.locator('.tab-table').count(), 0);
+  await p.locator('.row').first().click();
+  await p.click('.compare-start');
+  await p.locator('.pick-place').first().click();
+  await p.click('.pick .primary');
+  await p.waitForSelector('tbody tr:nth-child(2)');
+  assert.equal(await p.locator('tbody tr').count(), 2);
+  await p.click('dialog .panel-bar button:last-child');
+  await p.waitForSelector('dialog', { state: 'hidden' });
   await p.click('.tab-map');
   await p.waitForSelector('.marker button');
   assert.equal(await p.locator('.renderer canvas').count(), 1);

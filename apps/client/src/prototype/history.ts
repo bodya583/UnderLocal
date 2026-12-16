@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export type Screen =
+  | 'pick'
+  | 'comparison'
   | 'settings'
   | 'saved'
   | 'home'
@@ -47,7 +49,22 @@ function amount(key: string) {
 }
 const upper = amount('averageBillMaxMinor');
 if (upper && upper > max) params.delete('averageBillMaxMinor');
+const meters = params.get('radiusMeters');
+const precise =
+  meters &&
+  /^\d+$/.test(meters) &&
+  params.getAll('radiusMeters').length === 1 &&
+  +meters >= 10 &&
+  +meters <= limits.radiusMeters.max &&
+  +meters % 10 === 0
+    ? +meters
+    : null;
+if (precise) params.delete('radiusMeters');
 const parsed = parseRoute(params.toString());
+if (precise) {
+  parsed.filters.radiusMeters = precise;
+  parsed.pending = true;
+}
 function featureList(key: string) {
   if (!params.has(key)) return [];
   const list = features.safeParse(params.get(key)?.split(','));
@@ -68,10 +85,7 @@ const keys = params
 const picks = searchChoices.map((c) => c.key).filter((k) => keys?.includes(k));
 export const initial = {
   ...parsed,
-  view:
-    parsed.view === 'list' && params.get('compare') === '1'
-      ? ('table' as const)
-      : parsed.view,
+  view: parsed.view,
   filters: {
     ...parsed.filters,
     include,
@@ -92,6 +106,8 @@ if (
   entries.push({ screen: 'results' });
   if (initial.selected)
     entries.push({ screen: 'preview', id: initial.selected });
+  if (initial.selected && params.get('compare') === '1')
+    entries.push({ screen: 'pick', id: initial.selected });
 }
 export function useScreens(filters: Filters, view: string, root = '/') {
   const stack = useRef<Frame[]>(entries);
@@ -154,16 +170,21 @@ export function useScreens(filters: Filters, view: string, root = '/') {
               ? serializeRoute({
                   view: view === 'map' ? 'map' : 'list',
                   filters,
-                  selected:
-                    current.screen === 'preview' ? (current.id ?? null) : null,
+                  selected: ['preview', 'pick', 'comparison'].includes(
+                    current.screen,
+                  )
+                    ? (current.id ?? null)
+                    : null,
                 }) +
+                (['pick', 'comparison'].includes(current.screen)
+                  ? '&compare=1'
+                  : '') +
                 (filters.include?.length
                   ? '&include=' + filters.include.join(',')
                   : '') +
                 (filters.exclude?.length
                   ? '&exclude=' + filters.exclude.join(',')
                   : '') +
-                (view === 'table' ? '&compare=1' : '') +
                 (!filters.category && filters.picks?.length
                   ? '&categories=' + filters.picks?.join(',')
                   : '') +

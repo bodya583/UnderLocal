@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import './theme';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router';
 import { Compass, Bookmark, LogIn, Activity } from 'lucide-react';
@@ -11,6 +12,7 @@ import { LoginPage } from './pages/LoginPage';
 import { VenuePage } from './pages/VenuePage';
 
 import { Shell } from './Shell';
+import './prototype/polish.css';
 function App() {
   if (
     !/^\/(catalog|login|diagnostics|favorites|venues\/[^/]+)$/.test(

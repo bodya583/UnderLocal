@@ -88,7 +88,15 @@ export function useCatalogue(
       const checkCategory =
         !!(picks?.length || filters.category) &&
         filters.include?.some((k) => ingredientKeys.has(k));
+      // The API accepts 250 m increments. Request the enclosing ring, then
+      // refine the complete result using its measured distances.
+      const exact = filters.origin ? filters.radiusMeters : null;
+      const { min, step } = limits.radiusMeters;
+      const outer = exact
+        ? Math.max(min, Math.ceil(exact / step) * step)
+        : null;
       const local =
+        exact !== outer ||
         checkCategory ||
         collectAll ||
         extended ||
@@ -97,7 +105,7 @@ export function useCatalogue(
         (picks?.length ?? 0) > 1;
       const params = {
         ...server,
-        radiusMeters: filters.origin ? filters.radiusMeters : null,
+        radiusMeters: outer,
         pageSize: local ? 50 : 20,
       };
       let next = await read('places/search', results, signal, {
@@ -136,6 +144,10 @@ export function useCatalogue(
         }
         const withinBudget = matches.filter(
           (p) =>
+            (exact === outer ||
+              (exact !== null &&
+                p.distanceMeters !== null &&
+                p.distanceMeters <= exact)) &&
             (!extended ||
               (p.averageBillMinor !== null && p.averageBillMinor <= ceiling)) &&
             (!floor ||

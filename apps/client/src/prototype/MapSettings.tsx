@@ -1,3 +1,4 @@
+import { applyTheme, themeKey } from '../theme';
 import { useState } from 'react';
 import { Check, Box, Type } from 'lucide-react';
 import { useCopy } from './locale';
@@ -7,7 +8,7 @@ export type MapPreference = {
   buildings: boolean;
   labels: boolean;
 };
-const key = 'fynway.layers.v1';
+const key = themeKey;
 const defaults: MapPreference = {
   theme: 'paper',
   buildings: false,
@@ -30,6 +31,7 @@ export function useMapSettings() {
   const [pref, set] = useState(read);
   function change(next: MapPreference) {
     set(next);
+    applyTheme(next.theme);
     try {
       localStorage.setItem(key, JSON.stringify(next));
     } catch {}
@@ -93,7 +95,7 @@ export function MapSettings({
   const ua = useCopy().lang === 'uk';
   return (
     <section className="map-settings">
-      <h3>{ua ? 'Вигляд карти' : 'Map appearance'}</h3>
+      <h3>{ua ? 'Карта й оформлення' : 'Map & appearance'}</h3>
       <div className="themes">
         {themes.map((theme, i) => (
           <button

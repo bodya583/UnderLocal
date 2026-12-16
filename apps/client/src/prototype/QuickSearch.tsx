@@ -1,6 +1,13 @@
 import { useState, useRef, useLayoutEffect } from 'react';
 import { ArrowLeft, ArrowRight, Map as MapIcon, Search, X } from 'lucide-react';
-import { Budget, Choices, Controls, withPicks, type Filters } from './Controls';
+import {
+  quickMax,
+  Budget,
+  Choices,
+  Controls,
+  withPicks,
+  type Filters,
+} from './Controls';
 import { useCopy } from './locale';
 
 export function QuickSearch({
@@ -16,6 +23,17 @@ export function QuickSearch({
   point: () => void;
   available?: string[];
 }) {
+  useLayoutEffect(() => {
+    if (
+      (value.averageBillMaxMinor ?? 0) > quickMax ||
+      (value.averageBillMinMinor ?? 0) > quickMax
+    )
+      update({
+        averageBillMinMinor:
+          Math.min(value.averageBillMinMinor ?? 0, quickMax) || null,
+        averageBillMaxMinor: value.averageBillMaxMinor ? quickMax : null,
+      });
+  }, [value, update]);
   const { t } = useCopy();
   const [step, go] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -61,7 +79,7 @@ export function QuickSearch({
         ) : (
           <div className="instrument">
             {step === 1 ? (
-              <Budget value={value} update={update} />
+              <Budget max={quickMax} value={value} update={update} />
             ) : (
               <Controls
                 onlyDistance

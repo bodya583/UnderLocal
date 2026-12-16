@@ -1,4 +1,4 @@
-import { options, ingredientKeys } from '@underlocal/contracts/fynway';
+import { groups, options, ingredientKeys } from '@underlocal/contracts/fynway';
 import { useState, useEffect } from 'react';
 import {
   MapPin,
@@ -7,6 +7,7 @@ import {
   ReceiptText,
   ChevronRight,
   CalendarCheck,
+  Columns2,
   BookOpen,
   BookOpenText,
   TriangleAlert,
@@ -50,6 +51,7 @@ type Props = {
   id: string;
   view: 'preview' | 'detail' | 'menu';
   distance?: number | null;
+  compare?: () => void;
   details: () => void;
   menu: () => void;
   onMissing?: () => void;
@@ -113,6 +115,7 @@ function Facts({
   m,
   view,
   details,
+  compare,
   menu,
   distance,
 }: Loaded & Props) {
@@ -277,17 +280,6 @@ function Facts({
           <HeartButton id={id} name={title(p.name)} />
         </div>
       </div>
-      {!!p.features?.length && full && (
-        <div className="place-tags">
-          {options
-            .filter(
-              (o) => !ingredientKeys.has(o.key) && p.features?.includes(o.key),
-            )
-            .map((o) => (
-              <span key={o.key}>{o[lang]}</span>
-            ))}
-        </div>
-      )}
       {full && !!p.photos.length && (
         <div className="gallery">
           {p.photos.map((media, index) => (
@@ -301,22 +293,42 @@ function Facts({
       {full && p.description && (
         <p className="description">{title(p.description)}</p>
       )}
-      {url && (
-        <div className="route-action">
-          <a
-            className="secondary route-link"
-            aria-label={t.routeLabel}
-            title={t.routeLabel}
-            href={url}
-            rel="noopener noreferrer"
-            target="_blank"
+      <div className="venue-actions">
+        {direct || compare ? (
+          <button
+            data-return="compare"
+            className="compare-start"
+            onClick={
+              compare ??
+              (() =>
+                location.assign(
+                  '/explore?view=map&selected=' + id + '&compare=1',
+                ))
+            }
           >
-            <Navigation />
-            {t.route}
-            <ArrowUpRight />
-          </a>
-          {mode === 'demo' && <small>{t.pinNote}</small>}
-        </div>
+            <Columns2 />
+            {t.table}
+          </button>
+        ) : null}
+        {url && (
+          <div className="route-action">
+            <a
+              className="secondary route-link"
+              aria-label={t.routeLabel}
+              title={t.routeLabel}
+              href={url}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <Navigation />
+              {lang === 'uk' ? 'Маршрут' : 'Directions'}
+              <ArrowUpRight />
+            </a>
+          </div>
+        )}
+      </div>
+      {url && mode === 'demo' && (
+        <small className="route-warning">{t.pinNote}</small>
       )}
       <div className="facts">
         <div>
@@ -431,6 +443,23 @@ function Facts({
           </>
         )}
       </div>
+      {full && !!p.features?.length && (
+        <dl className="venue-features">
+          {groups
+            .filter((g) => g.id !== 'ingredients')
+            .map((g) => {
+              const labels = g.options
+                .filter((o) => p.features?.includes(o.key))
+                .map((o) => o[lang]);
+              return labels.length ? (
+                <div key={g.id}>
+                  <dt>{g[lang]}</dt>
+                  <dd>{labels.join(' · ')}</dd>
+                </div>
+              ) : null;
+            })}
+        </dl>
+      )}
       {full && mode === 'demo' && (
         <a className="secondary" href={'/claim/' + p.id}>
           {lang === 'uk'

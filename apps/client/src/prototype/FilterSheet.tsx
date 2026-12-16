@@ -1,8 +1,10 @@
+import { CuisineFlag } from './CuisineFlag';
 import { useEffect, useState } from 'react';
 import {
   Check,
   ChevronDown,
   Minus,
+  Plus,
   Search,
   X,
   Globe2,
@@ -75,7 +77,7 @@ export function Tags({
               onClick={() => update(toggle(value, o.key, side))}
               aria-label={t.remove + ' · ' + o[lang]}
             >
-              {side === 'exclude' && <Minus />}
+              {side === 'exclude' ? <Minus /> : <Check />}
               {o[lang]}
               <X />
             </button>
@@ -103,7 +105,7 @@ export function FilterSheet({
   const copy = useCopy(),
     { t, lang } = copy;
   const [query, search] = useState('');
-  const [mode, setMode] = useState<'include' | 'exclude'>('include');
+
   const [expanded, expand] = useState<string[]>([]);
   const term = query.trim().toLowerCase();
   const match = (text: string) => text.toLowerCase().includes(term);
@@ -178,8 +180,8 @@ export function FilterSheet({
   const pending = !!radiusMeters && !origin;
   const any = featureCount(value) > 0;
   const labels = {
-    include: lang === 'uk' ? 'Хочу' : 'Include',
-    exclude: lang === 'uk' ? 'Сховати' : 'Exclude',
+    include: lang === 'uk' ? 'Додати' : 'Include',
+    exclude: lang === 'uk' ? 'Виключити' : 'Exclude',
   };
   const hint = lang === 'uk' ? 'Знайти фільтр' : 'Find a filter';
   const sections = groups
@@ -210,18 +212,11 @@ export function FilterSheet({
             onChange={(e) => search(e.target.value)}
           />
         </label>
-        <div className="polarity">
-          {(['include', 'exclude'] as const).map((k) => (
-            <button
-              key={k}
-              aria-pressed={mode === k}
-              onClick={() => setMode(k)}
-            >
-              {k === 'include' ? <Check /> : <Minus />}
-              {labels[k]}
-            </button>
-          ))}
-        </div>
+        {term && (
+          <button aria-label={t.reset} onClick={() => search('')}>
+            <X />
+          </button>
+        )}
       </div>
       <div className="filter-content" key={term ? 'search' : 'groups'}>
         {any && (
@@ -260,7 +255,7 @@ export function FilterSheet({
         )}
         {sections.map(({ id, Icon, items, ...g }) => {
           const open = !!term || expanded.includes(id);
-          const requireInclude = id === 'ingredients' && mode === 'exclude';
+
           const picked = items.filter(
             (o) =>
               value.include?.includes(o.key) || value.exclude?.includes(o.key),
@@ -293,22 +288,7 @@ export function FilterSheet({
               </button>
               {open && (
                 <div className="facet-options">
-                  {requireInclude && (
-                    <>
-                      <p className="ingredient-help">
-                        {lang === 'uk'
-                          ? 'Якщо склад невідомий, ми не можемо виключити алерген. У режимі «Хочу» виберіть потрібну позначку, наприклад «Без лактози».'
-                          : 'Missing information cannot rule out an allergen. Choose an explicit tag such as “Lactose-free” in Include mode.'}
-                      </p>
-                      <button onClick={() => setMode('include')}>
-                        <Check />
-                        {lang === 'uk'
-                          ? 'Перейти до «Хочу»'
-                          : 'Switch to Include'}
-                      </button>
-                    </>
-                  )}
-                  {id === 'ingredients' && !requireInclude && (
+                  {id === 'ingredients' && (
                     <p className="ingredient-help">
                       {lang === 'uk'
                         ? 'Усі позначки мають бути в одній страві чи напої. Безлактозне молоко може містити молочний білок. За алергії уточніть склад і ризик контакту з алергенами в закладі.'
@@ -322,40 +302,78 @@ export function FilterSheet({
                         : 'Any selected cuisine matches.'}
                     </p>
                   )}
-                  {!requireInclude &&
-                    items.map((o) => {
-                      const action = mode;
-                      const state = value.include?.includes(o.key)
-                        ? 'include'
-                        : value.exclude?.includes(o.key)
-                          ? 'exclude'
-                          : '';
-                      const n = preview.data?.data.filter((p) =>
-                        offers(p, value, o.key),
-                      ).length;
+                  {id !== 'ingredients' && (
+                    <div className="criteria-key">
+                      <span>{lang === 'uk' ? 'Збіги' : 'Matches'}</span>
+                      <b>{labels.include}</b>
+                      <b>{labels.exclude}</b>
+                    </div>
+                  )}
+                  {items.map((o) => {
+                    const state = value.include?.includes(o.key)
+                      ? 'include'
+                      : value.exclude?.includes(o.key)
+                        ? 'exclude'
+                        : '';
+                    const n = preview.data?.data.filter((p) =>
+                      offers(p, value, o.key),
+                    ).length;
+                    const name = (
+                      <>
+                        <span className="criterion-name">
+                          {id === 'cuisine' && <CuisineFlag code={o.key} />}
+                          {o[lang]}
+                        </span>
+                        <small>{n ?? '–'}</small>
+                      </>
+                    );
+                    if (id === 'ingredients')
                       return (
                         <button
+                          className="ingredient-row"
                           key={o.key}
                           data-feature={o.key}
-                          data-state={state}
                           aria-pressed={!!state}
-                          aria-label={
-                            (state ? labels[state] : labels[action]) +
-                            ' · ' +
-                            o[lang]
+                          onClick={() =>
+                            update(toggle(value, o.key, 'include'))
                           }
-                          onClick={() => update(toggle(value, o.key, action))}
                         >
-                          {state === 'include' ? (
-                            <Check />
-                          ) : state === 'exclude' ? (
-                            <Minus />
-                          ) : null}
-                          {o[lang]}
-                          {n !== undefined && <small>{n}</small>}
+                          {name}
+                          <i>{state && <Check />}</i>
                         </button>
                       );
-                    })}
+                    return (
+                      <div className="criterion" data-state={state} key={o.key}>
+                        {name}
+                        {(['include', 'exclude'] as const).map((side) => (
+                          <button
+                            key={side}
+                            className={'choose-' + side}
+                            data-feature={
+                              side === 'include' ? o.key : undefined
+                            }
+                            data-exclude={
+                              side === 'exclude' ? o.key : undefined
+                            }
+                            title={labels[side] + ' · ' + o[lang]}
+                            aria-label={labels[side] + ' · ' + o[lang]}
+                            aria-pressed={side === state}
+                            onClick={() => update(toggle(value, o.key, side))}
+                          >
+                            <i>
+                              {side === 'exclude' ? (
+                                <Minus />
+                              ) : state === 'include' ? (
+                                <Check />
+                              ) : (
+                                <Plus />
+                              )}
+                            </i>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -368,11 +386,6 @@ export function FilterSheet({
               : 'No matching filters. Try another word.'}
           </p>
         )}
-        <p className="filter-note">
-          {lang === 'uk'
-            ? '«Сховати» прибирає заклади з вибраною ознакою. Для складу страв шукаємо лише підтверджені позначки.'
-            : 'Exclude hides places with the selected tag. Ingredient filters always require explicit item tags.'}
-        </p>
       </div>
       <div className="actions">
         <button
@@ -380,7 +393,6 @@ export function FilterSheet({
           onClick={() => {
             update(blank);
             search('');
-            setMode('include');
           }}
         >
           <RotateCcw />

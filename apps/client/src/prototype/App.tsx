@@ -7,7 +7,6 @@ import {
   SlidersHorizontal,
   MapPin,
   Map as MapIcon,
-  Table2,
   Store,
   LocateFixed,
   List,
@@ -40,7 +39,8 @@ import { searchChoices } from './searchChoices';
 import { LanguageSetting, useCopy } from './locale';
 import { RecordView } from './Record';
 import { Panel } from './Panels';
-import { Reel, Rows, Table, Loading, SortingMenu } from './Results';
+import { ComparePlaces } from './ComparePlaces';
+import { Reel, Rows, Loading, SortingMenu } from './Results';
 import { useCatalogue, useCategories } from './catalogue';
 import { ordered, type Sort, type Order } from './guide';
 import { initial, useScreens } from './history';
@@ -72,12 +72,13 @@ export default function Discovery() {
   });
   const [mobile, setMobile] = useState(compact.matches);
   const [mapStyle, changeMapStyle] = useMapSettings();
-  const [view, setView] = useState<'map' | 'table' | 'list'>(
-    () => initial.view,
-  );
+  const [view, setView] = useState<'map' | 'list'>(() => initial.view);
   const { current, open, back, frames, close, home } = useScreens(
     applied,
     view,
+  );
+  const [comparison, compare] = useState<string[]>(
+    initial.selected ? [initial.selected] : [],
   );
   const [invalid, dismiss] = useState(!!initial.invalid.length);
   const paused = !!applied.radiusMeters && !applied.origin;
@@ -142,7 +143,15 @@ export default function Discovery() {
     () => ordered(live.data?.data ?? [], order),
     [live.data, order],
   );
-  const selected = places.find((p) => p.id === current.id);
+  const comparing = frames.some((f) => f.screen === 'pick');
+  const scope = useMemo(
+    () => ({ ...blank, origin: applied.origin }),
+    [applied.origin],
+  );
+  const all = useCatalogue(scope, comparing, true);
+  const selected = (comparing ? all.data?.data : places)?.find(
+    (p) => p.id === current.id,
+  );
   const long = false;
   const limited =
     Number(!!(applied.averageBillMinMinor || applied.averageBillMaxMinor)) +
@@ -232,10 +241,11 @@ export default function Discovery() {
   const sorting = { order, sort, origin: !!applied.origin };
   const point = () => start('origin');
   const message = busy || failed || places.length === 0;
+  const listOnly = mobile && view === 'list';
   const tabs = (
     <nav
       className="view-switch glass-rail"
-      data-view={fromSaved ? 'saved' : view === 'table' ? 'list' : view}
+      data-view={fromSaved ? 'saved' : view}
       aria-label={t.view}
     >
       {(['map', 'list'] as const).map((mode) => {
@@ -245,10 +255,7 @@ export default function Discovery() {
             key={mode}
             aria-label={mode === 'list' ? t.placesLabel : t.map}
             title={mode === 'list' ? t.placesLabel : t.map}
-            aria-pressed={
-              !fromSaved &&
-              (view === mode || (mode === 'list' && view === 'table'))
-            }
+            aria-pressed={!fromSaved && view === mode}
             className={'tab-' + mode}
             onClick={() => setView(mode)}
           >
@@ -261,6 +268,8 @@ export default function Discovery() {
     </nav>
   );
   const title = {
+    pick: lang === 'uk' ? 'Вибір закладів' : 'Choose places',
+    comparison: lang === 'uk' ? 'Порівняння' : 'Comparison',
     home: '',
     results: '',
     lab: t.lab,
@@ -290,13 +299,13 @@ export default function Discovery() {
       {results ? (
         <header className="floating-bar">
           <button
-            className="go-home"
+            className={listOnly ? 'return-map tab-map' : 'go-home'}
             id={view === 'map' ? 'screen-start' : undefined}
-            aria-label={t.quick}
-            title={t.quick}
-            onClick={home}
+            aria-label={listOnly ? t.map : t.quick}
+            title={listOnly ? t.map : t.quick}
+            onClick={listOnly ? () => setView('map') : home}
           >
-            <Brand variant="mark" />
+            {listOnly ? <MapIcon /> : <Brand variant="mark" />}
           </button>
           <div className="search">
             <Search />
@@ -396,31 +405,12 @@ export default function Discovery() {
           >
             <div className="tools">
               <div className="headline">
-                {view !== 'map' && (
-                  <div className="view-choice">
-                    <button
-                      aria-pressed={view === 'list'}
-                      onClick={() => setView('list')}
-                    >
-                      <List />
-                      {t.list}
-                    </button>
-                    <button
-                      className="tab-table"
-                      aria-pressed={view === 'table'}
-                      onClick={() => setView('table')}
-                    >
-                      <Table2 />
-                      {t.table}
-                    </button>
-                  </div>
-                )}
                 <h1
                   className="catalog-title"
                   id={view !== 'map' ? 'screen-start' : undefined}
                   tabIndex={-1}
                 >
-                  {view === 'table' ? t.table : t.list}
+                  {t.placesLabel}
                 </h1>
                 {!mobile && view === 'list' && (
                   <button
@@ -468,7 +458,7 @@ export default function Discovery() {
                     {busy ? t.loading : failed ? t.error : count(places.length)}
                   </span>
                 </span>
-                {view !== 'table' && <SortingMenu {...sorting} />}
+                <SortingMenu {...sorting} />
               </div>
             </div>
             <div
@@ -525,14 +515,6 @@ export default function Discovery() {
                     {failed ? t.retry : t.resetAll}
                   </button>
                 </div>
-              ) : view === 'table' ? (
-                <Table
-                  criteria={applied}
-                  {...listing}
-                  {...sorting}
-                  point={point}
-                  mobile={mobile}
-                />
               ) : (
                 <Rows {...listing} highlight={highlight} />
               )}
@@ -576,11 +558,8 @@ export default function Discovery() {
                 <div className="message">
                   <MapPinOff />
                   <h3>{t.mapFail}</h3>
-                  <button
-                    className="primary"
-                    onClick={() => setView(mobile ? 'list' : 'table')}
-                  >
-                    {mobile ? t.list : t.table}
+                  <button className="primary" onClick={() => setView('list')}>
+                    {t.list}
                   </button>
                   <button
                     className="secondary"
@@ -617,7 +596,7 @@ export default function Discovery() {
               )}
             </div>
           )}
-          {tabs}
+          {!listOnly && tabs}
         </div>
       )}
       {results &&
@@ -650,6 +629,22 @@ export default function Discovery() {
             : undefined
         }
       >
+        {(screen === 'pick' || screen === 'comparison') && current.id && (
+          <ComparePlaces
+            key={screen}
+            anchor={current.id}
+            data={all}
+            ids={comparison}
+            change={compare}
+            review={screen === 'comparison'}
+            point={point}
+            mobile={mobile}
+            origin={!!applied.origin}
+            edit={back}
+            submit={() => open('comparison', current.id)}
+            details={(id) => open('detail', id)}
+          />
+        )}
         {screen === 'saved' && <Saved open={open} browse={back} />}
         {screen === 'settings' && (
           <>
@@ -837,7 +832,7 @@ export default function Discovery() {
           />
         )}
         {current.id &&
-          (selected || fromSaved) &&
+          (selected || fromSaved || comparing) &&
           (screen === 'preview' ||
             screen === 'detail' ||
             screen === 'menu') && (
@@ -845,6 +840,14 @@ export default function Discovery() {
               key={current.id + screen}
               id={current.id}
               view={screen}
+              compare={
+                comparing
+                  ? undefined
+                  : () => {
+                      compare([current.id!]);
+                      open('pick', current.id);
+                    }
+              }
               distance={fromSaved ? null : selected?.distanceMeters}
               details={() => {
                 take('.preview .photo', '.detail .photo');
