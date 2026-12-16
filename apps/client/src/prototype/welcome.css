@@ -92,8 +92,12 @@
   padding: calc(clamp(22px, 6dvh, 76px) + env(safe-area-inset-top)) 16px 0;
 }
 .welcome-head .brand {
-  width: clamp(184px, 24vw, 242px);
+  width: min(70vw, clamp(258px, 32vw, 320px));
   filter: drop-shadow(0 2px 6px #00187466);
+}
+.welcome:has(.prev-step) .welcome-head .brand {
+  /* Leave room on both sides for the 44px back button and its margins. */
+  max-width: calc(100vw - 132px);
 }
 .welcome-head .city-choice {
   font-size: 1rem;
@@ -349,7 +353,7 @@
     gap: 0;
   }
   .welcome-head .brand {
-    width: 156px;
+    width: min(70vw, 238px);
   }
   .journey {
     padding-bottom: max(14px, env(safe-area-inset-bottom));
@@ -379,7 +383,7 @@
     padding-top: 6px;
   }
   .welcome-head .brand {
-    width: 132px;
+    width: 196px;
   }
   .welcome-head .city-choice {
     font-size: 0.86rem;
