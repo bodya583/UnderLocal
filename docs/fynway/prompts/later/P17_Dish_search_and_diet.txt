@@ -1,0 +1,37 @@
+P17 | Search dishes and explicitly sourced dietary information
+FUTURE HYPOTHESIS | Outside the MVP. No approval implied.
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Run only when this module is explicitly commissioned. Verify the evidence and prerequisites below. If a decision blocks activation, complete safe local preparation, document the gap and leave the feature off. Do not silently add adjacent modules.
+
+START AND OWNERSHIP
+Read the applicable AGENTS.md and PROGRESS.md. Recheck the shipped code and open a separate record for this module. Use the v3.0 review and evidence workflow in MASTER_PROMPT.txt.
+After P11. Requires adequate structured menus, approved terminology, verification responsibility and a reviewed approach to safety-sensitive wording. Withhold unsupported filters. Inspect the shipped version and migrations before assuming any proposed path exists.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus BACKLOG.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+D owns indexing and provenance, B owns filters, E reviews language. A coordinates schema changes, versioning and rollout. Preserve existing contracts for disabled modules.
+
+CONTRACT TO USE OR EXTEND BY AGREEMENT
+Propose dishQuery separate from place q, stable diet and allergen IDs and explicit sourced states per item with checkedAt and expiry. Keep existing bill cap independent of item prices.
+
+Optional extension by agreement: itemPriceMaxMinor is an inclusive integer cap in kopiykas for the same matched item. Test 15000 including 150.00 UAH, excluding 150.01 and unknown prices. Another cheap dish cannot qualify the requested dish. A separate averageBillMaxMinor still applies to the place. Update the coordinated search schema, translations, pagination and tests before enabling.
+
+WORK TO COMPLETE
+1. Keep lactose-free, meat-free, sugar-free and vegan as distinct candidate attributes. Do not derive one from another. Require reviewed evidence for each. Index original and verified translated item names in published revisions only. Match all active dish constraints against the same item. Return matching item references within the same paged place set.
+2. Distinguish declared presence, explicitly documented absence and unknown, including cross-contact uncertainty. Never deduce safety from ingredients, name or missing information. Do not guarantee allergen safety.
+3. Add source and freshness fields in editing. Show which item matched, when checked and what remains unknown. Recheck against authoritative current guidance before enabling dietary claims.
+4. Document the opt-in or rollout condition, failure recovery and a reversible way to disable this module without breaking the MVP.
+
+UX AND FAILURE BEHAVIOR
+Explain uncertain data, distinguish menu price from average bill, and allow clearing individual filters without resetting the map.
+
+ACCEPTANCE CRITERIA
+[ ] A match cannot combine facts from different items or unpublished versions. Unknown and stale declarations never become confirmed absence.
+[ ] Map and list agree on exact matching IDs and navigation lands on the correct item.
+[ ] Disabling the feature restores the core guest and team flows without changing existing publication rules.
+
+VERIFICATION
+Use two items with incompatible traits, unknown and expired fields, mixed languages, a photo-only menu and stale item link. Verify no invented safety copy. Run the relevant existing checks and repeat the affected phone and desktop flow in uk and en, including keyboard and disabled states.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Return the feature decision, remaining risks and regression evidence to the team. Stop here.

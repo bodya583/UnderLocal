@@ -1,0 +1,35 @@
+P23 | Show short-lived queue estimates only with a fresh source
+FUTURE HYPOTHESIS | Outside the MVP. No approval implied.
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Run only when this module is explicitly commissioned. Verify the evidence and prerequisites below. If a decision blocks activation, complete safe local preparation, document the gap and leave the feature off. Do not silently add adjacent modules.
+
+START AND OWNERSHIP
+Read the applicable AGENTS.md and PROGRESS.md. Recheck the shipped code and open a separate record for this module. Use the v3.0 review and evidence workflow in MASTER_PROMPT.txt.
+After P11. Requires a trusted reporting workflow, freshness window and evidence of regular updates. P12 required for owner submissions. Inspect the shipped version and migrations before assuming any proposed path exists.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus BACKLOG.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+D owns source authorization and expiry. C owns the public indicator. A coordinates schema changes, versioning and rollout. Preserve existing contracts for disabled modules.
+
+CONTRACT TO USE OR EXTEND BY AGREEMENT
+Propose a scoped observation with placeId, bounded minutes or range, observedAt, expiresAt and source class. Server time governs expiry. Never infer queue duration from map distance.
+
+WORK TO COMPLETE
+1. Permit authorized reporters to submit or revoke an observation. Reject future, out-of-order and overlong observations. Preserve minimal audit history.
+2. Publish only an eligible current observation. Derive expiration server-side, clear stale client values on resume and prevent stale caches.
+3. Show a qualified estimate with source category and update time. Never substitute zero for unknown or combine with an unsupported walking ETA.
+4. Document the opt-in or rollout condition, failure recovery and a reversible way to disable this module without breaking the MVP.
+
+UX AND FAILURE BEHAVIOR
+Explain that conditions can change. Remove expired values even while a detail page stays open. Leave ordinary discovery useful without queue data.
+
+ACCEPTANCE CRITERIA
+[ ] An observation disappears at expiry and never leaks an individual reporter identity.
+[ ] An unauthorized or older update cannot replace a newer verified estimate.
+[ ] Disabling the feature restores the core guest and team flows without changing existing publication rules.
+
+VERIFICATION
+Simulate clock boundaries, tab suspension, offline resume, concurrent observations, revoked permissions and a place that never had an estimate. Run the relevant existing checks and repeat the affected phone and desktop flow in uk and en, including keyboard and disabled states.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Return the feature decision, remaining risks and regression evidence to the team. Stop here.

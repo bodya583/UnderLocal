@@ -1,0 +1,41 @@
+P11 | Prepare a no-card demo deployment, recovery path and project defense
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires P10 results, a tested build, documented migration and backup steps and explicit permission for any external publication. Verify the actual deployment account conditions before using it. Local packaging and rehearsal do not require a cloud choice.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus DEMO_CHECKLIST.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+A owns release configuration and Windows runbook, D owns migration and recovery, E leads rehearsal. B and C validate mobile UX and provider behavior after deployment. Do not create external accounts or publish credentials.
+
+V3.0 CHECKPOINT
+Use DEFENSE_PREPARATION.md for a timed rehearsal. Verify actual release logs, data mode, backup and fallback. Keep deployment status independent of demo readiness.
+
+CONTRACT TO USE
+TECH_CHECKS, API_CONTRACT §§3–5 and DEMO_CHECKLIST. Preferred topology is one origin serving the Vite production build and Express REST endpoints, with PostgreSQL separate. Neon is planned. Render Free is only a conditional demo candidate. Unverified card or regional eligibility is a blocker for that provider.
+
+CHECK BEFORE EDITING
+Record the local release checks before changing deployment configuration. Compare readiness, deep links and anonymous access before and after on the permitted target. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Recheck current official terms and actual account eligibility for every selected service. Record dated links, zero-price and no-card evidence, allowed region, quotas, suspension, cold starts, traffic, storage, backups, terms of use, attribution and build limits. Reject card prompts, auto-billing or paid trials.
+2. Prepare reproducible production build and start scripts. Serve assets, safe SPA deep-link fallback for UI routes and JSON errors for unknown API paths. Verify port binding, HTTPS, proxy trust, cookie security, request origin, caching, redaction and readiness. No secrets or uploads on transient client storage. Verify the MapLibre GL JS worker, hosted style JSON, OpenFreeMap sources, glyphs and sprites on the deployed base path. Allow only necessary origins under the actual content security policy. Confirm real map assets never resolve to SPA fallback HTML and the source attribution is visible.
+3. Prepare environment-variable names and operator instructions without values. Back up the authorized target before a change. Apply reviewed migrations once, provision accounts privately and verify rollback or restore on an isolated copy. No automatic demo data in live. Use an isolated visibly synthetic demo environment with synthetic sources when real data is absent.
+4. If all terms, tests and authorization pass, deploy the verified build, record the actual revision and observed URL and run smoke checks. Otherwise complete a working local production-mode demo on Windows, document the precise cloud blocker and leave remote deployment pending. Never claim a public URL by inference.
+5. Deliver Ukrainian startup, shutdown, recovery, deployment and instructor notes. Rehearse an ordinary fresh launch, cold start and service outage. Explain each layer, budget and distance math, truthful content, permissions, design decisions and limits. Include a brief pitch, a speaking role for each participant, a rehearsal checklist and evidence for what actually works. Label the promotion model as a hypothesis. Leave investor projections optional. Do not record people or send messages.
+
+UX AND FAILURE BEHAVIOR
+Check first visit, reload at a nested route, visible language switch, map attribution, secure device-location context, manual point, menu fallback and one protected publish cycle on an isolated target. Keep the list and an honest fallback demo if the network fails.
+
+ACCEPTANCE CRITERIA
+[ ] A teammate can reproduce the demo and recovery from the documented steps. Seed state and provider limitations are explicit.
+[ ] The actual deployment state is clear. A local demo is never labeled as a verified public release.
+[ ] The same-origin production build handles direct navigation, authorization and localized errors without leaking secrets.
+
+VERIFICATION
+Run the actual build/start and health/readiness checks. Use DEMO_CHECKLIST on the environment actually available. Test an anonymous denied write and an authorized reversible change only on an approved isolated target. Inspect real HTTP status, cookie attributes, deep links and startup logs. Record remote checks separately from local results.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Stop at MVP handoff. P12 is a separate future assignment.

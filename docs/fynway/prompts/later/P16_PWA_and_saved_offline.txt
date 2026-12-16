@@ -1,0 +1,35 @@
+P16 | Add optional installation and offline saved cards
+FUTURE HYPOTHESIS | Outside the MVP. No approval implied.
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Run only when this module is explicitly commissioned. Verify the evidence and prerequisites below. If a decision blocks activation, complete safe local preparation, document the gap and leave the feature off. Do not silently add adjacent modules.
+
+START AND OWNERSHIP
+Read the applicable AGENTS.md and PROGRESS.md. Recheck the shipped code and open a separate record for this module. Use the v3.0 review and evidence workflow in MASTER_PROMPT.txt.
+After P11. Requires P13 for saved cards, a secure deployment, explicit caching rights and a freshness policy. Confirm platform capabilities before promising installation. Inspect the shipped version and migrations before assuming any proposed path exists.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus BACKLOG.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+B owns install UI, C owns cache lifecycle. D verifies exclusions. A coordinates schema changes, versioning and rollout. Preserve existing contracts for disabled modules.
+
+CONTRACT TO USE OR EXTEND BY AGREEMENT
+Propose a web manifest, scoped service worker, versioned public shell and opt-in saved-card snapshots with fetchedAt and expiry. API responses are currently no-store. Approve a dedicated public snapshot contract first.
+
+WORK TO COMPLETE
+1. Provide install metadata and original icons. Show supported installation paths only when available. Keep the ordinary website functional.
+2. Cache only permitted versioned resources and explicit public snapshots. Never intercept team, owner, session, location search or write requests for storage. Exclude OpenFreeMap tiles and other external map assets from the offline cache. Keep the MapLibre GL JS rendering worker separate from the application service worker. Offline maps require a separate project decision, rights review and a current provider-policy check.
+3. Mark snapshots stale when offline, suppress current-open claims, refresh on reconnect, purge removals, handle quota and expiry, and offer clear storage. Plan safe worker upgrade and rollback.
+4. Document the opt-in or rollout condition, failure recovery and a reversible way to disable this module without breaking the MVP.
+
+UX AND FAILURE BEHAVIOR
+Offer opt-in and removal with visible age, offline banner and retry. Installed and browser modes preserve language. A missing tile layer does not promise offline routing.
+
+ACCEPTANCE CRITERIA
+[ ] Offline saved cards display only permitted snapshots and their age. Expired or revoked items disappear on the defined schedule.
+[ ] Cache inspection reveals no private route, origin, auth response or prefetched map tiles.
+[ ] Disabling the feature restores the core guest and team flows without changing existing publication rules.
+
+VERIFICATION
+Test secure-context install support, first offline visit, saved offline visit, reconnect after unpublish, quota failure, version upgrade, worker removal and cache inspection on supported devices. Run the relevant existing checks and repeat the affected phone and desktop flow in uk and en, including keyboard and disabled states.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Return the feature decision, remaining risks and regression evidence to the team. Stop here.

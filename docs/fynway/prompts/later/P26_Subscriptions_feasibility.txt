@@ -1,0 +1,35 @@
+P26 | Validate subscription entitlements in an isolated sandbox
+FUTURE HYPOTHESIS | Outside the MVP. No approval implied.
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Run only when this module is explicitly commissioned. Verify the evidence and prerequisites below. If a decision blocks activation, complete safe local preparation, document the gap and leave the feature off. Do not silently add adjacent modules.
+
+START AND OWNERSHIP
+Read the applicable AGENTS.md and PROGRESS.md. Recheck the shipped code and open a separate record for this module. Use the v3.0 review and evidence workflow in MASTER_PROMPT.txt.
+After P11. Requires explicit business approval, pricing research, eligibility, cancellation and refund decisions, and current official financial, legal and provider checks. No live payments are authorized. Inspect the shipped version and migrations before assuming any proposed path exists.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus BACKLOG.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+A records the decision, D owns entitlement state, E validates assumptions. A coordinates schema changes, versioning and rollout. Preserve existing contracts for disabled modules.
+
+CONTRACT TO USE OR EXTEND BY AGREEMENT
+Propose optional entitlements separate from publication and team access. No approved price, provider or revenue exists. Use an isolated local simulator unless an authorized free no-card sandbox is verified.
+
+WORK TO COMPLETE
+1. Write a short feasibility decision with dated evidence, unresolved obligations and hypotheses. If the model lacks approval, stop activation after a tested local state model.
+2. Implement an isolated entitlement lifecycle covering pending, active, expired, cancelled and revoked states. Reconcile duplicate and out-of-order events idempotently. With an approved sandbox use official verification and reject unauthenticated events.
+3. Provide a test-only status view and cancellation flow. Never collect payment card details, send live transactions or restrict standard listings.
+4. Document the opt-in or rollout condition, failure recovery and a reversible way to disable this module without breaking the MVP.
+
+UX AND FAILURE BEHAVIOR
+Explain optional benefits, expiry and cancellation. Clearly label simulation. Keep the base catalogue available during failure.
+
+ACCEPTANCE CRITERIA
+[ ] A repeated simulated event never grants benefits twice. Invalid events cannot change access.
+[ ] No real billing, credentials, invented production price or paywall is introduced.
+[ ] Disabling the feature restores the core guest and team flows without changing existing publication rules.
+
+VERIFICATION
+Run isolated lifecycle tests for retry, replay, event reordering, cancellation, unexpected expiry, provider failure and unchanged guest reads. Report verified and simulated behavior separately. Run the relevant existing checks and repeat the affected phone and desktop flow in uk and en, including keyboard and disabled states.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Return the feature decision, remaining risks and regression evidence to the team. Stop here.

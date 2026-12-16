@@ -2,3 +2,8 @@ pnpm-lock.yaml
 dist/
 .anotherFiles/
 *.txt
+
+# Preserve the original SEO document and versioned specification tables
+docs/seo.md
+docs/fynway/*.md
+!docs/fynway/AUDIT.md

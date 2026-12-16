@@ -1,0 +1,38 @@
+P00 | Inspect the actual repository and establish the starting point
+MVP | Audit before scaffolding
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+No code prerequisite. The handoff says Git exists and application code did not yet exist. The target checkout is required for this audit. Do not confuse the prompt kit or the HTML export with the repository.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+A owns the audit and decision log. Coordinate with E on source interpretation. No package installs, dependency changes, scaffolding, commits, database actions or application code in this task.
+
+V3.0 CHECKPOINT
+Check D21 through D24. Map the progress owner and record any existing prototype or later implementation without repeating it.
+
+CONTRACT TO USE
+Map the proposed paths and routes in PROJECT_CONTEXT to reality. Check D01–D20, including D11a. Treat D16–D19 according to their status. The replacement texts described in DECISIONS supersede the two older transcripts. Cite lines only when available. If only the prepared kit is available, cite its notes explicitly and never claim direct inspection of missing private files. Identify any mismatch with the planned stack, API, permissions, design or no-card condition. Log source, impact, chosen safe default, owner and revisit step.
+
+WORK TO COMPLETE
+1. Locate repository root and instructions from ancestors and affected directories. Inspect status, existing changes, README, dotfiles, CI, licenses, configuration, lockfiles, ignore rules and environment template names without exposing values. Detect an unborn branch safely.
+2. If supplied, read the meta-prompt and source notes. Inspect the two new sketches and design archive statically. Use the recorded video observations if video access is absent. Record unavailable materials. Never run mockup scripts.
+3. Inventory Windows tools and versions actually available, including Node, pnpm, Git and local PostgreSQL options. Check compatibility from primary documentation. Separate missing tools from project defects. Do not assume Docker.
+4. Create or safely update a short repository audit, dated decision log and dependency/ownership map under the existing documentation location. Map kit filenames to repository paths. Identify shared edit boundaries and the first vertical slice.
+5. Record risks for remote signup, rights to data, motion support and real-device availability. Select reversible local defaults. If the target repo itself is absent, report the missing target and supply the source/contract audit separately without bootstrapping.
+
+UX AND FAILURE BEHAVIOR
+Document the expected guest flow from circular choice to real results and menu, the protected team flow, permission denial, UI language switching and the later owner boundary. Explain which old demo behaviors must be discarded.
+
+ACCEPTANCE CRITERIA
+[ ] Each statement about installed code or tooling has local evidence or is marked unknown.
+[ ] A teammate can find the proposed folders, pre-existing constraints, P01 entry conditions and the shared-contract owner.
+[ ] Only the authorized documentation changed. An empty history was not replaced.
+
+VERIFICATION
+Use read-only Git inspection when available, including git rev-parse --show-toplevel, git status --short --branch and git ls-files. Review untracked files separately without reading secrets. Compare initial and final status and documentation diff. Do not report an application build.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Hand the evidence and safe scaffold boundaries to P01.

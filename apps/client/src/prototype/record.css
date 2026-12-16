@@ -1,0 +1,155 @@
+.direct {
+  min-height: 100dvh;
+  background: var(--surface);
+  padding-bottom: 48px;
+}
+.direct > header,
+.direct-back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+.direct article {
+  max-width: 620px;
+  margin: 32px auto;
+  border-radius: 24px;
+  overflow: hidden;
+  background: white;
+  box-shadow: var(--shadow);
+  --pad: clamp(18px, 4vw, 32px);
+}
+.direct-back {
+  padding: 8px var(--pad);
+  font-weight: 530;
+  color: var(--deep);
+}
+.direct-back span {
+  color: var(--sub);
+}
+.direct .panel-body {
+  overflow: visible;
+}
+.weekly {
+  width: 100%;
+}
+.weekly > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--sub);
+  margin-top: 8px;
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+.weekly > div span:last-child {
+  text-align: right;
+}
+.description {
+  margin: 16px 0;
+  color: var(--sub);
+}
+.jump {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.jump a,
+.facts a {
+  color: var(--deep);
+}
+.item small {
+  display: block;
+  font-weight: 400;
+  color: var(--sub);
+}
+@media (max-width: 640px) {
+  .direct article {
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .direct {
+    background: white;
+  }
+}
+.gallery {
+  display: flex;
+  gap: 12px;
+  overflow: auto;
+}
+.gallery figure,
+.item .photo {
+  flex: none;
+}
+.gallery .photo {
+  width: 160px;
+  height: 120px;
+  border-radius: 12px;
+}
+.gallery figcaption {
+  font-size: 0.875rem;
+  color: var(--sub);
+  max-width: 160px;
+}
+.item .photo {
+  display: block;
+  width: 86px;
+  height: 64px;
+  border-radius: 12px;
+  margin: 8px 0;
+}
+.direct .photo,
+dialog .photo {
+  animation: appear 0.28s var(--ease);
+}
+
+.direct,
+.fyn dialog {
+  --shadow: none;
+  --float: none;
+}
+.direct article,
+.panel-body.menu > section {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: none;
+}
+.panel-body.menu > section {
+  margin-block: 14px;
+  padding: 16px;
+}
+.direct :is(.primary, .brand),
+.fyn .panel :is(.primary, .brand, .choices button) {
+  box-shadow: none;
+}
+.route-action {
+  margin-block: 16px;
+}
+.preview .route-action {
+  margin-bottom: 0;
+}
+.route-action .route-link {
+  text-align: center;
+  padding: 10px 12px;
+  width: 100%;
+  min-height: 48px;
+  background: #fff;
+  color: var(--deep);
+  border: 1px solid #c7d5f9;
+  gap: 10px;
+  border-radius: 16px;
+}
+.route-action .route-link:hover {
+  background: var(--accent-soft);
+}
+.route-action small {
+  display: block;
+  margin: 7px auto 0;
+  text-align: center;
+  line-height: 1.35;
+  font-size: 0.8rem;
+}

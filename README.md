@@ -1,47 +1,49 @@
-# UnderLocal
+# Fynway · UnderLocal
 
-Демо каталогу закладів. Для запуску потрібні Node.js 24 LTS і pnpm 12.15.0.
+Пошук закладів Житомира двома мовами. React, Vite, Express, TypeScript та PostgreSQL. У демонстраційному режимі використовуються вигадані заклади, умовні адреси й ілюстрації. У [карті Житомира](http://127.0.0.1:4173/explore?view=map) географія реальна. MapLibre завантажує векторні дані [© OpenStreetMap](https://www.openstreetmap.org/copyright) для Житомира з [локальної копії Geofabrik](docs/fynway/progress/Map.md) під час перегляду.
 
-## Локальний запуск
+## Запуск на Windows
 
-Виконайте з кореня репозиторію
+Потрібні Node.js 24, pnpm 12.15.0 і порожня локальна PostgreSQL. Нижче наведено варіант із запущеним Docker для першого встановлення в чистому клоні. Для власної PostgreSQL та повторного запуску див. [інструкцію оператора](docs/fynway/LOCAL.md). Не копіюйте .env.example перед db:init.
 
-```sh
-pnpm install
+```powershell
+pnpm install --frozen-lockfile
+pnpm build
+pnpm db:init
+pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
-Клієнт відкривається за адресою [localhost:5173](http://localhost:5173).
-Запит [GET /health](http://localhost:3000/health) повертає `{"status":"ok"}`.
-Щоб змінити порт API, скопіюйте [.env.example](.env.example) у `.env`
-в корені, змініть `PORT` і перезапустіть сервер. Без файлу діє порт 3000.
+Відкрийте [Fynway](http://127.0.0.1:5173/) на 127.0.0.1. Для зупинки натисніть Ctrl+C. Vite передає /api на порт 3000. /api/health перевіряє процес, /api/ready перевіряє підключення до бази. Не передавайте приватні значення через змінні VITE_.
 
-## Сторінки клієнта
+| Адреса                                      | Призначення                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- |
+| / та /explore                               | Швидкий пошук, карта, список, таблиця                                                 |
+| /places/:id та /places/:id/menu             | Заклад і меню                                                                         |
+| /saved                                      | Обране. У демоверсії доступні реєстрація, вхід та синхронізація між пристроями        |
+| /owner/places та /team/claims               | Кабінет представника закладу й перевірка заявок командою в деморежимі                 |
+| /team/login та /team/places                 | Вхід команди та редактор. Для створення облікового запису потрібен локальний оператор |
+| /catalog, /venues/:slug, /favorites, /login | Початковий окремий київський приклад UnderLocal                                       |
+| /diagnostics                                | Перевірка API                                                                         |
 
-| Маршрут         | Файл                                              |
-| --------------- | ------------------------------------------------- |
-| `/`             | [Каталог](apps/client/src/pages/CatalogPage.tsx)  |
-| `/venues/:slug` | [Заклад](apps/client/src/pages/VenuePage.tsx)     |
-| `/favorites`    | [Обране](apps/client/src/pages/FavoritesPage.tsx) |
-| `/login`        | [Вхід](apps/client/src/pages/LoginPage.tsx)       |
+## Перевірки
 
-Приклад сторінки закладу — [/venues/ranok](http://localhost:5173/venues/ranok).
-Вхід та обране поки що мають лише заголовки.
+Виконайте `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm format:check`. Після запуску на чистому демонаборі перевірте у другому вікні PowerShell
 
-## Спільні дані
-
-Клієнт і сервер можуть імпортувати [тип і приклади](packages/contracts/src/index.ts)
-
-```ts
-import { demoVenues, type Venue } from '@underlocal/contracts';
+```powershell
+node tests/connection.mjs
+node tests/public.mjs
+node tests/shell.mjs
+node tests/point.mjs
+node tests/catalogue.mjs
+node tests/records.mjs
+node tests/saved.mjs
+node tests/prototype.mjs
 ```
 
-Три заклади та посилання на меню вигадані. Межі чека вказані в гривнях.
-Невідомі ціни та відсутнє посилання на меню мають значення `null`.
-`pnpm dev` збирає пакет перед запуском застосунків і стежить за змінами.
+Остання команда перевіряє погоджені жести та макет на інтегрованому сайті. Браузерні перевірки потребують Chrome. Додаткові перевірки локального Docker `node tests/resilience.mjs`, `node apps/server/test/access.mjs` створюють окремі БД. [План](docs/fynway/README.md) · [Перебіг роботи](docs/fynway/progress) · [Локальна база та відновлення](docs/fynway/LOCAL.md).
 
-## Збірка та форматування
+## Зібраний сайт
 
-- `pnpm build` збирає спільний пакет, клієнт і сервер у відповідні каталоги `dist`.
-- `pnpm format:check` перевіряє форматування через Prettier.
-- `pnpm format` застосовує спільні правила форматування.
+Після налаштування бази й `pnpm build` виконайте `pnpm start`. Відкрийте [локальний показ](http://127.0.0.1:4173/). Додаткові перевірки після збірки — `node tests/release.mjs` і `$env:BASE_URL='http://127.0.0.1:4173'; node tests/performance.mjs`. [Демонстрація та межі запуску](docs/fynway/DEMO.md) · [Перевірки](docs/fynway/QA.md).

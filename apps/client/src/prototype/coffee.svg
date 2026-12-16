@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+<defs>
+ <linearGradient id="cup" x2="1" y2=".32"><stop stop-color="#b4d8ff"/><stop offset=".18" stop-color="#fff"/><stop offset=".36" stop-color="#f8fcff"/><stop offset=".85" stop-color="#92baff"/><stop offset="1" stop-color="#ecf9ff"/></linearGradient>
+ <linearGradient id="rim" x2=".36" y2="1"><stop stop-color="#6f8ad5"/><stop offset=".7" stop-color="#fff"/></linearGradient>
+ <radialGradient id="coffee"><stop stop-color="#ffc682"/><stop offset=".8" stop-color="#de7c32"/><stop offset=".98" stop-color="#984118"/><stop offset="1" stop-color="#612912"/></radialGradient>
+</defs>
+<g transform="rotate(-10 90 95)">
+<ellipse cx="84" cy="141" rx="66" ry="16" fill="#122fad"/>
+<ellipse cx="84" cy="136" rx="72" ry="18" fill="url(#cup)" stroke="#f6ffff" stroke-width="2"/>
+<ellipse cx="84" cy="135" rx="53" ry="11" fill="#7199ed"/>
+<path d="M130 83C178 54 172 121 128 117" stroke="#87a7e9" stroke-width="15" fill="none"/>
+<path d="M131 80C177 50 171 117 128 114" stroke="url(#cup)" stroke-width="12" fill="none"/>
+<path d="M25 66Q27 128 65 138Q83 144 105 138Q139 128 142 66" fill="url(#cup)"/>
+<ellipse cx="83.5" cy="66" rx="58.5" ry="25" fill="url(#rim)" stroke="white" stroke-width="4"/>
+<ellipse cx="83" cy="69" rx="53" ry="20" fill="url(#coffee)"/>
+<g fill="#fff5da"><path d="M83 80C67 72 50 71 51 63S75 53 82 61C94 52 117 55 115 63S96 73 83 80"/><path d="M39 71Q51 78 77 80Q46 81 39 71M119 62Q130 69 97 77Q123 68 119 62"/></g>
+<path d="M63 61Q57 66 81 72M104 60Q107 65 86 73" fill="none" stroke="#ecaf69" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M51 108q3 9 10 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g fill="none" stroke="#fff" stroke-linecap="round"><path d="M66 38Q53 31 66 16M85 33Q78 24 86 20" stroke-width="4" opacity=".8"/></g></svg>

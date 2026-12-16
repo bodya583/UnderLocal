@@ -3,13 +3,27 @@
   "private": true,
   "packageManager": "pnpm@12.15.0",
   "scripts": {
+    "guest": "node --env-file=.env.migrate apps/server/dist/account.js --guest",
+    "owner": "node --env-file=.env.migrate apps/server/dist/account.js --owner",
+    "team": "node --env-file=.env.migrate apps/server/dist/account.js",
+    "start": "node --env-file-if-exists=.env scripts/serve.mjs",
+    "db:purge-notes": "node --env-file=.env.migrate apps/server/dist/operator.js purge-notes",
+    "db:init": "node scripts/local-db.mjs init",
+    "db:migrate": "node --env-file=.env.migrate apps/server/dist/operator.js migrate",
+    "sprint": "node scripts/sprint.mjs",
+    "db:showcase": "node --env-file=.env.migrate apps/server/dist/operator.js showcase",
+    "db:seed": "node --env-file=.env.migrate apps/server/dist/operator.js seed",
+    "db:restore-test": "node scripts/local-db.mjs restore-test",
     "dev": "pnpm --filter @underlocal/contracts build && pnpm -r --parallel dev",
     "build": "pnpm -r build",
+    "typecheck": "pnpm --filter @underlocal/contracts build && pnpm -r exec tsc --noEmit",
+    "test": "pnpm --filter @underlocal/contracts build && pnpm --filter @underlocal/server build && pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
-    "prettier": "^3.6.2"
+    "playwright": "1.66.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3"
   }
 }

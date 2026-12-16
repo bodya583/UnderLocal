@@ -1,0 +1,41 @@
+P08 | Deliver protected sign-in, draft editing and reviewed publication
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires P02 and a working P05 database. P03 is required for editor UI. Security design starts at P02. Inspect existing session store, cookie topology, migration sequence and public projections. No public write endpoint may be left unguarded during development.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+D owns server auth, protected editor feature and audit migrations. A coordinates dependency and route edits. E reviews source quality and two-editor scenarios. Split internally into security, data operations and UI changes with individual checks.
+
+V3.0 CHECKPOINT
+Apply DATABASE_SCHEMA.md and DATA_COLLECTION.md. Supply safe review evidence for actual session, publication and revocation tests.
+
+CONTRACT TO USE
+Implement every /api/team endpoint and EditorRecord in API_CONTRACT §§4–5. Recheck TECH_CHECKS for current supported libraries. Guest, active team and disabled user are distinct. Owner, registration, KYC and uploads remain outside scope.
+
+CHECK BEFORE EDITING
+Before implementing each protected operation, specify its anonymous denial and team success. Cover a stale version and a changed location using A4 and A8. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Create team and session storage migrations. Provide an operator-only interactive local command to create, disable and reset team accounts securely. Use maintained Argon2id hashing with library verification. No seeded password, public registration, plaintext logs or secrets in process arguments.
+2. Implement anonymous CSRF bootstrap, sign-in, session rotation, logout, expiry and revocation. Check configured Origin, token and active server role, cookie settings, proxy trust, throttling and structured failures. Test access denial before attaching business handlers.
+3. Implement protected list/read/create, full draft save, publish and unpublish with expectedVersion concurrency, transaction rollback and an actor/time audit record. Published content stays unchanged on a draft edit. Revalidate sources, rights, schedule, coordinates, IDs and child ownership server-side. Keep team routes behind a dedicated authorization boundary. Changing a point or address must invalidate the working profile check until explicitly reviewed. Explain how to unpublish a confirmed obsolete location while rechecking.
+4. Build bilingual editor pages for fields, original and reviewed translations, category assignment, contacts, photos by allowed key, point, bill, weekly intervals, temporary closure, menu sections/items/prices and per-scope provenance. Allow reorder without dragging. Show pending draft versus public state and preview the safe projection. Prompt the reviewer to check the outlet exists, serves food or coffee, has the right address and permits publication of the stated business contact. Check duplicates manually. A shared coordinate cannot prove duplication.
+5. Protect unsaved edits, expose validation summary and field focus, confirm publication changes, prevent double save and handle expired session, 403, conflict diff and uncertain network outcome. Avoid blind resubmission. Write Ukrainian recovery and verification instructions including isolated backup restoration.
+
+UX AND FAILURE BEHAVIOR
+Show a busy state until server success. Never signal publication after merely saving a draft. Allow same-user recovery in memory after reauthentication, discard private state on logout or identity change. A team member can publish a checked profile with no supplied menu.
+
+ACCEPTANCE CRITERIA
+[ ] Anonymous direct requests cannot mutate any record. Invalid CSRF, disabled or expired access cannot publish. Valid team edits persist after restart.
+[ ] Two independent editors cannot silently overwrite each other. Failed validation leaves both public data and audit history consistent.
+[ ] Publishing, saving a subsequent draft, republishing and unpublishing produce the specified guest-visible results on all three public reads.
+
+VERIFICATION
+Run A1–A9 with an isolated database. Use two independent cookie jars for HTTP checks and a human walkthrough for editorial judgment in A9. Test every protected method, role revocation, rotation, login throttling, malformed input, rollback, hidden menu access, stale expectedVersion and recovery. Inspect the browser bundle, logs and diff for sensitive data without printing secrets. Manually test both editor languages and keyboard access.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Submit the security test evidence and restore procedure to P09 and P10.
