@@ -168,11 +168,6 @@
   letter-spacing: -0.018em;
   word-spacing: 0.09em;
 }
-.stage > p {
-  color: #eef5ff;
-  font-size: clamp(0.94rem, 1.6vw, 1.16rem);
-  margin: 14px auto 0;
-}
 .stage .query {
   padding-inline: 12px;
   max-width: 95%;
@@ -352,10 +347,6 @@
   .stage h1 {
     font-size: clamp(1.94rem, 9.5vw, 3.55rem);
   }
-  .stage > p {
-    max-width: 95%;
-    margin-top: 10px;
-  }
   .cuisines {
     margin-block: 6dvh 9dvh;
     gap: 0;
@@ -426,7 +417,7 @@
   .welcome-head {
     flex-wrap: wrap;
   }
-  .journey :is(.skip-step, .stage h1, .stage p, .cuisines button) {
+  .journey :is(.skip-step, .stage h1, .cuisines button) {
     overflow-wrap: anywhere;
   }
 
@@ -438,9 +429,6 @@
 
 @media (max-width: 21rem) {
   .journey-actions .submit {
-    overflow-wrap: anywhere;
-  }
-  .stage > p {
     overflow-wrap: anywhere;
   }
 }

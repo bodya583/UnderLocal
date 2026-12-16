@@ -138,7 +138,6 @@ const uk = {
   city: 'Житомир',
   error: 'Помилка пошуку',
   fromBill: 'Від',
-  dragRadar: 'Тягніть від центра до краю',
   settings: 'Налаштування',
   quick: 'Швидкий пошук',
   shortSearch: 'Пошук закладів',
@@ -237,7 +236,6 @@ const uk = {
 };
 const en: typeof uk = {
   fromBill: 'From',
-  dragRadar: 'Drag outwards from the centre',
   settings: 'Settings',
   quick: 'Quick search',
   shortSearch: 'Find places',

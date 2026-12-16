@@ -49,7 +49,6 @@ export function QuickSearch({
         <h1 ref={heading} tabIndex={-1} id="screen-start">
           {[t.home, t.budgetTitle, t.radiusTitle][step]}
         </h1>
-        {step === 2 && <p>{t.dragRadar}</p>}
         {value.q && (
           <button className="query" onClick={() => update({ q: '' })}>
             <Search />

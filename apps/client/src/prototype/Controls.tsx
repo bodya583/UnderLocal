@@ -579,7 +579,6 @@ function Distance({ value, update }: Input) {
           </button>
         )}
       </div>
-      <p className="hint">{t.dragRadar}</p>
       <div className="radar-control">
         <div
           className="radar"
