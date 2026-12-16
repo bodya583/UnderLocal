@@ -1,3 +1,4 @@
+import { mountOffline, offlineEnabled } from './pwa.ts';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { existsSync, readFileSync } from 'node:fs';
@@ -7,6 +8,10 @@ export function mountSite(app: express.Express) {
   const dir = fileURLToPath(new URL('../../client/dist/', import.meta.url));
   const entry = join(dir, 'index.html');
   if (!existsSync(entry)) throw Error('Build client first');
+  mountOffline(app, dir);
+  app.get('/favicon.ico', (_req, res) =>
+    res.redirect('/fynway-pin-app-icon.svg'),
+  );
   app.use(
     '/assets',
     express.static(join(dir, 'assets'), {
@@ -25,15 +30,19 @@ export function mountSite(app: express.Express) {
     )
       return next();
     res.set('Cache-Control', 'no-store');
-    if (process.env.FYNWAY_SPRINT_HOST)
+    let tags = process.env.FYNWAY_SPRINT_HOST
+      ? '<meta name="fynway-sprint" content="1">'
+      : '';
+    if (
+      offlineEnabled &&
+      /^\/(?:explore|saved|places\/[^/]+(?:\/menu)?)?$/.test(req.path)
+    )
+      tags +=
+        '<link rel="manifest" href="/fynway.webmanifest"><meta name="fynway-offline" content="1">';
+    if (tags)
       res
         .type('html')
-        .send(
-          readFileSync(entry, 'utf8').replace(
-            '<head>',
-            '<head><meta name="fynway-sprint" content="1">',
-          ),
-        );
+        .send(readFileSync(entry, 'utf8').replace('<head>', '<head>' + tags));
     else res.sendFile(entry);
   });
 }

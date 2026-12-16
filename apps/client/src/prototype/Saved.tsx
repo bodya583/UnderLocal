@@ -27,6 +27,8 @@ import {
 } from './favourites';
 import { GuestDialog, GuestBar } from './GuestProfile';
 import { useGuest, discardRetry, writeGuest } from './guest';
+import { OfflineControls, useDisconnected } from '../offline/Controls';
+import { Cards } from '../offline/Cards';
 import './saved.css';
 
 export function HeartButton({ id, name }: { id: string; name: string }) {
@@ -248,6 +250,7 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
   const { t, count } = useCopy();
   const { ids, memory, damaged } = useFavourites();
   const { account } = useGuest();
+  const disconnected = useDisconnected();
   const [load] = useState(reader);
   const modal = useRef<HTMLDialogElement>(null);
   const expected = useRef(ids);
@@ -273,6 +276,7 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
       heading.current?.focus({ preventScroll: true });
     previous.current = ids;
   }, [ids]);
+  if (disconnected) return <Cards embedded />;
   return (
     <>
       <div className={ids.length || damaged ? 'saved-head' : 'sr-only'}>
@@ -292,6 +296,7 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
           </button>
         )}
       </div>
+      <OfflineControls ids={ids} />
       {damaged && (
         <p className="saved-warning" role="alert">
           {t.brokenSaved}

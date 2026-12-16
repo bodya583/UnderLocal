@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import './theme';
+import './offline/boot';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router';
 import { Compass, Bookmark, LogIn, Activity } from 'lucide-react';

@@ -6,6 +6,7 @@ import {
   clearGuestNotice,
   discardRetry,
 } from './guest';
+import { retainCopies } from '../offline/storage';
 import { useSyncExternalStore } from 'react';
 import { uuid } from '@underlocal/contracts/fynway';
 
@@ -187,6 +188,7 @@ function commit(change: Change) {
     } catch {
       memory = true;
     }
+  if (next.length < ids.length) retainCopies(next);
   announce({ ids: next, memory, damaged: false }, message, previous);
 }
 // Re-read inside the lock so a stale tab applies its intent to the latest list.

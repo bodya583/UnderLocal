@@ -80,7 +80,7 @@ const uk = {
   brokenSaved:
     'Не вдалося прочитати частину обраного. Наступна зміна збереже лише доступні записи.',
   onlyHere:
-    'Список зберігається лише в цьому браузері. Для перегляду закладів потрібен інтернет.',
+    'Список зберігається лише в цьому браузері. Для перегляду меню потрібен інтернет.',
   undoSaved: 'Повернути',
   clearSaved: 'Очистити список',
   confirmSaved: 'Очистити обране?',
@@ -323,7 +323,7 @@ const en: typeof uk = {
   brokenSaved:
     'Some saved data could not be read. Your next change will keep only valid entries.',
   onlyHere:
-    'Your list stays in this browser. An internet connection is needed to see venue details.',
+    'Your list stays in this browser. Menus require an internet connection.',
   undoSaved: 'Undo',
   clearSaved: 'Clear list',
   confirmSaved: 'Clear saved places?',

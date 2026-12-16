@@ -158,6 +158,16 @@ export const detail = summary.extend({
   revisionId: uuid,
 });
 export type PlaceDetail = z.infer<typeof detail>;
+
+export const offlineLifetime = 24 * 60 * 60 * 1000;
+export const offlineCard = detail
+  .pick({ id: true, name: true, address: true, averageBillMinor: true })
+  .extend({ fetchedAt: instant, expiresAt: instant })
+  .refine((card) => {
+    const ttl = Date.parse(card.expiresAt) - Date.parse(card.fetchedAt);
+    return ttl > 0 && ttl <= offlineLifetime;
+  });
+export type OfflineCard = z.infer<typeof offlineCard>;
 export type PlaceSummary = z.infer<typeof summary>;
 export const pagination = {
   page: z.int().positive(),

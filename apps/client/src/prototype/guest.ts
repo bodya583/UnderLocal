@@ -1,3 +1,4 @@
+import { clearCopies, retainCopies } from '../offline/storage';
 import { useSyncExternalStore } from 'react';
 
 const enabled =
@@ -52,6 +53,10 @@ let generation = 0;
 let channel: BroadcastChannel | undefined;
 const listeners = new Set<() => void>();
 function set(next: Guest) {
+  if (state.account && next.account?.member !== state.account.member)
+    clearCopies();
+  else if (next.account && state.account?.ids !== next.account.ids)
+    retainCopies(next.account.ids, !state.account);
   state = next;
   for (const fn of listeners) fn();
 }

@@ -300,6 +300,10 @@ try {
     'POST',
     d,
   );
+  if (process.env.TEST_OFFLINE_UI === '1')
+    await (
+      await import('../../../tests/offline.mjs')
+    ).offlineFlow(env('.env'), sql, fixtureId);
   console.log('A1–A8 and synthetic A9 transitions passed. Isolated DB', db);
 } finally {
   child.kill();

@@ -14,7 +14,7 @@ const logos = {
 export function Brand({
   variant = 'wordmark',
 }: {
-  variant?: 'wordmark' | 'white' | 'mark' | 'radar' | 'metadata';
+  variant?: 'wordmark' | 'white' | 'mark' | 'radar' | 'metadata' | 'icon';
 }) {
   // Fit the visible artwork inside the dial's original 8.6 × 10.4 marker.
   if (variant === 'radar')
@@ -36,6 +36,8 @@ export function Brand({
         <link rel="apple-touch-icon" href="/fynway-pin-touch.png" />
       </>
     );
+  if (variant === 'icon')
+    return <img src={logos.icon} alt="Fynway" width="44" height="44" />;
   if (variant === 'mark')
     return (
       <img src={logos.mark} alt="" width="34" height="34" draggable={false} />

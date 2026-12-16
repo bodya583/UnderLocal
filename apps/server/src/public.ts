@@ -1,8 +1,11 @@
 import { profileFeatures, dishFeatures } from './features.ts';
+import { offlineEnabled } from './pwa.ts';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import {
   categoriesResponse,
+  offlineCard,
+  offlineLifetime,
   classifyMenu,
   placeResponse,
   menuResponse,
@@ -30,6 +33,44 @@ guest.use(
     handler: (_req, _res, next) => next(new Fault(429, 'RATE_LIMITED')),
   }),
 );
+// Only immutable seed revisions may be copied, even in demo mode.
+function sampleRevisions(id: string) {
+  if (/^00000000-0000-4000-8000-00000000000[12346]$/.test(id))
+    return ['10', '80'].map(
+      (prefix) => id.slice(0, -3) + prefix + id.slice(-1),
+    );
+  if (/^10000000-0000-4000-8000-0000000000[0-9]{2}$/.test(id))
+    return ['3' + id.slice(1)];
+  return [];
+}
+if (offlineEnabled)
+  guest.get('/offline/places/:id', async (req, res) => {
+    const id = uuid.safeParse(req.params.id);
+    if (!id.success) throw new Fault(400, 'BAD_REQUEST');
+    const data = await atomic(async (db) => {
+      const {
+        rows: [row],
+      } = await db.query(
+        `SELECT p.id, p.profile->'name' AS name, p.profile->'address' AS address,
+              p.bill AS "averageBillMinor"
+       FROM public_place p
+       JOIN evidence e ON e.revision_id=p.revision_id AND e.scope='profile' AND e.kind='synthetic'
+       WHERE p.id=$1 AND (p.bill IS NULL OR EXISTS (
+         SELECT FROM evidence b WHERE b.revision_id=p.revision_id AND b.scope='bill' AND b.kind='synthetic'
+       )) AND p.revision_id=ANY($2::uuid[])`,
+        [id.data, sampleRevisions(id.data)],
+      );
+      if (!row) throw new Fault(404, 'NOT_FOUND');
+      const now = Date.now();
+      return offlineCard.parse({
+        ...row,
+        fetchedAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + offlineLifetime).toISOString(),
+      });
+    }, true);
+    res.json({ data });
+  });
+
 guest.get('/categories', async (_req, res) => {
   const data = await atomic(
     async (db) =>

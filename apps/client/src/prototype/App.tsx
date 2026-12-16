@@ -54,6 +54,7 @@ import './explore.css';
 import './liquid.css';
 import './glass.css';
 import { FilterSheet, Tags, featureCount } from './FilterSheet';
+import { Install } from '../offline/Controls';
 import { MapSettings, useMapSettings } from './MapSettings';
 import './discovery.css';
 import './mobile.css';
@@ -248,8 +249,11 @@ export default function Discovery() {
   const listOnly = mobile && view === 'list';
   // Keep an initialized map alive across list visits and filtering. On a
   // direct list visit there is no reason to load WebGL until the map opens.
-  const showMap = mapVisible && (view !== 'map' || !message);
   const [mapMounted, retainMap] = useState(false);
+  // A direct Saved visit can lose its connection while the sheet is open.
+  // Defer the map chunk until it is actually needed.
+  const showMap =
+    (!fromSaved || mapMounted) && mapVisible && (view !== 'map' || !message);
   useEffect(() => {
     if (showMap && results) retainMap(true);
   }, [showMap, results]);
@@ -685,6 +689,7 @@ export default function Discovery() {
                 <ArrowRight />
               </button>
             </div>
+            <Install />
             <MapSettings value={mapStyle} change={changeMapStyle} />
             <GuestBar />
             {catalog?.meta.mode === 'demo' && (

@@ -6,6 +6,11 @@ export default defineConfig(({ mode }) => {
   if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)
     throw new Error('Invalid PORT');
   return {
+    build: {
+      rollupOptions: {
+        input: { index: 'index.html', offline: 'offline.html' },
+      },
+    },
     plugins: [
       react(),
       {
