@@ -50,17 +50,50 @@
   width: min(68cqh, 68cqw);
 }
 
-.food-art,
-.food-art img {
+.food-art {
   display: block;
   aspect-ratio: 1;
+  color: #0f2046;
+  --ice: #c0ddff;
+  --sky: #70baff;
+  --ink: #0f2046;
+  --paper: #fff;
 }
-.food-art img,
-.photo .food-art img {
-  position: static;
+.food-art > svg,
+.choices .food-art > svg {
+  display: block;
   width: 100%;
   height: 100%;
-  user-select: none;
+  pointer-events: none;
+}
+.cuisines .steam path {
+  animation: steam 3.4s ease-in-out infinite;
+}
+.cuisines .steam path:nth-child(2) {
+  animation-delay: -1.3s;
+}
+.cuisines .steam path:nth-child(3) {
+  animation-delay: -2.4s;
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  30%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+.choices button[aria-pressed='false'] .food-art,
+.fallback .food-art {
+  --paper: #659fff;
+  --ice: #aacfff;
+  --sky: var(--blue);
 }
 .choices .food-art {
   width: 26px;
@@ -132,7 +165,8 @@
 }
 .stage h1 {
   font: 810 clamp(2.1rem, 6.2vw, 4.75rem)/1.12 var(--display);
-  letter-spacing: -0.062em;
+  letter-spacing: -0.018em;
+  word-spacing: 0.09em;
 }
 .stage > p {
   color: #eef5ff;
@@ -157,20 +191,20 @@
   isolation: isolate;
   gap: 6px;
   font: 740 clamp(1rem, 2vw, 1.5rem) var(--display);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.012em;
 }
 .cuisines .food-art {
   width: min(100%, 24vh, 208px);
-  filter: drop-shadow(0 13px 8px #0019765c);
+
   transition: transform 0.3s var(--spring);
 }
-.cuisines img {
+.cuisines .food-art > svg {
   animation: float-food 4.6s ease-in-out infinite alternate;
 }
-.cuisines button:nth-child(2) img {
+.cuisines button:nth-child(2) .food-art > svg {
   animation-delay: -3s;
 }
-.cuisines button:last-child img {
+.cuisines button:last-child .food-art > svg {
   animation-delay: -1.5s;
 }
 @keyframes float-food {
@@ -200,17 +234,27 @@
 }
 .cuisines button[aria-pressed='true'] .food-art {
   transform: translateY(-5%) scale(1.08);
+  animation: select-food 0.32s var(--ease);
+}
+@keyframes select-food {
+  0% {
+    transform: scale(0.96);
+  }
+  55% {
+    transform: translateY(-7%) scale(1.13);
+  }
 }
 .picked {
   position: absolute;
-  right: 9%;
-  top: 3%;
+  right: 6%;
+  top: 0;
   display: grid;
   place-items: center;
   width: clamp(25px, 4vw, 34px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: white;
+  outline: 2px solid #0a3cff;
   color: var(--blue);
   animation: check-in 0.34s var(--spring);
 }
@@ -231,6 +275,30 @@
     transform: scale(1);
     opacity: 1;
   }
+}
+.journey:has([data-step='1']) {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  justify-content: center;
+}
+@media (max-width: 620px) and (min-height: 501px) {
+  .journey:has([data-step='1']) .stage {
+    flex: 1;
+    display: flex;
+    justify-content: space-evenly;
+    flex-direction: column;
+  }
+  .journey:has([data-step='1']) .stage .instrument {
+    width: 100%;
+    margin-block: 0;
+  }
+}
+@media (min-width: 621px) and (min-height: 501px) {
+  .journey:has([data-step='1']) .journey-actions {
+    margin-top: clamp(28px, 6dvh, 72px);
+  }
+}
+.journey:has([data-step='1']) .instrument {
+  margin-block: clamp(28px, 5vh, 54px) 0;
 }
 .journey-actions {
   margin-inline: auto;

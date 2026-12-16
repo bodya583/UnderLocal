@@ -130,7 +130,8 @@ h2,
 h3 {
   font-family: var(--display);
   font-weight: 790;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.018em;
+  word-spacing: 0.06em;
   line-height: 1.17;
   text-wrap: balance;
 }

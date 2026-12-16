@@ -153,9 +153,19 @@ async function runFlow() {
     await p.goBack();
     await check(s);
   };
+  assert.equal(await $('.cuisines .food-art > svg').count(), 3);
+  assert.equal(await $('head link[rel="icon"]').count(), 1);
   await $('.cuisines button').first().tap();
   await $('.next-step').tap();
   await p.waitForTimeout(420);
+  await text('.budget .amount', /Без обмежень/);
+  assert.equal(await $('.bounds input').last().inputValue(), '');
+  assert.equal(
+    await $('.range-fill').evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    ),
+    'rgb(255, 255, 255)',
+  );
   const line = $('.range-line');
   const rect = await line.boundingBox();
   const { mouse, keyboard } = p;
@@ -176,10 +186,15 @@ async function runFlow() {
   await p.waitForTimeout(420);
   const arc = $('.radar');
   const a = await arc.boundingBox();
+  assert(a.width >= 0.85 * p.viewportSize().width);
+  assert.equal(await arc.locator('.ring-labels text').count(), 5);
+  assert.equal(await arc.locator('.food-art').count(), 0);
+  await check('.radar .radar-beam');
   const ax = a.x + a.width / 2,
     ay = a.y + a.width * 0.2525;
   await mouse.click(ax, ay);
-  await text('.distance .amount', /2,75 км/);
+  await text('.radar .amount', /2,75 км/);
+  await check('.radar .ring-pulse');
   await arc.press('End');
   await text('.distance .amount', /5 км/);
   await arc.press('Home');
@@ -210,6 +225,19 @@ async function runFlow() {
   await $('.next-step').tap();
   await $('.submit').click();
   await check('.marker button');
+  for (const selector of [
+    '.floating-bar .search',
+    '.glass-rail',
+    '.map-point',
+  ]) {
+    assert.deepEqual(
+      await $(selector).evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.backgroundImage, style.borderWidth, style.backdropFilter];
+      }),
+      ['none', '1px', 'blur(22px)'],
+    );
+  }
   assert.equal(await $('.rows [data-place]').count(), 1);
   await $('.map-filters').tap();
   await $('dialog .choices button').last().tap();

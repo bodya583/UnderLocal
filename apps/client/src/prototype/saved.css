@@ -159,7 +159,6 @@ dialog:has(.panel-body.saved) {
 }
 .panel:has(.saved) .panel-bar h2 {
   font: 800 1.42rem var(--display);
-  letter-spacing: -0.04em;
 }
 .saved-head,
 .clear-saved,
@@ -179,7 +178,6 @@ dialog:has(.panel-body.saved) {
 }
 .saved-head h3 {
   font: 800 clamp(1.5rem, 5vw, 1.875rem)/1.18 var(--display);
-  letter-spacing: -0.045em;
 }
 .saved .clear-saved {
   font-size: 0.8125rem;
@@ -296,7 +294,6 @@ dialog:has(.panel-body.saved) {
 }
 .saved-empty h3 {
   font: 800 1.8rem/1.12 var(--display);
-  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 .saved-empty p,
@@ -399,7 +396,6 @@ dialog.saved-confirm {
 .saved-confirm h3 {
   margin-top: 16px;
   font: 800 1.4rem var(--display);
-  letter-spacing: -0.035em;
 }
 .saved-confirm button {
   flex: 1;

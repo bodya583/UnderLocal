@@ -112,7 +112,6 @@ dialog.saved-confirm[open] {
 }
 .guest-dialog h2 {
   font: 800 clamp(1.45rem, 6.3vw, 1.92rem)/1.14 var(--display);
-  letter-spacing: -0.045em;
   outline: none;
   overflow-wrap: anywhere;
 }

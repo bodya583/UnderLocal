@@ -113,7 +113,7 @@
 .portal h2,
 .venue strong {
   font: 800 clamp(1.25rem, 2vw, 1.7rem)/1.2 var(--display);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.018em;
 }
 .portal .gate-form h2 {
   font-size: clamp(1.45rem, 2.3vw, 2rem);

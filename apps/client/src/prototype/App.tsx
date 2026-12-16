@@ -298,9 +298,7 @@ export default function Discovery() {
             title={t.quick}
             onClick={home}
           >
-            <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
-              <path d="M7 10 10 5Q12 2 16 2H28C34 2 31 10 25 10H16C12 10 11 14 7 14Q4 14 7 10M2 24 5 19Q7 16 12 16H23C29 16 26 24 20 24H12C8 24 8 30 3 30Q-2 30 2 24" />
-            </svg>
+            <Brand variant="mark" />
           </button>
           <div className="search">
             <Search />

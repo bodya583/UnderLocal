@@ -10,16 +10,15 @@ import { FavoritesPage } from './pages/FavoritesPage';
 import { LoginPage } from './pages/LoginPage';
 import { VenuePage } from './pages/VenuePage';
 
-const root = createRoot(document.getElementById('root')!);
 import { Shell } from './Shell';
-if (
-  !/^\/(catalog|login|diagnostics|favorites|venues\/[^/]+)$/.test(
-    location.pathname,
+function App() {
+  if (
+    !/^\/(catalog|login|diagnostics|favorites|venues\/[^/]+)$/.test(
+      location.pathname,
+    )
   )
-) {
-  root.render(<Shell />);
-} else {
-  root.render(
+    return <Shell />;
+  return (
     <BrowserRouter>
       <div className="site">
         <header>
@@ -61,6 +60,13 @@ if (
           </NavLink>
         </footer>
       </div>
-    </BrowserRouter>,
+    </BrowserRouter>
   );
 }
+
+createRoot(document.getElementById('root')!).render(
+  <>
+    <Brand variant="metadata" />
+    <App />
+  </>,
+);

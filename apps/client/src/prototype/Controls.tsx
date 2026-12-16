@@ -295,7 +295,7 @@ export function Budget({ value, update }: Input) {
               inputMode="numeric"
               maxLength={5}
               aria-label={t.bill + ' · ' + labels[i] + ' (' + t.currency + ')'}
-              placeholder={i ? '20000' : '0'}
+              placeholder={i ? '∞' : '0'}
               value={
                 typing?.side === i
                   ? typing.raw
@@ -337,19 +337,141 @@ export function Budget({ value, update }: Input) {
   );
 }
 
-// Decorative category illustrations, independent of venue coordinates.
-const radarItems = [
-  ['coffee', -17, -12],
-  ['lunch', 22, 13],
-  ['dessert', 19, -32],
-  ['pizza', -30, 31],
-  ['lunch', -45, -38],
-  ['coffee', 31, 51],
-  ['pizza', 60, -16],
-  ['dessert', -66, 0],
-  ['coffee', 5, -68],
-  ['lunch', -5, 69],
-] as const;
+// Polar positions are decorative. The sweep starts at twelve o'clock.
+// Its x control points are 1/3 and 2/3, so time maps directly to t.
+const blips = (
+  [
+    [0.083, 52],
+    [0.148, 27],
+    [0.213, 75],
+    [0.318, 48],
+    [0.394, 78],
+    [0.515, 69],
+    [0.605, 80],
+    [0.702, 55],
+    [0.773, 15],
+    [0.838, 78],
+    [0.906, 39],
+  ] as const
+).map(([t, distance]) => {
+  const progress =
+    3 * (1 - t) * (1 - t) * t * 0.28 + 3 * (1 - t) * t * t * 0.72 + t ** 3;
+  const angle = 2 * Math.PI * progress;
+  return {
+    distance,
+    style: {
+      left: 50 + (Math.sin(angle) * distance) / 2 + '%',
+      top: 50 - (Math.cos(angle) * distance) / 2 + '%',
+      animationDelay: 'calc(' + (t - 1) + ' * var(--period))',
+    },
+  };
+});
+
+function RadarFace({
+  radius,
+  angle,
+  display,
+  limited,
+}: {
+  radius: number;
+  angle: number;
+  display: string;
+  limited: boolean;
+}) {
+  const { t } = useCopy();
+  // Leave the drag handle clear when it crosses the lower readout.
+  const handleY = Math.sin(angle) * radius;
+  const moveReadout =
+    handleY > 14 && handleY < 54 && Math.abs(Math.cos(angle) * radius) < 42;
+  return (
+    <>
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <g fill="none" stroke="currentColor" strokeWidth=".65">
+          {[18, 36, 54, 72, 90].map((r) => (
+            <circle key={r} cx="100" cy="100" r={r} />
+          ))}
+          {Array.from({ length: 60 }, (_, i) => (
+            <path
+              key={i}
+              transform={'rotate(' + i * 6 + ' 100 100)'}
+              d={i % 5 === 0 ? 'M100 3V8' : 'M100 4V6'}
+            />
+          ))}
+        </g>
+        <g
+          className="radius-disc"
+          style={{ transform: 'scale(' + radius / 90 + ')' }}
+        >
+          <circle
+            cx="100"
+            cy="100"
+            r="90"
+            fill="#4e9cff"
+            fillOpacity=".2"
+            stroke="#aae2ff"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+          {limited && (
+            <circle
+              className="ring-pulse"
+              cx="100"
+              cy="100"
+              r="90"
+              fill="none"
+              stroke="white"
+              strokeWidth="4"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+        </g>
+      </svg>
+      <div aria-hidden="true" className="radar-scan">
+        <div className="radar-beam" />
+        {blips.map(({ distance, style }, i) => (
+          <i
+            className="blip"
+            key={i}
+            style={style}
+            data-visible={distance + 3 <= radius}
+          />
+        ))}
+      </div>
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <g className="ring-labels" textAnchor="middle">
+          {[1, 2, 3, 4, 5].map((km) => (
+            <text key={km} x="100" y={100 - km * 18 + 2.6}>
+              {km} {t.km}
+            </text>
+          ))}
+        </g>
+        <circle
+          cx="100"
+          cy="100"
+          r="3.4"
+          fill="white"
+          stroke="var(--deep)"
+          strokeWidth="1.4"
+        />
+        <g transform={'rotate(' + (angle * 180) / Math.PI + ' 100 100)'}>
+          <circle
+            className="radius-disc"
+            style={{ transform: 'translateX(' + radius + 'px)' }}
+            cx="100"
+            cy="100"
+            r="5.4"
+            fill="white"
+            stroke="#0a3cff"
+            strokeWidth="2"
+          />
+        </g>
+      </svg>
+      <span className="amount" data-lower={moveReadout} aria-hidden="true">
+        {display}
+      </span>
+    </>
+  );
+}
 function Distance({ value, update }: Input) {
   const { t, lang } = useCopy();
   const { min, max, step } = limits.radiusMeters;
@@ -440,9 +562,6 @@ function Distance({ value, update }: Input) {
           <Radar />
           {t.radius}
         </h2>
-        <span className="amount">
-          <Reading value={display} />
-        </span>
         {n !== null && (
           <button
             className="remove"
@@ -473,91 +592,12 @@ function Distance({ value, update }: Input) {
           onPointerCancel={(e) => stop(true, e.pointerId)}
           onLostPointerCapture={(e) => stop(true, e.pointerId)}
         >
-          <svg viewBox="0 0 200 200" aria-hidden="true">
-            <g fill="none" stroke="currentColor">
-              {[18, 36, 54, 72, 90].map((r) => (
-                <circle key={r} cx="100" cy="100" r={r} />
-              ))}
-              {Array.from({ length: 60 }, (_, i) => (
-                <path
-                  key={i}
-                  transform={'rotate(' + i * 6 + ' 100 100)'}
-                  d={i % 5 === 0 ? 'M100 3V9' : 'M100 5V7'}
-                />
-              ))}
-            </g>
-            <circle
-              cx="100"
-              cy="100"
-              r="90"
-              className="radius-disc"
-              style={{ transform: 'scale(' + radius / 90 + ')' }}
-              vectorEffect="non-scaling-stroke"
-              fill="var(--blue)"
-              fillOpacity={n ? 0.12 : 0.035}
-              stroke="var(--blue)"
-              strokeWidth="2"
-              strokeDasharray={n ? undefined : '3 5'}
-              strokeOpacity={n ? 1 : 0.48}
-            />
-            <g
-              style={{
-                transformOrigin: '100px 100px',
-                transform: 'rotate(' + angle + 'rad)',
-              }}
-            >
-              <circle
-                className="radius-disc"
-                style={{ transform: 'translateX(' + radius + 'px)' }}
-                cx="100"
-                cy="100"
-                r="8"
-                fill="var(--blue)"
-                stroke="white"
-                strokeWidth="3"
-              />
-            </g>
-            <circle
-              cx="100"
-              cy="100"
-              r="5"
-              fill="var(--blue)"
-              stroke="white"
-              strokeWidth="2"
-            />
-          </svg>
-          <div
-            aria-hidden="true"
-            className="radar-icons"
-            style={{ clipPath: 'circle(' + radius / 2 + '% at center)' }}
-          >
-            {radius < 34 && (
-              <span
-                className="radar-food"
-                style={{
-                  left: '50%',
-                  top: '50%',
-                  width: Math.min(radius * 0.78, 16) + '%',
-                }}
-              >
-                <CategoryArt kind="coffee" />
-              </span>
-            )}
-            {radarItems.map(([kind, x, y], i) =>
-              Math.hypot(x, y) + 13 <= radius ? (
-                <span
-                  className="radar-food"
-                  key={i}
-                  style={{
-                    left: (100 + x) / 2 + '%',
-                    top: (100 + y) / 2 + '%',
-                  }}
-                >
-                  <CategoryArt kind={kind} />
-                </span>
-              ) : null,
-            )}
-          </div>
+          <RadarFace
+            radius={radius}
+            angle={angle}
+            display={display}
+            limited={n !== null}
+          />
         </div>
       </div>
     </section>

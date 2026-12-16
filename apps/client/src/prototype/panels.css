@@ -72,7 +72,6 @@ dialog[open]::backdrop {
   font-family: inherit;
   font-weight: 590;
   font-size: 1.1875rem;
-  letter-spacing: -0.025em;
   margin-right: auto;
 }
 .panel-bar button:first-child {
@@ -279,7 +278,6 @@ dialog[open]::backdrop {
   font:
     580 1.125rem/1.2 'Golos Text Variable',
     sans-serif;
-  letter-spacing: -0.025em;
   margin-right: auto;
 }
 .amount {
