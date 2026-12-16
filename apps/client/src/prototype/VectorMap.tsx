@@ -37,7 +37,7 @@ let centeredOn: Point | null = null;
 let camera = { center: city, zoom: 13.35 };
 let autoFrame = true;
 let lastRadius: number | null = null;
-// Leave space above the pins for their price tags and the floating toolbar.
+// Leave space above the pins for their labels and the floating toolbar.
 function cityView(el: HTMLElement) {
   const h = el.clientHeight;
   const inset = el.closest('.mapbox')?.querySelector('.reel') ? 155 : 0;
@@ -242,7 +242,7 @@ function CityMap(props: Props & { retry: () => void }) {
     for (const p of places) {
       const { x, y } = m.project(toMap(p.point));
       const existing = groups.find(
-        (g) => Math.abs(x - g.x) < 134 && Math.abs(y - g.y) < 58,
+        (g) => Math.abs(x - g.x) < 178 && Math.abs(y - g.y) < 58,
       );
       if (existing) existing.rows.push(p);
       else groups.push({ x, y, rows: [p] });
@@ -291,15 +291,10 @@ function CityMap(props: Props & { retry: () => void }) {
           const p =
               rows.find((item) => item.id === props.focusPlace) ?? rows[0],
             multiple = rows.length > 1;
-          const displayName =
-            p.name.lang === lang
-              ? p.name.original
-              : (p.name.translation ?? p.name.original);
-
-          const text = multiple
-            ? count(rows.length)
-            : p.averageBillMinor === null
-              ? displayName
+          const displayName = story(p, lang).title;
+          const bill =
+            p.averageBillMinor === null
+              ? t.pinBillUnknown
               : price(p.averageBillMinor);
           return (
             <div
@@ -316,7 +311,9 @@ function CityMap(props: Props & { retry: () => void }) {
                 data-return={'pin-' + rows[0].id}
                 data-places={rows.map((p) => p.id).join(',')}
                 aria-label={
-                  (multiple ? t.nearbyGroup : displayName) + ' · ' + text
+                  multiple
+                    ? t.nearbyGroup + ' · ' + count(rows.length)
+                    : displayName + ' · ' + bill
                 }
                 onMouseEnter={() => props.highlight(p.id)}
                 onMouseLeave={() => props.highlight('')}
@@ -331,13 +328,17 @@ function CityMap(props: Props & { retry: () => void }) {
                     .map((item) => (
                       <Photo key={item.id} tile={story(item, lang).tile} />
                     ))}
-                  <strong>{multiple ? rows.length : text}</strong>
+                  {multiple ? (
+                    <strong>{rows.length}</strong>
+                  ) : (
+                    <span className="pin-info">
+                      <strong>{displayName}</strong>
+                      <small>{bill}</small>
+                    </span>
+                  )}
                 </span>
               </button>
-              {props.active === p.id &&
-                (multiple || p.averageBillMinor !== null) && (
-                  <b>{displayName}</b>
-                )}
+              {props.active === p.id && multiple && <b>{displayName}</b>}
             </div>
           );
         })}

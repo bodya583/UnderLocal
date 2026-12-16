@@ -164,9 +164,40 @@
   margin-left: -15px;
   box-shadow: 0 0 0 2px white;
 }
-.vector .pins .marker strong {
+.vector .pins .marker .pin-tag > strong,
+.vector .pins .marker .pin-info {
   margin-left: 8px;
+}
+.vector .pins .marker .pin-info {
+  display: grid;
+  gap: 2px;
+  padding-block: 2px;
+  text-align: left;
+  min-width: 0;
+  max-width: 110px;
+  line-height: 1.2;
+}
+.vector .pins .marker .pin-info > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vector .pins .marker strong {
   font-weight: 690;
+}
+.vector .pins .marker .pin-info strong {
+  font-size: 0.875rem;
+}
+.vector .pins .marker .pin-info small {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  font-weight: 530;
+  font-variant-numeric: tabular-nums;
+  color: #354966;
+}
+.vector .pins .marker.hot .pin-info small,
+.vector .pins .marker button:focus-visible .pin-info small {
+  color: white;
 }
 .vector .pins .marker.hot .pin-tag,
 .vector .pins .marker button:focus-visible .pin-tag {

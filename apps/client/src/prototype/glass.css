@@ -48,9 +48,10 @@
 .fyn .floating-bar .go-home {
   color: var(--blue);
 }
-.fyn .floating-bar .go-home svg {
-  width: 25px;
-  height: 25px;
+.fyn .floating-bar .go-home img {
+  display: block;
+  width: 34px;
+  height: 34px;
 }
 .fyn .floating-bar .search {
   gap: 8px;

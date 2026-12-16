@@ -1,112 +1,3 @@
-.liquid {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: -1;
-  background: #0a3cff;
-}
-.liquid:after,
-.liquid:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.liquid:after {
-  background: url('./grain.svg');
-  opacity: 0.065;
-}
-.liquid:before {
-  z-index: 1;
-}
-.liquid i {
-  position: absolute;
-  animation: flow 20s cubic-bezier(0.45, 0.03, 0.55, 0.98) infinite alternate;
-  will-change: transform;
-}
-.liquid i:first-child {
-  width: 92%;
-  height: 105%;
-  left: -55%;
-  bottom: -42%;
-  border-radius: 48% 61% 42% 57% / 65% 42% 56% 47%;
-  background: radial-gradient(
-    ellipse at 54% 58%,
-    #002ad8 20%,
-    #005aff 47%,
-    #70bcff 57%,
-    white 62%,
-    #479aff 69%,
-    #0a45ff 74%
-  );
-  box-shadow:
-    inset -32px 5px 60px #91d1ff,
-    0 -12px 80px #438aff;
-}
-.liquid i:nth-child(2) {
-  width: 95%;
-  height: 102%;
-  right: -53%;
-  top: -44%;
-  border-radius: 65% 39% 47% 53%/41% 58% 63% 39%;
-  background: radial-gradient(
-    ellipse at 53% 34%,
-    #00188c,
-    #0324c7 44%,
-    #227eff 56%,
-    #d9f4ff 66%,
-    #449fff 70%,
-    #0959ff 78%
-  );
-  box-shadow:
-    inset 0 -18px 75px #8bd2ff,
-    0 14px 60px #1d78ff;
-  animation-delay: -10s;
-  animation-duration: 24s;
-}
-.liquid i:nth-child(3) {
-  width: 94%;
-  height: 75%;
-  right: -27%;
-  bottom: -56%;
-  border-radius: 58% 47% 44% 51%;
-  background: radial-gradient(
-    ellipse at 48% 53%,
-    #bdefff,
-    #4488ff 41%,
-    #0225d2 70%
-  );
-  box-shadow:
-    inset 4px 10px 50px #0b57ff,
-    0 -12px 40px #002bea;
-  animation-delay: -6s;
-  animation-duration: 15s;
-}
-@keyframes flow {
-  0% {
-    transform: translate3d(-4%, 4%, 0) rotate(14deg);
-  }
-  50% {
-    transform: translate3d(3%, 1%, 0) rotate(-6deg) scale(1.05);
-  }
-  100% {
-    transform: translate3d(7%, 6%, 0) rotate(-20deg) scale(1.09);
-  }
-}
-@media (max-width: 620px) {
-  .liquid i:first-child {
-    width: 132%;
-    height: 76%;
-    left: -84%;
-    bottom: -40%;
-  }
-  .liquid i:nth-child(2) {
-    width: 138%;
-    height: 72%;
-    right: -75%;
-    top: -48%;
-  }
-}
 .price-band .range-line {
   height: 46px;
   position: relative;
@@ -224,10 +115,6 @@
   user-select: none;
   position: relative;
   background: linear-gradient(165deg, #061877, #0a3cff 65%, #3062ff);
-}
-.welcome:has(.stage[data-step='0']) .liquid,
-.welcome:has(.stage[data-step='2']) .liquid {
-  display: none;
 }
 .fyn.welcome:has(.stage[data-step='2']) {
   background: linear-gradient(166deg, #061675 0%, #0a37ef 52%, #2656fa 100%);
@@ -456,35 +343,6 @@
   }
 }
 
-/* Darken the paths of moving highlights behind the white type. */
-.liquid:before {
-  background:
-    radial-gradient(
-      ellipse 54% 68% at 50% 54%,
-      #0a3cff 8%,
-      #002bd8bd 59%,
-      transparent 97%
-    ),
-    linear-gradient(
-      #0024b9a6,
-      transparent 46%,
-      transparent 68%,
-      #0024bf77 84%,
-      transparent
-    );
-}
-@media (max-width: 620px) {
-  .liquid:before {
-    background: linear-gradient(
-      #0024b9ae,
-      #0025c1a6 25%,
-      #0733df80 40%,
-      #072fd677 61%,
-      #0628baa8 81%,
-      transparent 99%
-    );
-  }
-}
 .instrument .point:hover,
 .instrument .point:focus-visible {
   color: var(--deep);
@@ -510,52 +368,6 @@
   text-align: right;
 }
 
-.liquid span {
-  position: absolute;
-  display: block;
-  bottom: 18%;
-  left: -4%;
-  width: clamp(66px, 14vw, 220px);
-  aspect-ratio: 1.15;
-  transform: rotate(-36deg);
-  border-radius: 62% 38% 56% 44% / 69% 52% 48% 31%;
-  background: radial-gradient(
-    ellipse at 72% 16%,
-    #eafcff 1%,
-    #55a5ff 20%,
-    #0761ff 48%,
-    #002acb 80%
-  );
-  box-shadow: inset 0 4px 16px #92deff;
-  animation: drift 13s ease-in-out infinite alternate;
-}
-.liquid span:last-child {
-  bottom: auto;
-  top: 16%;
-  left: auto;
-  right: -4%;
-  width: clamp(64px, 11vw, 192px);
-  animation-delay: -8s;
-  animation-duration: 17s;
-}
-@keyframes drift {
-  0% {
-    transform: translate(-9%, 21%) rotate(-38deg) scale(0.91);
-  }
-  100% {
-    transform: translate(21%, -46%) rotate(40deg) scale(1.07);
-  }
-}
-@media (max-width: 620px) {
-  .liquid span {
-    bottom: 12%;
-    left: -8%;
-  }
-  .liquid span:last-child {
-    top: 10%;
-    right: -9%;
-  }
-}
 .range-line .range-thumb,
 .range-fill {
   transition: transform 0.2s var(--spring);
@@ -569,9 +381,6 @@
 }
 
 @media (max-height: 500px) and (min-width: 600px) {
-  .liquid:before {
-    background: #0027bf99;
-  }
   .journey .journey-actions .submit {
     font-size: 0.88rem;
     padding-inline: 6px;

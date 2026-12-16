@@ -269,6 +269,8 @@ async function runFlow() {
   await $('.tab-map').tap();
   assert.equal(await p.evaluate(() => document.getAnimations().length), 0);
   assert.equal(await $('.marker').count(), 1);
+  await text('.pin-info strong', /Жовток і хліб/);
+  await text('.pin-info small', /200 грн/);
   assert.match(await $('.marker button').getAttribute('data-places'), /001$/);
   console.log('V3 S2 single submission, Back during motion, reduced motion');
   await $('.marker button').tap();
@@ -420,7 +422,10 @@ async function desktop() {
   await checkFocus('[data-place$="006"]');
   await $('.go-home').click();
   await p.waitForSelector('.welcome');
-  assert.equal(await $('.brand img').getAttribute('src'), '/fynway.png');
+  assert.equal(
+    await $('.brand img').getAttribute('src'),
+    '/fynway-logo-white.svg',
+  );
   console.log(
     'Desktop search, selection, keys, null ordering, clipboard, pan, zoom and home',
   );

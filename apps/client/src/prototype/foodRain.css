@@ -1,0 +1,55 @@
+.food-rain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  z-index: -1;
+  contain: strict;
+}
+.food-rain i {
+  position: absolute;
+  aspect-ratio: 1;
+  background: url('./food-rain.svg') no-repeat 0 center / 400% 100%;
+  animation: food-rain linear infinite;
+}
+.food-rain:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 175px 96px at 50% clamp(44px, 9dvh, 100px),
+      #0524bceb 15%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 54% 76% at 50% 45%,
+      #0425bb9e,
+      #0426c354 65%,
+      transparent
+    );
+}
+.welcome:has(.radar) .food-rain:after {
+  background:
+    radial-gradient(ellipse 180px 105px at 50% 7%, #081a7fd6, transparent),
+    radial-gradient(ellipse closest-side, #082ec9bd, #0529c561 80%, transparent);
+}
+@keyframes food-rain {
+  from {
+    transform: translate3d(0, 0, 0) rotate(calc(var(--angle) - var(--turn) / 2));
+  }
+  to {
+    transform: translate3d(var(--dx), var(--dy), 0)
+      rotate(calc(var(--angle) + var(--turn) / 2));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .food-rain i {
+    transform: translate(
+        calc(var(--dx) * var(--phase)),
+        calc(var(--dy) * var(--phase))
+      )
+      rotate(var(--angle));
+  }
+}

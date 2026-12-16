@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128" viewBox="0 0 512 128">
+  <defs>
+    <radialGradient id="clay" cx=".32" cy=".16" r=".87">
+      <stop stop-color="#eff3ff"/><stop offset=".42" stop-color="#a1b8ff"/>
+      <stop offset=".8" stop-color="#597df2"/><stop offset=".95" stop-color="#284ac9"/><stop offset="1" stop-color="#708eff"/>
+    </radialGradient>
+    <linearGradient id="roll" x2="0" y2="1">
+      <stop stop-color="#4f74ed"/><stop offset=".26" stop-color="#d6e3ff"/><stop offset=".65" stop-color="#7999ff"/><stop offset="1" stop-color="#193ab5"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#c6d5ff"/><stop offset=".35" stop-color="#8faaff"/><stop offset="1" stop-color="#234ac4"/>
+    </linearGradient>
+    <radialGradient id="dimple" cx=".58" cy=".76" r=".77">
+      <stop stop-color="#7f9dff"/><stop offset="1" stop-color="#092895"/>
+    </radialGradient>
+    <linearGradient id="ring" x2=".2" y2="1">
+      <stop stop-color="#fff"/><stop offset=".4" stop-color="#adc3ff"/><stop offset="1" stop-color="#5274e9"/>
+    </linearGradient>
+    <radialGradient id="icing" r=".51">
+      <stop offset=".28" stop-color="#082599"/><stop offset=".46" stop-color="#5077ec"/>
+      <stop offset=".7" stop-color="#becfff"/><stop offset=".83" stop-color="#99b3ff"/><stop offset="1" stop-color="#385dd8"/>
+    </radialGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2"/></filter>
+    <g id="slice">
+      <circle r="11" cy="2" fill="#2844b5"/><circle r="10" fill="url(#clay)"/>
+    </g>
+  </defs>
+  <!-- Burger -->
+  <g transform="rotate(-9 64 64)">
+    <rect x="16" y="75" width="96" height="40" rx="20" fill="url(#clay)"/>
+    <rect x="12" y="61" width="104" height="32" rx="16" fill="url(#roll)"/>
+    <path d="M19 62 62 56 112 63Q111 72 98 73L84 84Q79 88 74 84L62 76 47 83Q42 85 38 81Z" fill="url(#ring)"/>
+    <path d="M16 66Q25 55 36 64T56 65T77 64T98 64T113 64" fill="none" stroke="#213daf" stroke-width="15" stroke-linecap="round"/>
+    <path d="M16 63Q25 52 36 61T56 62T77 61T98 61T113 61" fill="none" stroke="url(#edge)" stroke-width="13" stroke-linecap="round"/>
+    <path d="M17 44C24 1 106 1 112 44Q114 59 100 59H29Q14 59 17 44" fill="url(#clay)"/>
+    <g fill="none" stroke="#fff" stroke-linecap="round">
+      <path d="M30 36Q36 25 51 22" stroke-width="6" opacity=".69" filter="url(#soft)"/>
+      <path d="M47 38l5-2m13-10 4 2m12 12 5-2" stroke-width="5" opacity=".75"/>
+    </g>
+  </g>
+  <!-- Pizza -->
+  <g transform="translate(128 0) rotate(17 64 64)">
+    <path d="M14 47Q9 34 22 30Q60 8 107 28Q120 34 114 47L76 113Q70 125 60 116Z" fill="url(#edge)"/>
+    <path d="M17 41Q59 15 112 35L73 108Q68 118 60 109Z" fill="url(#clay)"/>
+    <path d="M19 43Q56 16 108 35" stroke="#203bab" stroke-width="22" fill="none" stroke-linecap="round"/>
+    <path d="M18 40Q56 13 108 32" stroke="url(#roll)" stroke-width="23" fill="none" stroke-linecap="round"/>
+    <path d="M22 34Q47 19 78 21" stroke="white" stroke-width="5" opacity=".6" filter="url(#soft)" fill="none" stroke-linecap="round"/>
+    <use href="#slice" x="47" y="55"/><use href="#slice" x="81" y="51"/><use href="#slice" x="66" y="83"/>
+  </g>
+  <!-- Coffee -->
+  <g transform="translate(256 0) rotate(-12 64 64)">
+    <ellipse cx="58" cy="101" rx="52" ry="15" fill="url(#edge)"/>
+    <ellipse cx="58" cy="98" rx="49" ry="11" fill="url(#ring)"/>
+    <path d="M90 54C122 32 127 83 88 83" fill="none" stroke="url(#roll)" stroke-width="14"/>
+    <path d="M14 48Q14 100 54 100Q95 100 97 48" fill="url(#clay)"/>
+    <ellipse cx="55.5" cy="48" rx="41.5" ry="17" fill="url(#ring)"/>
+    <ellipse cx="55.5" cy="48" rx="33" ry="11" fill="url(#dimple)"/>
+    <path d="M25 64Q28 78 40 85" stroke="white" opacity=".8" fill="none" filter="url(#soft)" stroke-linecap="round" stroke-width="6"/>
+    <path d="M42 24C33 17 45 13 40 7M63 24Q58 20 64 11" stroke="url(#edge)" stroke-width="7" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- Doughnut -->
+  <g transform="translate(384 0) rotate(-25 64 64)">
+    <ellipse cx="64" cy="69" rx="35" ry="30" fill="none" stroke="url(#edge)" stroke-width="36"/>
+    <path fill="url(#icing)" fill-rule="evenodd" d="M11 58a53 46 0 1 0 106 0 53 46 0 1 0-106 0M46 58a18 15 0 1 0 36 0 18 15 0 1 0-36 0"/>
+    <g stroke-linecap="round" fill="none">
+      <path d="M23 54Q28 26 65 22" stroke="#fff" stroke-width="8" opacity=".68" filter="url(#soft)"/>
+      <path d="M28 58l6-5m7-14 6 2m13-14 5 5m15 1 6-2m9 15 5 3m-7 18 5-4M75 83l6 2M48 82l5-4m-17-9 4 3" stroke="url(#roll)" stroke-width="6"/>
+      <path d="M28 57l6-5m7-14 6 2m13-14 5 5m15 1 6-2m9 15 5 3m-7 18 5-4M75 82l6 2M48 81l5-4m-17-9 4 3" stroke="#e8edff" opacity=".82" stroke-width="4"/>
+    </g>
+  </g>
+</svg>

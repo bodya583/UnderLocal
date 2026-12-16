@@ -26,6 +26,7 @@ import { useTitle } from '../Shell';
 import type { PlaceSummary } from '@underlocal/contracts/fynway';
 import { useHandoff } from './Motion';
 import { Brand } from '../Brand';
+import { FoodRain } from './FoodRain';
 import {
   blank,
   chosen,
@@ -281,15 +282,7 @@ export default function Discovery() {
           : 'welcome')
       }
     >
-      {!results && (
-        <div className="liquid" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <span />
-          <span />
-        </div>
-      )}
+      {!results && <FoodRain />}
       {results ? (
         <header className="floating-bar">
           <button
@@ -350,7 +343,7 @@ export default function Discovery() {
         </header>
       ) : (
         <header className="welcome-head">
-          <Brand />
+          <Brand variant="white" />
           <button className="city-choice" onClick={() => open('origin')}>
             <MapPin />
             {t.city}

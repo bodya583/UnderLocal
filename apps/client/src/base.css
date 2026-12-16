@@ -109,19 +109,12 @@ h1:focus {
 }
 .brand {
   display: inline-block;
-  position: relative;
   flex: none;
   width: 166px;
-  aspect-ratio: 1468/346;
-  overflow: hidden;
-  border-radius: 7.6% / 32%;
-  box-shadow: 0 5px 12px #0038fd21;
+  aspect-ratio: 527 / 95;
 }
 .brand img {
-  position: absolute;
-  top: -23.41%;
-  left: -4.5%;
-  width: 109%;
+  width: 100%;
   height: auto;
   display: block;
 }
