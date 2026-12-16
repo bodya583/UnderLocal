@@ -255,3 +255,57 @@ html[data-night]
   small {
   color: var(--sub);
 }
+/* A photo with an attached count keeps the city visible at overview scale. */
+.fyn .mapbox .vector .pins .marker.mini .pin-tag {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 2px 4px #07152d22;
+}
+.fyn .mapbox .vector .pins .marker.mini .photo {
+  width: 32px;
+  height: 32px;
+}
+.fyn .mapbox .vector .pins .marker.mini .pin-tag:before {
+  width: 10px;
+  height: 10px;
+  bottom: -3px;
+  margin-left: -5px;
+  z-index: -1;
+}
+html
+  body
+  .fyn.explore
+  .layout
+  .mapbox
+  .vector
+  .pins
+  .marker.mini
+  .pin-tag
+  > strong {
+  position: absolute;
+  right: -6px;
+  top: -5px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  min-width: 21px;
+  height: 21px;
+  line-height: 1;
+  padding-inline: 3px;
+  border-radius: 20px;
+  background: var(--action);
+  border: 1.5px solid var(--paper);
+  color: #fff;
+}
+.fyn .mapbox .vector .pins .marker.mini.hot .pin-tag {
+  background: var(--action);
+}
+.fyn .mapbox .vector .pins .marker.focused {
+  z-index: 4;
+}

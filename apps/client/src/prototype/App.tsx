@@ -258,14 +258,23 @@ export default function Discovery() {
     >
       {(['map', 'list'] as const).map((mode) => {
         const Icon = mode === 'map' ? MapIcon : List;
+        const resetFocus = mode === 'map' && view === 'map' && !!spot;
+        const label =
+          mode === 'list' ? t.placesLabel : resetFocus ? t.center : t.map;
         return (
           <button
             key={mode}
-            aria-label={mode === 'list' ? t.placesLabel : t.map}
-            title={mode === 'list' ? t.placesLabel : t.map}
+            aria-label={label}
+            title={label}
             aria-pressed={!fromSaved && view === mode}
             className={'tab-' + mode}
-            onClick={() => setView(mode)}
+            onClick={() => {
+              if (resetFocus) {
+                setSpot('');
+                highlight('');
+              }
+              setView(mode);
+            }}
           >
             <Icon />
             <span>{mode === 'list' ? t.placesLabel : t.map}</span>

@@ -55,6 +55,47 @@ function cityView(el: HTMLElement) {
     (512 * 2 ** zoom);
   return { center: [city[0], city[1] + shift] as [number, number], zoom };
 }
+
+// Allow space for the search, right rail and the bottom reel. This also
+// handles portrait screens, where a height-only zoom cuts off both suburbs.
+function overview(m: Renderer, places: PlaceSummary[], origin: Point | null) {
+  const el = m.getContainer();
+  const w = el.clientWidth - (m.getPadding().left ?? 0);
+  const h = el.clientHeight;
+  if (!w || !h || !places.length) return cityView(el);
+  const points = places.map((p) => toMap(p.point));
+  if (
+    origin &&
+    Math.abs(origin.lat - city[1]) < 0.06 &&
+    Math.abs(origin.lng - city[0]) < 0.08
+  )
+    points.push(toMap(origin));
+  const xs = points.map((p) => p[0]),
+    ys = points.map((p) => p[1]);
+  const left = Math.min(...xs),
+    right = Math.max(...xs),
+    top = Math.max(...ys),
+    bottom = Math.min(...ys);
+  if (left === right && top === bottom)
+    return { center: [left, top] as [number, number], zoom: 15.8 };
+  const reel = el.closest('.mapbox')?.querySelector<HTMLElement>('.reel');
+  const frame = m.cameraForBounds(
+    [
+      [left, bottom],
+      [right, top],
+    ],
+    {
+      padding: {
+        left: Math.min(32, w * 0.1),
+        right: Math.min(100, w * 0.26),
+        top: Math.min(169, h * 0.32),
+        bottom: Math.min((reel?.offsetHeight || 48) + 12, h * 0.31),
+      },
+      maxZoom: 13.55,
+    },
+  );
+  return frame ?? cityView(el);
+}
 export function mapCenter() {
   return fromMap(camera.center);
 }
@@ -94,6 +135,7 @@ function CityMap(props: Props & { retry: () => void }) {
   const [ready, setReady] = useState(0);
   const [tiles, problem] = useState(false);
   const [picking, pick] = useState(false);
+  const [layout, resized] = useState(0);
   const [scale, measure] = useState(0);
   useEffect(() => {
     const el = canvas.current!;
@@ -216,8 +258,7 @@ function CityMap(props: Props & { retry: () => void }) {
     renderer.on('resize', move);
     const observer = new ResizeObserver(() => {
       renderer.resize();
-      if (autoFrame && el.clientWidth && el.clientHeight)
-        renderer.jumpTo(cityView(el));
+      resized((v) => v + 1);
       measure((v) => v + 1);
     });
     observer.observe(el);
@@ -235,26 +276,31 @@ function CityMap(props: Props & { retry: () => void }) {
     };
   }, []);
   const { places, origin, radius } = props;
-
+  const previousResults = useRef(places);
+  const previousFocus = useRef(props.focusPlace);
   useLayoutEffect(() => {
     const renderer = map.current;
-    if (!renderer || !ready || (centeredOn === origin && lastRadius === radius))
-      return;
+    if (!renderer || !ready) return;
+    const panel = canvas.current?.closest('.layout')?.querySelector('.catalog');
+    const left = props.drawer ? (panel?.clientWidth ?? 0) : 0;
+    if (left !== renderer.getPadding().left) renderer.setPadding({ left });
+    const leavingFocus = !!previousFocus.current && !props.focusPlace;
+    const changed =
+      previousResults.current !== places ||
+      centeredOn !== origin ||
+      lastRadius !== radius;
+    previousResults.current = places;
+    previousFocus.current = props.focusPlace;
     centeredOn = origin;
     lastRadius = radius;
-    autoFrame = !origin;
-    if (origin && !radius) {
-      // A location far from the city must not hide the entire catalogue.
-      const nearby =
-        Math.abs(origin.lat - city[1]) < 0.025 &&
-        Math.abs(origin.lng - city[0]) < 0.04;
-      if (nearby) renderer.jumpTo({ center: toMap(origin) });
-      else renderer.jumpTo(cityView(renderer.getContainer()));
-    } else if (origin && radius) {
-      const elem = renderer.getContainer();
+    if (leavingFocus || (changed && !props.preference.buildings))
+      autoFrame = true;
+    if (!autoFrame || props.focusPlace || !places.length) return;
+    if (origin && radius) {
+      const el = renderer.getContainer();
       const size = Math.max(
         180,
-        Math.min(elem.clientHeight, elem.clientWidth) - 86,
+        Math.min(el.clientHeight, el.clientWidth - left) - 86,
       );
       const meters = 40030174 * Math.cos((origin.lat * Math.PI) / 180);
       renderer.jumpTo({
@@ -264,8 +310,25 @@ function CityMap(props: Props & { retry: () => void }) {
           Math.max(5, Math.log2((meters * size) / (1024 * radius))),
         ),
       });
-    } else if (!origin) renderer.jumpTo(cityView(renderer.getContainer()));
-  }, [ready, origin, radius]);
+    } else {
+      const frame = overview(renderer, places, origin);
+      if (
+        leavingFocus &&
+        !matchMedia('(prefers-reduced-motion:reduce)').matches
+      )
+        renderer.easeTo({ ...frame, duration: 330 });
+      else renderer.jumpTo(frame);
+    }
+  }, [
+    ready,
+    places,
+    origin,
+    radius,
+    props.focusPlace,
+    props.drawer,
+    layout,
+    props.preference.buildings,
+  ]);
   useLayoutEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
@@ -315,24 +378,21 @@ function CityMap(props: Props & { retry: () => void }) {
     autoFrame = false;
     m.easeTo({
       center: toMap(place.point),
-      offset: [0, -22],
-      duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 360,
+      zoom: Math.max(m.getZoom(), 16),
+      offset: [-12, -16],
+      duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 380,
     });
   }, [ready, props.focusPlace, places]);
-  useLayoutEffect(() => {
-    const m = map.current;
-    if (!m || !ready) return;
-    const panel = canvas.current?.closest('.layout')?.querySelector('.catalog');
-    const left = props.drawer ? (panel?.clientWidth ?? 0) : 0;
-    if (left !== m.getPadding().left) m.setPadding({ left });
-  }, [props.drawer, ready, scale]);
   const groups: { x: number; y: number; rows: PlaceSummary[] }[] = [];
   const m = map.current;
+  const compact = !!m && m.getZoom() < 13 && places.length > 1;
+  const gapX = compact ? 44 : 178;
+  const gapY = compact ? 43 : 58;
   if (m && ready)
     for (const p of places) {
       const { x, y } = m.project(toMap(p.point));
       const existing = groups.find(
-        (g) => Math.abs(x - g.x) < 178 && Math.abs(y - g.y) < 58,
+        (g) => Math.abs(x - g.x) < gapX && Math.abs(y - g.y) < gapY,
       );
       if (existing) existing.rows.push(p);
       else groups.push({ x, y, rows: [p] });
@@ -350,36 +410,11 @@ function CityMap(props: Props & { retry: () => void }) {
   }, [ready, scale, places, origin, props.focusPlace]);
   function fit() {
     if (!m) return;
-    const points = places.map((p) => toMap(p.point));
-    if (!points.length) {
-      autoFrame = true;
-      m.jumpTo(cityView(m.getContainer()));
-      return;
-    }
-    autoFrame = false;
-    const xs = points.map((p) => p[0]),
-      ys = points.map((p) => p[1]);
-    m.fitBounds(
-      [
-        [Math.min(...xs), Math.min(...ys)],
-        [Math.max(...xs), Math.max(...ys)],
-      ],
-      {
-        padding: Math.max(
-          16,
-          Math.min(
-            101,
-            m.getContainer().clientHeight * 0.25,
-            m.getContainer().clientWidth * 0.3,
-          ),
-        ),
-        offset: [0, 22],
-        maxZoom: 16,
-        duration: matchMedia('(prefers-reduced-motion:reduce)').matches
-          ? 0
-          : 320,
-      },
-    );
+    autoFrame = true;
+    m.easeTo({
+      ...overview(m, places, null),
+      duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 320,
+    });
   }
   return (
     <section
@@ -390,10 +425,16 @@ function CityMap(props: Props & { retry: () => void }) {
     >
       <div className="renderer" ref={canvas} />
       <div ref={pins} className="pins">
-        {groups.map(({ rows }, index) => {
-          const p =
-              rows.find((item) => item.id === props.focusPlace) ?? rows[0],
+        {groups.map(({ rows: group }, index) => {
+          // Two tenants may have exactly the same coordinates. Even at the
+          // closest zoom the selected tile must lead straight to its own page.
+          const focus = compact
+            ? undefined
+            : group.find((item) => item.id === props.focusPlace);
+          const rows = focus ? [focus] : group;
+          const p = rows[0],
             multiple = rows.length > 1;
+          const mini = compact;
           const displayName = story(p, lang).title;
           const bill =
             p.averageBillMinor === null
@@ -406,6 +447,8 @@ function CityMap(props: Props & { retry: () => void }) {
               data-lng={p.point.lng}
               className={
                 'marker' +
+                (mini ? ' mini' : '') +
+                (focus ? ' focused' : '') +
                 (origin && p.distanceMeters === 0 ? ' at-origin' : '') +
                 (rows.some((r) => r.id === props.active) ? ' hot' : '')
               }
@@ -427,13 +470,13 @@ function CityMap(props: Props & { retry: () => void }) {
               >
                 <span className="pin-tag">
                   {[p, ...rows.filter((item) => item !== p)]
-                    .slice(0, 3)
+                    .slice(0, mini ? 1 : 3)
                     .map((item) => (
                       <Photo key={item.id} tile={story(item, lang).tile} />
                     ))}
                   {multiple ? (
                     <strong>{rows.length}</strong>
-                  ) : (
+                  ) : mini ? null : (
                     <span className="pin-info">
                       <strong>{displayName}</strong>
                       <small>{bill}</small>
@@ -441,7 +484,9 @@ function CityMap(props: Props & { retry: () => void }) {
                   )}
                 </span>
               </button>
-              {props.active === p.id && multiple && <b>{displayName}</b>}
+              {props.active === p.id && multiple && !mini && (
+                <b>{displayName}</b>
+              )}
             </div>
           );
         })}

@@ -3,6 +3,7 @@ import { Check, Copy, AlertCircle } from 'lucide-react';
 import { useCopy } from './locale';
 import artwork from './food.webp';
 import showcase from './sprint-food.webp';
+import districts from './districts.webp';
 import { CategoryArt } from './Controls';
 
 export function Photo({ tile }: { tile: number | null }) {
@@ -22,21 +23,24 @@ export function Photo({ tile }: { tile: number | null }) {
         />
       </span>
     );
-  const grid = tile >= 6;
-  const pos = grid ? tile - 6 : tile;
-  const cols = grid ? 4 : 3;
+  const [image, pos, cols, rows] =
+    tile >= 22
+      ? ([districts, tile - 22, 3, 3] as const)
+      : tile >= 6
+        ? ([showcase, tile - 6, 4, 4] as const)
+        : ([artwork, tile, 3, 2] as const);
   return (
     <span className="photo" aria-hidden="true">
       <span>
         <img
-          src={grid ? showcase : artwork}
+          src={image}
           decoding="async"
           alt=""
           onError={() => setMissing(true)}
           draggable={false}
           style={{
-            width: grid ? '400%' : undefined,
-            height: grid ? '400%' : undefined,
+            width: 100 * cols + '%',
+            height: 100 * rows + '%',
             left: -100 * (pos % cols) + '%',
             top: -100 * Math.floor(pos / cols) + '%',
           }}

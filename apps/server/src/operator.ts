@@ -1,4 +1,4 @@
-import { profileFeatures } from './features.ts';
+import { dishFeatures, profileFeatures } from './features.ts';
 import { insertShowcase } from './showcase.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -78,6 +78,16 @@ const names: Record<string, string[]> = {
   ],
   '6': ['Друга хвиля', 'вул. Михайлівська, 12', 'Кав’ярня', 'Coffee shop'],
 };
+// Preserve the contract fixtures in the baseline database. Only the city
+// showcase uses the local map's street positions for the five original venues.
+const mykhailivska = { lat: 50.25552, lng: 28.66492 };
+const showcasePoints: Record<string, { lat: number; lng: number }> = {
+  '1': mykhailivska,
+  '6': mykhailivska,
+  '2': { lat: 50.25709, lng: 28.66684 },
+  '3': { lat: 50.25658, lng: 28.65671 },
+  '4': { lat: 50.25041, lng: 28.6745 },
+};
 async function seed(expanded = false) {
   const target = await db.query(
     "SELECT 1 FROM catalogue WHERE mode='demo' AND current_database() LIKE 'fynway_demo%'",
@@ -87,10 +97,26 @@ async function seed(expanded = false) {
   let changed = false;
   for (const { place: p, menu: m } of publishedFixtures()) {
     const n = p.id.slice(-1);
-    const working = n === '6' ? randomUUID() : p.revisionId;
+    const point = expanded ? showcasePoints[n] : undefined;
+    const revision = point ? fixtureId(800 + Number(n)) : p.revisionId;
+    const working = n === '6' ? randomUUID() : revision;
     const added = await db.query(
-      'INSERT INTO place(id,working,published,published_at,ever) VALUES($1,$2,$3,$4,true) ON CONFLICT DO NOTHING',
-      [p.id, working, p.revisionId, p.publishedAt],
+      `INSERT INTO place(id,working,published,published_at,ever) VALUES($1,$2,$3,$4,true)
+        ON CONFLICT(id) DO UPDATE SET
+        working=CASE WHEN place.working=place.published THEN excluded.working ELSE place.working END,
+        published=excluded.published,
+        published_at=now(),updated_at=now(),version=place.version+1
+        WHERE $5 AND place.version=1 AND place.published=$6
+          AND (place.working=place.published OR place.id=$7) RETURNING working`,
+      [
+        p.id,
+        working,
+        revision,
+        p.publishedAt,
+        !!point,
+        p.revisionId,
+        fixtureId(6),
+      ],
     );
     if (!added.rowCount) continue;
     changed = true;
@@ -100,7 +126,7 @@ async function seed(expanded = false) {
       name: text(title),
       address: text(address),
       kind: text(kind, en),
-      point: p.point,
+      point: point ?? p.point,
       categoryKeys: p.categoryKeys,
       features: profileFeatures(p.id),
       temporaryClosed: p.temporaryClosed,
@@ -112,7 +138,11 @@ async function seed(expanded = false) {
         sections: m.sections.map((s) => ({
           ...s,
           title: text(section, sectionEn),
-          items: s.items.map((i) => ({ ...i, name: text(item, itemEn) })),
+          items: s.items.map((i) => ({
+            ...i,
+            name: text(item, itemEn),
+            ...(point ? { features: dishFeatures(p.revisionId, null)[0] } : {}),
+          })),
         })),
       },
       sources: (['profile', 'bill', 'hours', 'menu'] as const).map((scope) => ({
@@ -123,8 +153,8 @@ async function seed(expanded = false) {
         mediaPermission: true,
       })),
     };
-    await saveRevision(db, p.id, p.revisionId, data);
-    if (n === '6')
+    await saveRevision(db, p.id, revision, data);
+    if (n === '6' && added.rows[0].working === working)
       await saveRevision(db, p.id, working, {
         ...data,
         name: text('PRIVATE чернетка F6'),
@@ -157,12 +187,12 @@ async function seed(expanded = false) {
       ],
     });
   if (expanded) {
-    const added = await insertShowcase(db);
-    changed ||= added > 0;
-    console.log('Added showcase places:', added);
+    const updated = await insertShowcase(db);
+    changed ||= updated > 0;
+    console.log('New or updated showcase places:', updated);
   }
   if (changed) await db.query('UPDATE catalogue SET version=version+1');
-  console.log(changed ? 'Inserted synthetic places' : 'No changes');
+  console.log(changed ? 'Saved synthetic places' : 'No changes');
 }
 try {
   await db.query('BEGIN');

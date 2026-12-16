@@ -23,6 +23,15 @@ const kinds: [string, string][] = [
   ['Сніданки', 'Breakfast café'],
   ['Кондитерська', 'Patisserie'],
   ['Пастерія', 'Pasta bar'],
+  ['Варенична', 'Dumpling café'],
+  ['Кав’ярня', 'Coffee shop'],
+  ['Раменна', 'Ramen bar'],
+  ['Шаурма', 'Shawarma shop'],
+  ['Кафе-морозиво', 'Ice cream parlour'],
+  ['Пекарня', 'Bakery'],
+  ['Поке-бар', 'Poké bar'],
+  ['Кафе сніданків', 'Breakfast café'],
+  ['Матча-бар', 'Matcha bar'],
 ];
 export function story(p: PlaceSummary, lang = 'uk') {
   const index = /^10000000-0000-4000-8000-0000000000\d{2}$/.test(p.id)

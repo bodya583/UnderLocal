@@ -481,13 +481,17 @@ export function Reel({
   );
   const moved = useRef(false);
   const lastScroll = useRef('');
+  const settle = useRef<number | undefined>(undefined);
   useEffect(() => {
     const el = strip.current;
     const i = places.findIndex((p) => p.id === current);
     const first = el?.firstElementChild as HTMLElement | null;
-    if (el && first && i >= 0 && current !== lastScroll.current)
-      el.scrollLeft = i * (first.offsetWidth + 12);
+    if (el && first && current !== lastScroll.current) {
+      const card = el.children[Math.max(0, i)] as HTMLElement;
+      el.scrollLeft = card.offsetLeft - first.offsetLeft;
+    }
     lastScroll.current = current;
+    return () => window.clearTimeout(settle.current);
   }, [current, places]);
   return (
     <div
@@ -497,15 +501,26 @@ export function Reel({
       role="group"
       onScroll={(e) => {
         const el = e.currentTarget;
-        const first = el.firstElementChild as HTMLElement;
-        if (first) {
-          const id =
-            places[Math.round(el.scrollLeft / (first.offsetWidth + 12))]?.id;
+        // Wait for the swipe to settle. Flying to every intermediate tile
+        // makes the map race the scroll and downloads many unnecessary tiles.
+        window.clearTimeout(settle.current);
+        settle.current = window.setTimeout(() => {
+          const first = el.children[0] as HTMLElement | undefined;
+          const second = el.children[1] as HTMLElement | undefined;
+          if (!first || !second) return;
+          const stride = second.offsetLeft - first.offsetLeft;
+          if (stride <= 0) return;
+          const index = Math.max(
+            0,
+            Math.min(places.length - 1, Math.round(el.scrollLeft / stride)),
+          );
+          if (!current && index === 0) return;
+          const id = places[index]?.id;
           if (id && id !== current) {
             lastScroll.current = id;
             highlight?.(id);
           }
-        }
+        }, 90);
       }}
     >
       {places.map((p) => {

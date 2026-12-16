@@ -13,13 +13,14 @@ type Sample = {
   categories: string[];
   items: [string, string, number, string, Feature[]][];
 };
-// Fictional, not business listings. Order matches the 4x4 photo sheet.
+// Fictional. The first 16 photos form a 4x4 sheet, the next 9 a 3x3 sheet.
+// Street positions follow the bundled Zhytomyr OpenStreetMap / Geofabrik tiles.
 const samples: Sample[] = [
   {
     name: 'Глечик',
-    address: 'вул. Київська, 16',
-    lat: 50.2588,
-    lng: 28.6622,
+    address: 'вул. Київська, 112',
+    lat: 50.26664,
+    lng: 28.6899,
     bill: 235,
     features: [
       'ukrainian',
@@ -57,9 +58,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Помодоро',
-    address: 'вул. Лятошинського, 8',
-    lat: 50.2563,
-    lng: 28.6592,
+    address: 'вул. Романа Шухевича, 3',
+    lat: 50.27978,
+    lng: 28.61084,
     bill: 315,
     features: ['italian', 'mediterranean', 'terrace', 'pets', 'delivery'],
     kind: ['Піцерія', 'Pizzeria'],
@@ -84,9 +85,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Норі',
-    address: 'вул. Покровська, 25',
-    lat: 50.2661,
-    lng: 28.6581,
+    address: 'вул. Покровська, 148',
+    lat: 50.29293,
+    lng: 28.65686,
     bill: 385,
     features: ['japanese', 'asian', 'delivery', 'preorder'],
     kind: ['Суші-бар', 'Sushi bar'],
@@ -111,9 +112,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Двір із лозою',
-    address: 'вул. Чуднівська, 19',
-    lat: 50.2509,
-    lng: 28.6423,
+    address: 'вул. Чуднівська, 141',
+    lat: 50.2428,
+    lng: 28.61971,
     bill: 320,
     features: ['georgian', 'booking', 'terrace', 'parking', 'kidsMenu'],
     kind: ['Грузинська кухня', 'Georgian restaurant'],
@@ -132,9 +133,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Булка № 8',
-    address: 'вул. Хлібна, 32',
-    lat: 50.2639,
-    lng: 28.6674,
+    address: 'вул. Вітрука, 32',
+    lat: 50.24172,
+    lng: 28.70183,
     bill: 225,
     features: ['american', 'delivery', 'wifi', 'sockets', 'power'],
     kind: ['Бургерна', 'Burger bar'],
@@ -159,9 +160,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Кукурудза',
-    address: 'вул. Небесної Сотні, 20',
-    lat: 50.2619,
-    lng: 28.6631,
+    address: 'вул. Саєнка, 11',
+    lat: 50.27676,
+    lng: 28.70209,
     bill: 255,
     features: ['mexican', 'pets', 'terrace', 'delivery'],
     kind: ['Такерія', 'Taqueria'],
@@ -186,9 +187,9 @@ const samples: Sample[] = [
   },
   {
     name: 'На вугіллі',
-    address: 'вул. Івана Мазепи, 36',
-    lat: 50.2576,
-    lng: 28.6788,
+    address: 'просп. Миру, 31',
+    lat: 50.27957,
+    lng: 28.62799,
     bill: 270,
     features: ['turkish', 'middleEastern', 'grill', 'parking', 'stepFree'],
     kind: ['Гриль-бар', 'Grill'],
@@ -213,9 +214,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Карі та рис',
-    address: 'вул. Театральна, 11',
-    lat: 50.2556,
-    lng: 28.6537,
+    address: 'вул. Корольова, 57',
+    lat: 50.25285,
+    lng: 28.70779,
     bill: 235,
     features: ['indian', 'asian', 'quiet', 'wifi', 'delivery'],
     kind: ['Індійська кухня', 'Indian restaurant'],
@@ -240,9 +241,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Парова корзинка',
-    address: 'вул. Перемоги, 29',
-    lat: 50.2634,
-    lng: 28.6492,
+    address: 'вул. Героїв Пожежників, 72',
+    lat: 50.25422,
+    lng: 28.63363,
     bill: 260,
     features: ['chinese', 'asian', 'booking', 'delivery'],
     kind: ['Димсам-бар', 'Dim sum'],
@@ -261,9 +262,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Сеульська миска',
-    address: 'вул. Покровська, 47',
-    lat: 50.2732,
-    lng: 28.6576,
+    address: 'просп. Незалежності, 57',
+    lat: 50.27475,
+    lng: 28.67709,
     bill: 280,
     features: ['korean', 'asian', 'wifi', 'sockets', 'delivery'],
     kind: ['Корейська кухня', 'Korean restaurant'],
@@ -288,9 +289,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Лайм і базилік',
-    address: 'вул. Бориса Лятошинського, 20',
-    lat: 50.2557,
-    lng: 28.6674,
+    address: 'вул. Довженка, 53',
+    lat: 50.24389,
+    lng: 28.68074,
     bill: 295,
     features: ['thai', 'asian', 'pets', 'delivery'],
     kind: ['Тайська кухня', 'Thai restaurant'],
@@ -309,9 +310,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Кунжут',
-    address: 'вул. Старовільська, 14',
-    lat: 50.2594,
-    lng: 28.6466,
+    address: 'вул. Івана Гонти, 65',
+    lat: 50.23022,
+    lng: 28.70987,
     bill: 190,
     features: ['middleEastern', 'mediterranean', 'wifi', 'terrace', 'stepFree'],
     kind: ['Хумус-бар', 'Hummus bar'],
@@ -336,9 +337,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Ранкова пошта',
-    address: 'вул. Мала Бердичівська, 9',
-    lat: 50.2513,
-    lng: 28.6518,
+    address: 'вул. Барашівська, 78',
+    lat: 50.2655,
+    lng: 28.62356,
     bill: 125,
     features: [
       'european',
@@ -385,8 +386,8 @@ const samples: Sample[] = [
   {
     name: 'Ранок на Подолі',
     address: 'вул. Подільська, 10',
-    lat: 50.2542,
-    lng: 28.6405,
+    lat: 50.25636,
+    lng: 28.64993,
     bill: 195,
     features: ['ukrainian', 'european', 'kidsMenu', 'play', 'terrace', 'pets'],
     kind: ['Сніданки', 'Breakfast café'],
@@ -417,9 +418,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Лимонна цедра',
-    address: 'вул. Шевченка, 22',
-    lat: 50.2469,
-    lng: 28.6652,
+    address: 'вул. Хлібна, 16',
+    lat: 50.2573,
+    lng: 28.67417,
     bill: 160,
     features: ['french', 'european', 'preorder', 'wifi', 'quiet'],
     kind: ['Кондитерська', 'Patisserie'],
@@ -450,9 +451,9 @@ const samples: Sample[] = [
   },
   {
     name: 'Стрічка',
-    address: 'вул. Велика Бердичівська, 27',
-    lat: 50.2491,
-    lng: 28.6582,
+    address: 'вул. Велика Бердичівська, 124',
+    lat: 50.23767,
+    lng: 28.69588,
     bill: 285,
     features: [
       'italian',
@@ -488,18 +489,321 @@ const samples: Sample[] = [
       ],
     ],
   },
+  {
+    name: 'Макітра',
+    address: 'Польський бульвар, 12',
+    lat: 50.27282,
+    lng: 28.63447,
+    bill: 185,
+    features: ['ukrainian', 'kidsMenu', 'play', 'stepFree'],
+    kind: ['Варенична', 'Dumpling café'],
+    categories: ['lunch', 'dessert'],
+    items: [
+      [
+        'Вареники з картоплею та цибулею',
+        'Potato and onion varenyky',
+        135,
+        '280 г',
+        ['vegetarian'],
+      ],
+      [
+        'Курячий бульйон із локшиною',
+        'Chicken noodle soup',
+        89,
+        '320 г',
+        ['soups', 'meat'],
+      ],
+      ['Вареники з вишнями', 'Cherry varenyky', 129, '230 г', ['vegetarian']],
+    ],
+  },
+  {
+    name: 'Північна кава',
+    address: 'вул. Героїв Чорнобиля, 6-А',
+    lat: 50.27838,
+    lng: 28.6594,
+    bill: 105,
+    features: ['specialty', 'wifi', 'sockets', 'power', 'quiet'],
+    kind: ['Кав’ярня', 'Coffee shop'],
+    categories: ['coffee', 'dessert'],
+    items: [
+      [
+        'Капучино на безлактозному молоці',
+        'Lactose-free cappuccino',
+        75,
+        '250 мл',
+        ['coffeeDrink', 'lfMilk', 'lactoseFree', 'vegetarian'],
+      ],
+      [
+        'Фільтр дня',
+        'Batch brew',
+        58,
+        '250 мл',
+        [
+          'coffeeDrink',
+          'filter',
+          'sugarFree',
+          'vegan',
+          'dairyFree',
+          'lactoseFree',
+        ],
+      ],
+      ['Лимонний кекс', 'Lemon loaf', 72, '95 г', ['bakery', 'vegetarian']],
+    ],
+  },
+  {
+    name: 'Локшина й пара',
+    address: 'вул. Вітрука, 2',
+    lat: 50.26273,
+    lng: 28.70235,
+    bill: 290,
+    features: ['asian', 'japanese', 'delivery', 'booking'],
+    kind: ['Раменна', 'Ramen bar'],
+    categories: ['lunch'],
+    items: [
+      [
+        'Рамен із куркою та яйцем',
+        'Chicken and egg ramen',
+        235,
+        '490 г',
+        ['meat', 'soups'],
+      ],
+      [
+        'Місо-суп із тофу й водоростями',
+        'Miso soup with tofu and seaweed',
+        125,
+        '300 г',
+        ['soups', 'vegan', 'vegetarian', 'lactoseFree', 'dairyFree'],
+      ],
+      ['Зелений чай із рисом', 'Genmaicha', 55, '300 мл', ['tea']],
+    ],
+  },
+  {
+    name: 'Крути',
+    address: 'просп. Миру, 63',
+    lat: 50.28449,
+    lng: 28.60189,
+    bill: 165,
+    features: ['turkish', 'middleEastern', 'parking', 'delivery'],
+    kind: ['Шаурма', 'Shawarma shop'],
+    categories: ['lunch'],
+    items: [
+      [
+        'Шаурма із запеченою куркою',
+        'Roast chicken shawarma',
+        138,
+        '340 г',
+        ['meat', 'grill'],
+      ],
+      [
+        'Рол із фалафелем і тахіні',
+        'Falafel and tahini wrap',
+        126,
+        '320 г',
+        ['vegetarian', 'vegan', 'lactoseFree', 'dairyFree'],
+      ],
+      [
+        'Айран із м’ятою',
+        'Mint ayran',
+        45,
+        '250 мл',
+        ['regular', 'vegetarian'],
+      ],
+    ],
+  },
+  {
+    name: 'Ріжок',
+    address: 'вул. Юрія Вороного, 6',
+    lat: 50.24959,
+    lng: 28.68812,
+    bill: 115,
+    features: ['european', 'terrace', 'pets', 'kidsMenu'],
+    kind: ['Кафе-морозиво', 'Ice cream parlour'],
+    categories: ['coffee', 'dessert'],
+    items: [
+      [
+        'Морозиво з фісташкою',
+        'Pistachio ice cream',
+        78,
+        '100 г',
+        ['iceCream', 'vegetarian', 'regular'],
+      ],
+      [
+        'Малиновий сорбет',
+        'Raspberry sorbet',
+        72,
+        '100 г',
+        ['iceCream', 'vegan', 'vegetarian', 'lactoseFree', 'dairyFree'],
+      ],
+      [
+        'Еспресо з ванільним морозивом',
+        'Vanilla affogato',
+        93,
+        '150 мл',
+        ['coffeeDrink', 'iceCream', 'regular'],
+      ],
+    ],
+  },
+  {
+    name: 'Листкове',
+    address: 'вул. Домбровського, 63',
+    lat: 50.26981,
+    lng: 28.67008,
+    bill: 145,
+    features: ['french', 'european', 'preorder', 'wifi'],
+    kind: ['Пекарня', 'Bakery'],
+    categories: ['coffee', 'dessert', 'lunch'],
+    items: [
+      [
+        'Круасан із мигдалем',
+        'Almond croissant',
+        86,
+        '110 г',
+        ['bakery', 'vegetarian'],
+      ],
+      [
+        'Сендвіч із шинкою і сиром',
+        'Ham and cheese sandwich',
+        128,
+        '175 г',
+        ['sandwich', 'meat'],
+      ],
+      [
+        'Лате на вівсяному молоці',
+        'Oat latte',
+        80,
+        '300 мл',
+        [
+          'coffeeDrink',
+          'vegetarian',
+          'vegan',
+          'oat',
+          'dairyFree',
+          'lactoseFree',
+        ],
+      ],
+    ],
+  },
+  {
+    name: 'Приплив',
+    address: 'Старий бульвар, 20',
+    lat: 50.24577,
+    lng: 28.66446,
+    bill: 275,
+    features: ['asian', 'terrace', 'pets', 'delivery', 'stepFree'],
+    kind: ['Поке-бар', 'Poké bar'],
+    categories: ['lunch'],
+    items: [
+      [
+        'Поке з лососем та авокадо',
+        'Salmon and avocado poké',
+        245,
+        '350 г',
+        ['fish', 'salads', 'dairyFree', 'lactoseFree'],
+      ],
+      [
+        'Боул із тофу й манго',
+        'Mango and tofu bowl',
+        195,
+        '330 г',
+        ['vegetarian', 'vegan', 'salads', 'lactoseFree', 'dairyFree'],
+      ],
+      [
+        'Лимонад із маракуєю',
+        'Passion fruit lemonade',
+        65,
+        '350 мл',
+        ['lemonade'],
+      ],
+    ],
+  },
+  {
+    name: 'Сонячний сніданок',
+    address: 'вул. Чуднівська, 96',
+    lat: 50.24556,
+    lng: 28.64103,
+    bill: 205,
+    features: ['european', 'kidsMenu', 'terrace', 'wifi', 'booking'],
+    kind: ['Кафе сніданків', 'Breakfast café'],
+    categories: ['lunch', 'coffee', 'dessert'],
+    items: [
+      [
+        'Сніданок із бельгійською вафлею та ягодами',
+        'Belgian waffle breakfast with berries',
+        155,
+        '240 г',
+        ['bakery', 'allDay', 'vegetarian'],
+      ],
+      [
+        'Омлет із томатами й зеленню',
+        'Tomato and herb omelette',
+        132,
+        '235 г',
+        ['allDay', 'vegetarian', 'lactoseFree', 'dairyFree'],
+      ],
+      ['Капучино', 'Cappuccino', 67, '200 мл', ['coffeeDrink', 'regular']],
+    ],
+  },
+  {
+    name: 'Тиха матча',
+    address: 'вул. Короленка, 27',
+    lat: 50.26305,
+    lng: 28.64293,
+    bill: 135,
+    features: ['japanese', 'quiet', 'sockets', 'wifi', 'pets'],
+    kind: ['Матча-бар', 'Matcha bar'],
+    categories: ['coffee', 'dessert'],
+    items: [
+      [
+        'Холодна матча на кокосовому молоці',
+        'Iced coconut matcha',
+        98,
+        '300 мл',
+        [
+          'matcha',
+          'coconut',
+          'vegetarian',
+          'vegan',
+          'lactoseFree',
+          'dairyFree',
+        ],
+      ],
+      [
+        'Американо без кофеїну',
+        'Decaf americano',
+        60,
+        '160 мл',
+        [
+          'coffeeDrink',
+          'decaf',
+          'vegetarian',
+          'vegan',
+          'lactoseFree',
+          'dairyFree',
+        ],
+      ],
+      ['Моті з полуницею', 'Strawberry mochi', 79, '80 г', ['vegetarian']],
+    ],
+  },
 ];
 export async function insertShowcase(db: PoolClient) {
-  let added = 0;
+  let changed = 0;
   for (const [i, s] of samples.entries()) {
     const id = '10000000-0000-4000-8000-' + String(i + 1).padStart(12, '0');
-    const rev = id.replace(/^1/, '2');
+    // Upgrade only untouched original sample revisions. Keep place IDs, saved
+    // links and revision history intact. Edits and pending drafts take priority.
+    const previous = id.replace(/^1/, '2');
+    const rev = id.replace(/^1/, '3');
     const result = await db.query(
-      'INSERT INTO place(id,working,published,published_at,ever) VALUES($1,$2,$2,now(),true) ON CONFLICT DO NOTHING',
-      [id, rev],
+      `INSERT INTO place(id,working,published,published_at,ever)
+       VALUES($1,$2,$2,now(),true)
+       ON CONFLICT (id) DO UPDATE SET
+         working=$2, published=$2, published_at=now(),
+         updated_at=now(), version=place.version+1
+       WHERE place.version=1 AND place.working=$3 AND place.published=$3`,
+      [id, rev, previous],
     );
     if (!result.rowCount) continue;
-    const cafe = i >= 12 && i <= 14;
+    const cafe = (i >= 12 && i <= 14) || [17, 20, 21, 23, 24].includes(i);
     await saveRevision(db, id, rev, {
       name: text(s.name),
       address: text(s.address),
@@ -547,7 +851,7 @@ export async function insertShowcase(db: PoolClient) {
         mediaPermission: true,
       })),
     });
-    added++;
+    changed++;
   }
-  return added;
+  return changed;
 }
