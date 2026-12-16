@@ -31,7 +31,7 @@ try {
   await p.reload();
   await p.getByText('UAH 123.45').waitFor();
   await p.setViewportSize({ width: 1360, height: 820 });
-  await p.goto(base + '/explore');
+  await p.goto(base + '/explore?view=list');
   await p.click('[data-place$="001"]');
   await p.click('dialog [data-return=details]');
   await p.click('dialog [data-return=menu]');

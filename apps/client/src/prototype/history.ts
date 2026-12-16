@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export type Screen =
+  | 'settings'
   | 'saved'
   | 'home'
   | 'results'
@@ -20,20 +21,50 @@ type Frame = {
   action?: string;
 };
 const frameId = () => crypto.randomUUID?.() ?? String(Date.now());
-import {
-  parseRoute,
-  serializeRoute,
-  type Filters,
-} from '@underlocal/contracts/fynway';
+import { parseRoute, serializeRoute } from '@underlocal/contracts/fynway';
 
-export const initial = parseRoute(
+import { withPicks, type Filters } from './Controls';
+import { categories } from '@underlocal/contracts/fynway';
+const once = 'fynway.quick.shown';
+function resume() {
+  try {
+    return sessionStorage.getItem(once) === '1';
+  } catch {
+    return false;
+  }
+}
+const parsed = parseRoute(
   location.pathname === '/explore' ? location.search : '',
 );
+const floor =
+  location.pathname === '/explore'
+    ? Number(new URLSearchParams(location.search).get('averageBillMinMinor'))
+    : 0;
+const validFloor =
+  floor >= 5000 &&
+  floor % 5000 === 0 &&
+  floor <= (parsed.filters.averageBillMaxMinor ?? 100000);
+const keys =
+  location.pathname === '/explore'
+    ? new URLSearchParams(location.search).get('categories')?.split(',')
+    : [];
+const picks = categories.map((c) => c.key).filter((k) => keys?.includes(k));
+export const initial = {
+  ...parsed,
+  filters: {
+    ...parsed.filters,
+    ...(picks.length ? withPicks(picks) : {}),
+    averageBillMinMinor: validFloor ? floor : null,
+  } as Filters,
+};
 import { favouritesEnabled, dismissNotice } from './favourites';
 const entries: Frame[] = [{ screen: 'home' }];
 if (favouritesEnabled && location.pathname === '/saved')
-  entries.push({ screen: 'saved' });
-if (location.pathname === '/explore') {
+  entries.push({ screen: 'results' }, { screen: 'saved' });
+if (
+  location.pathname === '/explore' ||
+  (location.pathname === '/' && resume())
+) {
   entries.push({ screen: 'results' });
   if (initial.selected)
     entries.push({ screen: 'preview', id: initial.selected });
@@ -63,6 +94,11 @@ export function useScreens(filters: Filters, view: string, root = '/') {
     history.go(-steps);
   }
   useEffect(() => {
+    try {
+      sessionStorage.setItem(once, '1');
+    } catch {
+      /* Private browser sessions may block storage. */
+    }
     session.current = frameId();
     history.replaceState({ step: base.current, flow: session.current }, '');
     const original = history.scrollRestoration;
@@ -96,7 +132,13 @@ export function useScreens(filters: Filters, view: string, root = '/') {
                   filters,
                   selected:
                     current.screen === 'preview' ? (current.id ?? null) : null,
-                })
+                }) +
+                ((filters.picks?.length ?? 0) > 1
+                  ? '&categories=' + filters.picks?.join(',')
+                  : '') +
+                (filters.averageBillMinMinor
+                  ? '&averageBillMinMinor=' + filters.averageBillMinMinor
+                  : '')
               : root;
       history.replaceState({ step: index, flow: session.current }, '', url);
     }
@@ -116,19 +158,20 @@ export function useScreens(filters: Filters, view: string, root = '/') {
           )
         : null;
       const target = current.focus?.isConnected ? current.focus : action;
-      if (current.action && !target && dialog) {
+      if (current.action && !target) {
+        const container = dialog ?? document.body;
         const expected = current.action;
         const observer = new MutationObserver(() => {
-          const el = dialog.querySelector<HTMLElement>(
+          const el = container.querySelector<HTMLElement>(
             '[data-return="' + CSS.escape(expected) + '"]',
           );
           if (el) {
-            if (document.activeElement?.closest('.panel-bar'))
+            if (document.activeElement?.closest('.panel-bar, #screen-start'))
               el.focus({ preventScroll: true });
             observer.disconnect();
           }
         });
-        observer.observe(dialog, { childList: true, subtree: true });
+        observer.observe(container, { childList: true, subtree: true });
         setTimeout(() => observer.disconnect(), 3500);
       }
       (

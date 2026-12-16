@@ -1,8 +1,8 @@
+import type { Filters } from './Controls';
 import { useState, useEffect, useRef } from 'react';
 import {
   results,
   categoriesResponse,
-  type Filters,
   type Results,
 } from '@underlocal/contracts/fynway';
 
@@ -61,10 +61,12 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
     error(false);
     busy(true);
     try {
+      const { averageBillMinMinor: floor, picks, ...server } = filters;
+      const local = !!floor || (picks?.length ?? 0) > 1;
       const params = {
-        ...filters,
+        ...server,
         radiusMeters: filters.origin ? filters.radiusMeters : null,
-        pageSize: 20,
+        pageSize: local ? 50 : 20,
       };
       let next = await read('places/search', results, signal, {
         ...params,
@@ -82,6 +84,40 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
           ...params,
           page: 1,
         });
+      }
+      // Refine multiple categories and the lower bound locally. Complete the
+      // search before displaying counts, including a possible empty result.
+      if (local) {
+        const matches = next.data.slice();
+        const version = next.meta.catalogVersion;
+        while (next.meta.hasMore) {
+          next = await read('places/search', results, signal, {
+            ...params,
+            page: next.meta.page + 1,
+          });
+          if (signal.aborted) return;
+          if (next.meta.catalogVersion !== version) {
+            notice(true);
+            throw Error('Updated catalogue');
+          }
+          matches.push(...next.data);
+        }
+        const filtered = matches.filter(
+          (p) =>
+            (!floor ||
+              (p.averageBillMinor !== null && p.averageBillMinor >= floor)) &&
+            (!picks?.length ||
+              picks.some((key) => p.categoryKeys.includes(key))),
+        );
+        next = {
+          data: filtered,
+          meta: {
+            ...next.meta,
+            hasMore: false,
+            page: 1,
+            total: filtered.length,
+          },
+        };
       }
       if (!signal.aborted)
         set({

@@ -100,7 +100,7 @@ try {
   await p.waitForSelector('[data-place$="003"]');
   assert.equal(index, 3);
   assert.equal(await p.locator('.row').count(), 1);
-  await p.click('.filter');
+  await p.click('.map-filters');
   await p.click('dialog .point');
   await p.click('dialog .primary');
   await p.waitForSelector('.warn');

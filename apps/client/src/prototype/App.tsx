@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
+  Settings,
+  Info,
   ArrowUpRight,
   Search,
   SlidersHorizontal,
@@ -8,7 +9,6 @@ import {
   Map as MapIcon,
   Table2,
   Store,
-  ChevronDown,
   LocateFixed,
   List,
   X,
@@ -22,11 +22,21 @@ import {
 import { center as O, PointPicker } from './PointPicker';
 import { Saved, SavedFeedback, SavedLink } from './Saved';
 import { useTitle } from '../Shell';
-import type { Filters, PlaceSummary } from '@underlocal/contracts/fynway';
+import type { PlaceSummary } from '@underlocal/contracts/fynway';
 import { useHandoff } from './Motion';
 import { Brand } from '../Brand';
-import { blank, Choices, Controls } from './Controls';
-import { useCopy, Switch } from './locale';
+import {
+  blank,
+  chosen,
+  withPicks,
+  Choices,
+  Controls,
+  budgetText,
+  type Filters,
+} from './Controls';
+import { QuickSearch } from './QuickSearch';
+import { categories } from '@underlocal/contracts/fynway';
+import { useCopy } from './locale';
 import { RecordView } from './Record';
 import { Panel } from './Panels';
 import { Reel, Rows, Table, Loading, SortingMenu } from './Results';
@@ -38,18 +48,23 @@ import './map.css';
 import './panels.css';
 import './welcome.css';
 import './explore.css';
+import './liquid.css';
+import './glass.css';
+import { GuestBar } from './GuestProfile';
 
 const VectorMap = lazy(() => import('./VectorMap'));
+const PointMap = lazy(() => import('./PointMap'));
 const compact = matchMedia('(max-width: 820px)');
 const original: Order = { field: 'standard', descending: false };
 export default function Discovery() {
-  const { t, count, price, length } = useCopy();
+  const copy = useCopy();
+  const { t, count, length, lang } = copy;
 
   const [draft, setDraft] = useState<Filters>(initial.filters);
   const [applied, setApplied] = useState<Filters>(initial.filters);
   const [mobile, setMobile] = useState(compact.matches);
-  const [view, setView] = useState<'map' | 'table' | 'list'>(() =>
-    initial.view === 'list' && !compact.matches ? 'table' : initial.view,
+  const [view, setView] = useState<'map' | 'table' | 'list'>(
+    () => initial.view,
   );
   const { current, open, back, frames, close, home } = useScreens(
     applied,
@@ -60,13 +75,22 @@ export default function Discovery() {
   useEffect(() => {
     const resize = () => {
       setMobile(compact.matches);
-      if (!compact.matches) setView((v) => (v === 'list' ? 'map' : v));
     };
     compact.addEventListener('change', resize);
     return () => compact.removeEventListener('change', resize);
   }, []);
   const [order, setOrder] = useState<Order>(original);
   const [hover, highlight] = useState('');
+  const [spot, setSpot] = useState('');
+  const [pickOnMap, picking] = useState(false);
+  const [pickerFailed, failPicker] = useState(false);
+  useEffect(() => {
+    if (current.screen !== 'origin') {
+      picking(false);
+      failPicker(false);
+    }
+  }, [current.screen]);
+
   const input = useRef<HTMLInputElement>(null);
   const screen = current.screen;
   const fromSaved = frames.some((f) => f.screen === 'saved');
@@ -109,8 +133,12 @@ export default function Discovery() {
   const selected = places.find((p) => p.id === current.id);
   const long = false;
   const limited =
-    Number(!!applied.averageBillMaxMinor) + Number(!!applied.radiusMeters);
-  const active = selected?.id ?? hover;
+    Number(!!(applied.averageBillMinMinor || applied.averageBillMaxMinor)) +
+    Number(!!applied.radiusMeters);
+  const active = selected?.id || hover || spot;
+  const mapVisible = view === 'map' || (!mobile && view === 'list');
+  const keys = chosen(applied);
+  const filterCount = limited + Number(!!keys.length);
   const pending = !!draft.radiusMeters && !draft.origin;
 
   useEffect(() => {
@@ -148,6 +176,7 @@ export default function Discovery() {
     setDraft(next);
     if (!next.origin && order.field === 'byRange') setOrder(original);
     highlight('');
+    setSpot('');
   }
   function update(changes: Partial<Filters>) {
     setDraft((d) => ({ ...d, ...changes }));
@@ -161,11 +190,6 @@ export default function Discovery() {
       open('origin');
       return;
     }
-    if (value.category)
-      take(
-        '.cuisines [aria-pressed="true"] .food-art',
-        '.tools [aria-pressed="true"] .food-art',
-      );
     setView('map');
     setOrder(original);
     apply(value);
@@ -194,21 +218,32 @@ export default function Discovery() {
   const point = () => start('origin');
   const message = busy || failed || places.length === 0;
   const tabs = (
-    <nav className="view-switch" aria-label={t.view}>
-      {(['list', 'map', 'table'] as const).map((mode) => {
+    <nav
+      className="view-switch glass-rail"
+      data-view={fromSaved ? 'saved' : view}
+      aria-label={t.view}
+    >
+      {(['map', 'list', 'table'] as const).map((mode) => {
         const Icon = mode === 'map' ? MapIcon : mode === 'list' ? List : Table2;
         return (
           <button
             key={mode}
-            aria-pressed={view === mode}
+            aria-label={t[mode]}
+            title={t[mode]}
+            aria-pressed={!fromSaved && view === mode}
             className={'tab-' + mode}
-            onClick={() => setView(mode)}
+            onClick={() =>
+              setView(
+                mode === 'list' && !mobile && view === 'list' ? 'map' : mode,
+              )
+            }
           >
             <Icon />
-            {t[mode]}
+            <span>{t[mode]}</span>
           </button>
         );
       })}
+      <SavedLink show={() => open('saved')} />
     </nav>
   );
   const title = {
@@ -222,41 +257,50 @@ export default function Discovery() {
     menu: t.menu,
     group: t.nearbyGroup,
     saved: t.saved,
+    settings: t.settings,
   }[screen];
   useTitle(title || (results ? t.title : t.home));
   return (
-    <main className={'fyn ' + (results ? 'explore view-' + view : 'welcome')}>
-      <header className="top">
-        <div className="identity">
-          {results && (
-            <button
-              className="icon go-home"
-              onClick={home}
-              aria-label={t.returnHome}
-              data-tip={t.returnHome}
-            >
-              <ArrowLeft />
-            </button>
-          )}
-          <Brand />
-          <button
-            className="city"
-            onClick={() => (results ? point() : open('origin'))}
-            aria-label={t.city + ' · ' + t.location}
-          >
-            <MapPin />
-            {t.city}
-            <ChevronDown />
-          </button>
+    <main
+      className={
+        'fyn ' +
+        (results
+          ? 'explore view-' +
+            view +
+            (mapVisible ? ' with-map' : '') +
+            (message ? ' no-results' : '')
+          : 'welcome')
+      }
+    >
+      {!results && (
+        <div className="liquid" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <span />
+          <span />
         </div>
-        {results && (
+      )}
+      {results ? (
+        <header className="floating-bar">
+          <button
+            className="go-home"
+            id={view === 'map' ? 'screen-start' : undefined}
+            aria-label={t.quick}
+            title={t.quick}
+            onClick={home}
+          >
+            <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
+              <path d="M7 10 10 5Q12 2 16 2H28C34 2 31 10 25 10H16C12 10 11 14 7 14Q4 14 7 10M2 24 5 19Q7 16 12 16H23C29 16 26 24 20 24H12C8 24 8 30 3 30Q-2 30 2 24" />
+            </svg>
+          </button>
           <div className="search">
             <Search />
             <input
               ref={input}
               type="search"
               aria-label={t.search}
-              placeholder={t.search}
+              placeholder={mobile || view === 'list' ? t.shortSearch : t.search}
               maxLength={80}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') live.retry();
@@ -277,39 +321,47 @@ export default function Discovery() {
             ) : (
               <kbd>/</kbd>
             )}
-          </div>
-        )}
-        <div className="utilities">
-          {(catalog?.meta.mode === 'demo' ||
-            live.data?.meta.mode === 'demo') && (
             <button
-              className="demo"
-              aria-label={t.lab}
-              title={t.lab}
-              data-return="lab"
-              onClick={() => open('lab')}
+              className="map-filters"
+              aria-label={t.filters}
+              title={t.filters}
+              onClick={() => start('filters')}
             >
-              <i aria-hidden="true" />
-              <span>{t.shortDemo}</span>
-              <small>{t.shortDemo}</small>
-              <ChevronDown />
+              <SlidersHorizontal />
+              {filterCount > 0 && <b>{filterCount}</b>}
+            </button>
+          </div>
+
+          <button
+            className="open-settings"
+            onClick={() => open('settings')}
+            aria-label={t.settings}
+            title={t.settings}
+          >
+            <Settings />
+          </button>
+        </header>
+      ) : (
+        <header className="welcome-head">
+          <Brand />
+          <button className="city-choice" onClick={() => open('origin')}>
+            <MapPin />
+            {t.city}
+          </button>
+          {catalog?.meta.mode === 'demo' && (
+            <button className="demo" onClick={() => open('lab')}>
+              {t.shortDemo}
             </button>
           )}
-          {catalog?.meta.mode === 'demo' && (
-            <a
-              href="/owner/places"
-              className="for-place"
-              title={t.forPlace}
-              aria-label={t.forPlace}
-            >
-              <Store />
-              <span>{t.forPlace}</span>
-            </a>
-          )}
-          <SavedLink show={() => open('saved')} />
-          <Switch />
-        </div>
-      </header>
+          <button
+            className="gear"
+            onClick={() => open('settings')}
+            aria-label={t.settings}
+          >
+            <Settings />
+          </button>
+        </header>
+      )}
       {catalog === null && (
         <button className="invalid-filters" onClick={retryCats}>
           {t.dataFail} · {t.retry}
@@ -333,70 +385,38 @@ export default function Discovery() {
         </button>
       )}
       {!results ? (
-        <section className="start">
-          <div className="ask">
-            <h1 tabIndex={-1} id="screen-start">
-              {t.home.slice(0, -1)}
-              <em>?</em>
-            </h1>
-            <p>{t.intro}</p>
-            {draft.q && (
-              <button className="query" onClick={() => update({ q: '' })}>
-                <Search />
-                {draft.q}
-                <X />
-              </button>
-            )}
-            <Choices
-              available={catalog?.data.map((c) => c.key)}
-              value={draft}
-              update={update}
-              hero
-            />
-            <button
-              className="browse"
-              data-return="all"
-              onClick={() => show(blank)}
-            >
-              {t.browse}
-              <ArrowUpRight />
-            </button>
-          </div>
-          <section className="preferences">
-            <Controls
-              value={draft}
-              update={update}
-              point={() => open('origin')}
-            />
-            <button
-              className="primary submit"
-              data-return="submit"
-              onClick={() => show(draft)}
-            >
-              <MapIcon />
-              {t.submit}
-              <ArrowRight />
-            </button>
-          </section>
-        </section>
+        <QuickSearch
+          value={draft}
+          update={update}
+          show={show}
+          point={() => open('origin')}
+          available={catalog?.data.map((c) => c.key)}
+        />
       ) : (
         <div className="layout">
-          <section className="catalog">
+          <section
+            className="catalog"
+            inert={view === 'map' && !message}
+            aria-hidden={view === 'map' && !message}
+          >
             <div className="tools">
               <div className="headline">
-                <h1 id="screen-start" tabIndex={-1}>
+                <h1
+                  id={view !== 'map' ? 'screen-start' : undefined}
+                  tabIndex={-1}
+                >
                   {t.title.slice(0, t.title.lastIndexOf(' '))}{' '}
                   <em>{t.title.slice(t.title.lastIndexOf(' ') + 1)}</em>
                 </h1>
-                <button
-                  className="filter secondary"
-                  aria-label={t.filters}
-                  onClick={() => start('filters')}
-                >
-                  <SlidersHorizontal />
-                  {t.filters}
-                  {limited > 0 && <b>{limited}</b>}
-                </button>
+                {!mobile && view === 'list' && (
+                  <button
+                    className="icon"
+                    aria-label={t.close}
+                    onClick={() => setView('map')}
+                  >
+                    <X />
+                  </button>
+                )}
               </div>
               <Choices
                 available={catalog?.data.map((c) => c.key)}
@@ -405,11 +425,17 @@ export default function Discovery() {
               />
               {limited > 0 && (
                 <div className="limits">
-                  {applied.averageBillMaxMinor !== null && (
+                  {(!!applied.averageBillMinMinor ||
+                    applied.averageBillMaxMinor !== null) && (
                     <button
-                      onClick={() => apply({ averageBillMaxMinor: null })}
+                      onClick={() =>
+                        apply({
+                          averageBillMinMinor: null,
+                          averageBillMaxMinor: null,
+                        })
+                      }
                     >
-                      {t.cap} {price(applied.averageBillMaxMinor)}
+                      {budgetText(applied, copy)}
                       <X />
                     </button>
                   )}
@@ -437,7 +463,8 @@ export default function Discovery() {
                 '-' +
                 [
                   applied.q,
-                  applied.category,
+                  keys.join(','),
+                  applied.averageBillMinMinor,
                   applied.averageBillMaxMinor,
                   applied.radiusMeters,
                   !!applied.origin,
@@ -484,21 +511,44 @@ export default function Discovery() {
               )}
             </div>
           </section>
-          {view === 'map' && (
+          {mapVisible && (
             <div className="mapbox">
-              {mobile && !message && !mapFailed && (
-                <Reel {...listing} highlight={highlight} />
-              )}
-              {view === 'map' && mobile && !message && (
-                <button
-                  className="map-filters secondary"
-                  aria-label={t.filters}
-                  onClick={() => start('filters')}
-                >
-                  <SlidersHorizontal />
-                  {t.filters}
-                  {limited ? ' · ' + limited : ''}
+              {catalog?.meta.mode === 'demo' && (
+                <button className="map-demo" onClick={() => open('lab')}>
+                  <i />
+                  {t.shortDemo}
                 </button>
+              )}
+
+              {view === 'map' && keys.length > 0 && (
+                <div className="selected-kinds">
+                  {categories
+                    .filter((c) => keys.includes(c.key))
+                    .map((c) => (
+                      <button
+                        key={c.key}
+                        onClick={() =>
+                          apply(withPicks(keys.filter((k) => k !== c.key)))
+                        }
+                        aria-label={t.remove + ' · ' + c.label[lang]}
+                      >
+                        {c.label[lang]}
+                        <X />
+                      </button>
+                    ))}
+                </div>
+              )}
+              {view === 'map' && !message && !mapFailed && (
+                <Reel
+                  {...listing}
+                  current={spot}
+                  point={point}
+                  expand={(p) => open('detail', p.id)}
+                  highlight={(id) => {
+                    highlight('');
+                    setSpot(id);
+                  }}
+                />
               )}
               {mapFailed ? (
                 <div className="message">
@@ -520,11 +570,13 @@ export default function Discovery() {
                     {t.retry}
                   </button>
                 </div>
-              ) : mobile && message ? null : (
+              ) : view === 'map' && message ? null : (
                 <Suspense fallback={<Loading />}>
                   <VectorMap
                     places={places}
                     active={active}
+                    focusPlace={spot}
+                    drawer={view === 'list'}
                     origin={applied.origin}
                     radius={applied.radiusMeters}
                     point={point}
@@ -532,6 +584,7 @@ export default function Discovery() {
                     fail={() => flagMap(true)}
                     useCenter={(origin) => apply({ origin })}
                     choose={(group) => {
+                      if (group.length === 1) setSpot(group[0].id);
                       setGroup(group.map((p) => p.id));
                       take('.marker button:focus span', 'dialog[open]');
                       open(group.length > 1 ? 'group' : 'preview', group[0].id);
@@ -558,12 +611,7 @@ export default function Discovery() {
             )}
           </div>
         )}
-      {reveal && results && (
-        <div className="parting" aria-hidden="true">
-          <i />
-          <i />
-        </div>
-      )}
+      {reveal && results && <div className="parting" aria-hidden="true" />}
       {(screen === 'home' || screen === 'results') && <SavedFeedback />}
       <Panel
         demo={catalog?.meta.mode === 'demo'}
@@ -581,6 +629,34 @@ export default function Discovery() {
         }
       >
         {screen === 'saved' && <Saved open={open} browse={back} />}
+        {screen === 'settings' && (
+          <>
+            <div className="setting-brand">
+              <Brand />
+              <strong>{t.city}</strong>
+            </div>
+            <GuestBar />
+            <button className="settings-row" onClick={() => open('origin')}>
+              <LocateFixed />
+              {draft.origin ? t.chosen : t.location}
+              <ArrowRight />
+            </button>
+            {catalog?.meta.mode === 'demo' && (
+              <>
+                <button className="settings-row" onClick={() => open('lab')}>
+                  <Info />
+                  {t.lab}
+                  <ArrowRight />
+                </button>
+                <a className="settings-row" href="/owner/places">
+                  <Store />
+                  {t.forPlace}
+                  <ArrowUpRight />
+                </a>
+              </>
+            )}
+          </>
+        )}
         {screen === 'lab' && (
           <>
             <p>{t.previewMode}</p>
@@ -635,6 +711,27 @@ export default function Discovery() {
               <LocateFixed />
             </div>
             {pending && <p className="notice">{t.pending}</p>}
+            {!pickerFailed &&
+              (pickOnMap ? (
+                <div className="choose-map">
+                  <Suspense fallback={<Loading />}>
+                    <PointMap
+                      choose={locate}
+                      value={draft.origin}
+                      fail={() => failPicker(true)}
+                    />
+                  </Suspense>
+                </div>
+              ) : (
+                <button
+                  className="secondary select-map"
+                  onClick={() => picking(true)}
+                >
+                  <MapIcon />
+                  {t.onMap}
+                </button>
+              ))}
+            {pickerFailed && <p role="status">{t.mapFail}</p>}
             <PointPicker
               active={screen === 'origin'}
               choose={locate}

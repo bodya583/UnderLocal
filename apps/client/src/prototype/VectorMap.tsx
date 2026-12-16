@@ -40,7 +40,8 @@ let lastRadius: number | null = null;
 // Leave space above the pins for their price tags and the floating toolbar.
 function cityView(el: HTMLElement) {
   const h = el.clientHeight;
-  const usable = Math.max(64, h - 196);
+  const inset = el.closest('.mapbox')?.querySelector('.reel') ? 155 : 0;
+  const usable = Math.max(64, h - 218 - inset);
   const zoom = Math.min(
     13.55,
     Math.log2(
@@ -48,7 +49,7 @@ function cityView(el: HTMLElement) {
     ),
   );
   const shift =
-    (Math.min(36, h * 0.08) * 360 * Math.cos((city[1] * Math.PI) / 180)) /
+    ((inset ? 0 : 36) * 360 * Math.cos((city[1] * Math.PI) / 180)) /
     (512 * 2 ** zoom);
   return { center: [city[0], city[1] + shift] as [number, number], zoom };
 }
@@ -79,6 +80,8 @@ function circle(o: Point, r: number) {
 type Props = {
   places: PlaceSummary[];
   active?: string;
+  focusPlace?: string;
+  drawer: boolean;
   origin: Point | null;
   radius: number | null;
   choose: (rows: PlaceSummary[]) => void;
@@ -268,6 +271,24 @@ function CityMap(props: Props & { retry: () => void }) {
       });
     }
   }, [ready, places, origin, radius]);
+  useEffect(() => {
+    const m = map.current;
+    const place = places.find((p) => p.id === props.focusPlace);
+    if (!m || !ready || !place) return;
+    autoFrame = false;
+    m.easeTo({
+      center: toMap(place.point),
+      offset: [0, -22],
+      duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 360,
+    });
+  }, [ready, props.focusPlace, places]);
+  useLayoutEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    const panel = canvas.current?.closest('.layout')?.querySelector('.catalog');
+    const left = props.drawer ? (panel?.clientWidth ?? 0) : 0;
+    if (left !== m.getPadding().left) m.setPadding({ left });
+  }, [props.drawer, ready, scale]);
   const groups: { x: number; y: number; rows: PlaceSummary[] }[] = [];
   const m = map.current;
   if (m && ready)
@@ -281,7 +302,7 @@ function CityMap(props: Props & { retry: () => void }) {
     }
   useLayoutEffect(() => {
     if (ready) map.current?.fire('move');
-  }, [ready, scale, places, origin]);
+  }, [ready, scale, places, origin, props.focusPlace]);
   function fit() {
     if (!m) return;
     const points = places.map((p) => toMap(p.point));
@@ -320,7 +341,8 @@ function CityMap(props: Props & { retry: () => void }) {
       <div className="renderer" ref={canvas} />
       <div ref={pins} className="pins">
         {groups.map(({ rows }, index) => {
-          const p = rows[0],
+          const p =
+              rows.find((item) => item.id === props.focusPlace) ?? rows[0],
             multiple = rows.length > 1;
           const displayName =
             p.name.lang === lang
@@ -334,7 +356,7 @@ function CityMap(props: Props & { retry: () => void }) {
               : price(p.averageBillMinor);
           return (
             <div
-              key={p.id}
+              key={rows[0].id}
               data-lat={p.point.lat}
               data-lng={p.point.lng}
               className={
@@ -344,6 +366,7 @@ function CityMap(props: Props & { retry: () => void }) {
               }
             >
               <button
+                data-return={'pin-' + rows[0].id}
                 data-places={rows.map((p) => p.id).join(',')}
                 aria-label={
                   (multiple ? t.nearbyGroup : displayName) + ' · ' + text
@@ -356,13 +379,18 @@ function CityMap(props: Props & { retry: () => void }) {
                 style={{ animationDelay: Math.min(index, 6) * 35 + 'ms' }}
               >
                 <span className="pin-tag">
-                  {rows.slice(0, 3).map((item) => (
-                    <Photo key={item.id} tile={story(item, lang).tile} />
-                  ))}
+                  {[p, ...rows.filter((item) => item !== p)]
+                    .slice(0, 3)
+                    .map((item) => (
+                      <Photo key={item.id} tile={story(item, lang).tile} />
+                    ))}
                   <strong>{multiple ? rows.length : text}</strong>
                 </span>
               </button>
-              {!multiple && p.averageBillMinor !== null && <b>{displayName}</b>}
+              {props.active === p.id &&
+                (multiple || p.averageBillMinor !== null) && (
+                  <b>{displayName}</b>
+                )}
             </div>
           );
         })}

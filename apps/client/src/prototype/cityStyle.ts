@@ -36,7 +36,7 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
     {
       id: 'paper',
       type: 'background',
-      paint: { 'background-color': '#f4f5f0' },
+      paint: { 'background-color': '#f4f4f2' },
     },
     {
       id: 'land',
@@ -48,9 +48,9 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
           'match',
           ['get', 'kind'],
           ['park', 'garden', 'recreation_ground', 'playground', 'pitch'],
-          '#c1e9d1',
+          '#dae4df',
           ['forest', 'wood'],
-          '#acdfc5',
+          '#d1ddd7',
           [
             'grass',
             'grassland',
@@ -60,12 +60,12 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
             'orchard',
             'scrub',
           ],
-          '#d4ecd8',
+          '#e1e8e3',
           ['industrial', 'commercial', 'retail'],
-          '#e7eaf1',
+          '#e9eaea',
           'residential',
-          '#edf0f4',
-          '#eff1ee',
+          '#eeefef',
+          '#eff0f0',
         ],
       },
     },
@@ -79,10 +79,10 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
           'match',
           ['get', 'kind'],
           'hospital',
-          '#f6e5e6',
+          '#edeaeb',
           ['school', 'university'],
-          '#f3ece1',
-          '#e9ebf2',
+          '#eeece9',
+          '#e9ebec',
         ],
         'fill-opacity': 0.7,
       },
@@ -92,28 +92,28 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
       source,
       'source-layer': 'water_polygons',
       type: 'fill',
-      paint: { 'fill-color': '#9bd4fb' },
+      paint: { 'fill-color': '#c1d1d8' },
     },
     {
       id: 'sea',
       source,
       'source-layer': 'ocean',
       type: 'fill',
-      paint: { 'fill-color': '#9bd4fb' },
+      paint: { 'fill-color': '#c1d1d8' },
     },
     {
       id: 'rivers',
       source,
       'source-layer': 'water_lines',
       type: 'line',
-      paint: { 'line-width': ramp(0.6, 2, 4, 9), 'line-color': '#9bd4fb' },
+      paint: { 'line-width': ramp(0.6, 2, 4, 9), 'line-color': '#c1d1d8' },
     },
     {
       id: 'foot-squares',
       source,
       'source-layer': 'street_polygons',
       type: 'fill',
-      paint: { 'fill-color': '#fffaf4' },
+      paint: { 'fill-color': '#f9f8f6' },
     },
     {
       id: 'blocks',
@@ -122,8 +122,8 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
       minzoom: 13,
       type: 'fill',
       paint: {
-        'fill-color': '#d8dfe9',
-        'fill-outline-color': '#cfd8e4',
+        'fill-color': '#dfe1e2',
+        'fill-outline-color': '#d5d7d9',
         'fill-opacity': ramp(0, 0.5, 0.95, 1),
       },
     },
@@ -134,7 +134,7 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
       type: 'line',
       filter: kind('rail', 'light_rail', 'tram'),
       paint: {
-        'line-color': '#b0bace',
+        'line-color': '#b5b8bc',
         'line-width': ramp(0.6, 1.4, 2.6, 5),
         'line-dasharray': [4, 1.5],
       },
@@ -200,10 +200,10 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
             : ramp(a, b, c, d),
           'line-color': edge
             ? road.id === 'main'
-              ? '#e9d7b4'
-              : '#d8dfe8'
+              ? '#d6d4d0'
+              : '#dbdddf'
             : road.id === 'main'
-              ? '#fff1c9'
+              ? '#f9f8f5'
               : '#ffffff',
         },
       });
@@ -214,7 +214,7 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
       : ['coalesce', ['get', 'name_en'], ['get', 'name']];
   const font = ['Golos Text Variable', 'Arial', 'sans-serif'];
   const label = {
-    'text-color': '#425777',
+    'text-color': '#46515c',
     'text-halo-color': '#ffffff',
     'text-halo-width': 1.6,
   };
@@ -230,7 +230,7 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
         'text-font': font,
         'text-size': 11,
       },
-      paint: { ...label, 'text-color': '#596981', 'text-halo-width': 1 },
+      paint: { ...label, 'text-color': '#59636d', 'text-halo-width': 1 },
     },
     {
       id: 'street-names',
@@ -266,8 +266,8 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
       },
       paint: {
         ...label,
-        'text-color': '#176599',
-        'text-halo-color': '#c4e9ff',
+        'text-color': '#445861',
+        'text-halo-color': '#eef3f5',
       },
     },
     {
@@ -286,7 +286,7 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
         'text-max-width': 11,
         'text-padding': 10,
       },
-      paint: { ...label, 'text-color': '#526885' },
+      paint: { ...label, 'text-color': '#56616b' },
     },
     {
       id: 'cities',
@@ -301,7 +301,7 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
         'text-size': ramp(12, 20, 22, 22),
         'text-padding': 6,
       },
-      paint: { ...label, 'text-color': '#18375a', 'text-halo-width': 2 },
+      paint: { ...label, 'text-color': '#283039', 'text-halo-width': 2 },
     },
   );
   return {

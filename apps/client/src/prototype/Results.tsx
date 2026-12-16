@@ -365,40 +365,134 @@ export function Loading() {
   );
 }
 
-export function Reel({ places, active, select, highlight }: Listing) {
-  const { lang, t } = useCopy();
+export function Reel({
+  places,
+  current,
+  active,
+  select,
+  highlight,
+  expand,
+  point,
+}: Listing & {
+  current: string;
+  expand: (p: PlaceSummary) => void;
+  point: () => void;
+}) {
+  const { lang, t, length } = useCopy();
+  const strip = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{ pointer: number; x: number; y: number } | null>(
+    null,
+  );
+  const moved = useRef(false);
+  const lastScroll = useRef('');
+  useEffect(() => {
+    const el = strip.current;
+    const i = places.findIndex((p) => p.id === current);
+    const first = el?.firstElementChild as HTMLElement | null;
+    if (el && first && i >= 0 && current !== lastScroll.current)
+      el.scrollLeft = i * (first.offsetWidth + 12);
+    lastScroll.current = current;
+  }, [current, places]);
   return (
     <div
+      ref={strip}
       className="reel"
       aria-label={t.list}
       role="group"
       onScroll={(e) => {
         const el = e.currentTarget;
         const first = el.firstElementChild as HTMLElement;
-        if (first)
-          highlight?.(
-            places[Math.round(el.scrollLeft / (first.offsetWidth + 12))]?.id ??
-              '',
-          );
+        if (first) {
+          const id =
+            places[Math.round(el.scrollLeft / (first.offsetWidth + 12))]?.id;
+          if (id && id !== current) {
+            lastScroll.current = id;
+            highlight?.(id);
+          }
+        }
       }}
     >
       {places.map((p) => {
         const info = story(p, lang);
         return (
-          <button
+          <div
             key={p.id}
+            className="reel-tile"
             aria-current={active === p.id || undefined}
-            onClick={() => select(p)}
-            onFocus={() => highlight?.(p.id)}
           >
-            <Photo tile={info.tile} />
-            <span>
-              <strong>{info.title}</strong>
-              <span>{info.address}</span>
-              <Bill p={p} />
-            </span>
-            <ChevronRight />
-          </button>
+            <button
+              className="reel-open"
+              title={t.swipe}
+              onPointerDown={(e) => {
+                if (!e.isPrimary || e.button !== 0) return;
+                gesture.current = {
+                  pointer: e.pointerId,
+                  x: e.clientX,
+                  y: e.clientY,
+                };
+                moved.current = false;
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                const g = gesture.current;
+                if (!g || e.pointerId !== g.pointer) return;
+                const dy = Math.max(0, g.y - e.clientY);
+                if (dy > 8) moved.current = true;
+                if (
+                  dy > Math.abs(g.x - e.clientX) &&
+                  !matchMedia('(prefers-reduced-motion:reduce)').matches
+                )
+                  e.currentTarget.parentElement!.style.transform =
+                    'translateY(-' + Math.min(24, dy * 0.35) + 'px)';
+              }}
+              onPointerUp={(e) => {
+                const g = gesture.current;
+                if (!g || g.pointer !== e.pointerId) return;
+                const dy = g.y - e.clientY;
+                if (dy >= 42 && dy > Math.abs(g.x - e.clientX)) {
+                  moved.current = true;
+                  expand(p);
+                }
+              }}
+              onLostPointerCapture={(e) => {
+                gesture.current = null;
+                e.currentTarget.parentElement!.style.removeProperty(
+                  'transform',
+                );
+              }}
+              onClick={(e) => {
+                if (!moved.current || !e.detail) select(p);
+                moved.current = false;
+              }}
+              onFocus={(e) => {
+                if (e.currentTarget.matches(':focus-visible'))
+                  highlight?.(p.id);
+              }}
+            >
+              <Photo tile={info.tile} />
+              <span className="reel-text">
+                <strong>{info.title}</strong>
+                <span>{info.address}</span>
+                <span className="reel-price">
+                  <Bill p={p} />
+                  {p.distanceMeters !== null && (
+                    <small>{length(p.distanceMeters)}</small>
+                  )}
+                </span>
+              </span>
+            </button>
+            <HeartButton id={p.id} name={info.title} />
+            {p.distanceMeters === null && (
+              <button
+                className="distance-prompt"
+                onClick={point}
+                aria-label={t.choose}
+                title={t.choose}
+              >
+                <Navigation />
+              </button>
+            )}
+          </div>
         );
       })}
     </div>

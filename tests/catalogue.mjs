@@ -18,6 +18,7 @@ try {
   });
   await p.goto(host);
   await p.locator('.browse').dblclick();
+  await p.click('.tab-list');
   await p.waitForSelector('.rows .row');
   await p.waitForSelector('.marker button');
   assert.equal(queries.length, 1);
@@ -35,6 +36,7 @@ try {
   await p.waitForSelector('dialog [data-place$="006"]');
   await p.keyboard.press('Escape');
   await p.waitForSelector('dialog', { state: 'hidden' });
+  await p.click('.tab-map');
   await p.click('.zoom button:first-child');
   await p.click('.tab-table');
   await p.click('.tab-map');
@@ -45,6 +47,7 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 680));
     await route.continue().catch(() => {});
   });
+  await p.click('.tab-list');
   await p.fill('.search input', 'зерно');
   await p.waitForTimeout(300);
   await p.fill('.search input', 'Тісто');

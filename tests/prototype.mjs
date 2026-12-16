@@ -41,7 +41,7 @@ async function fit(p) {
     await p.evaluate(() => {
       const errors = [];
       for (const el of document.querySelectorAll(
-        'html,.top,.catalog,.tools,.scroller,.panel-body,.choices,.summary',
+        'html,.welcome-head,.journey,.floating-bar,.catalog,.tools,.scroller,.panel-body,.choices,.summary',
       )) {
         if (el.scrollWidth - el.clientWidth > 1)
           errors.push([el.className, el.clientWidth, el.scrollWidth]);
@@ -73,17 +73,18 @@ async function testSizes() {
     await $('.submit').tap();
     await p.waitForSelector('.layout');
     for (const language of ['English', 'Українська']) {
-      await $(
-        width <= 820 ? '.map-filters:visible,.filter:visible' : '.filter',
-      ).tap();
+      await $('.map-filters').tap();
       await $('dialog[open]').getByLabel(language).tap();
       await fit(p);
       await p.keyboard.press('Escape');
       await p.waitForSelector('dialog[open]', { state: 'detached' });
-      const current = language === 'English' ? 'Coffee' : 'Кава';
+      assert.equal(
+        await $('.tools [data-category=coffee]').textContent(),
+        language === 'English' ? 'Coffee' : 'Кава',
+      );
       assert.equal(
         await $('.tools .choices')
-          .getByRole('button', { name: current, exact: true })
+          .locator('[data-category=coffee]')
           .getAttribute('aria-pressed'),
         'true',
       );
@@ -107,35 +108,38 @@ async function touchRegression() {
       touchPoints: x === undefined ? [] : [{ x, y }],
     });
 
-  await p.waitForTimeout(360);
-  const control = p.locator('.dial');
+  await p.click('.next-step');
+  await p.click('.next-step');
+  await p.waitForTimeout(430);
+  const control = p.locator('.radar');
   await control.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const a = await control.boundingBox();
   const cx = a.x + a.width / 2,
     cy = a.y + a.width / 2;
-  const startTouch = () => send('touchStart', cx, a.y + (a.width * 28) / 216);
-  const radius = () => p.locator('.dial [role]').getAttribute('aria-valuetext');
+  const startTouch = () => send('touchStart', cx, cy);
+  const radius = () => p.locator('.radar').getAttribute('aria-valuetext');
   await startTouch();
-  await send('touchMove', cx + 50, cy);
+  await send('touchMove', cx + a.width * 0.405, cy);
   await p.waitForTimeout(90);
   assert.equal(await radius(), '4,5 км');
   await send('touchCancel');
   await p.waitForTimeout(90);
   assert.equal(await radius(), 'Без обмежень');
   await startTouch();
-  await send('touchMove', cx + 50, cy);
+  await send('touchMove', cx + a.width * 0.405, cy);
   await send('touchEnd');
   await p.waitForTimeout(90);
   assert.equal(await radius(), '4,5 км');
   const before = await p.evaluate(() => window.scrollY);
   await send('touchStart', cx, cy);
-  for (let j = 1; j <= 6; j++) await send('touchMove', cx, cy + j * 12);
+  for (let j = 1; j <= 6; j++)
+    await send('touchMove', cx, cy + j * a.width * 0.045);
   await send('touchEnd');
   await p.waitForTimeout(200);
-  assert((await p.evaluate(() => window.scrollY)) < before);
-  assert.equal(await radius(), '4,5 км');
+  assert((await p.evaluate(() => window.scrollY)) === before);
+  assert.equal(await radius(), '3 км');
   await p.close();
-  console.log('V2 touch arc, cancellation and scroll through centre');
+  console.log('V2 radial touch, cancellation and ring capture');
 }
 async function runFlow() {
   const p = await start(390, 844);
@@ -148,13 +152,14 @@ async function runFlow() {
     await check(s);
   };
   await $('.cuisines button').first().tap();
-  await p.waitForTimeout(380);
-  const line = $('.line');
+  await $('.next-step').tap();
+  await p.waitForTimeout(420);
+  const line = $('.range-line');
   const rect = await line.boundingBox();
   const { mouse, keyboard } = p;
-  const x = rect.x + 14 + ((rect.width - 28) * 3) / 19,
+  const x = rect.x + 14 + (rect.width - 28) * 0.2,
     y = rect.y + 24;
-  await mouse.move(rect.x + 15, y);
+  await mouse.move(rect.x + rect.width - 15, y);
   await mouse.down();
   await mouse.move(x, y, { steps: 8 });
   await mouse.up();
@@ -165,24 +170,26 @@ async function runFlow() {
   await keyboard.press('Escape');
   await mouse.up();
   await text('.budget .amount', /200 грн/);
-  const arc = $('.dial [role]');
+  await $('.next-step').tap();
+  await p.waitForTimeout(420);
+  const arc = $('.radar');
   const a = await arc.boundingBox();
   const ax = a.x + a.width / 2,
-    ay = a.y + (a.width * 28) / 216;
+    ay = a.y + a.width * 0.2525;
   await mouse.click(ax, ay);
-  await text('.dial', /2,75 км/);
+  await text('.distance .amount', /2,75 км/);
   await arc.press('End');
-  await text('.dial', /5 км/);
+  await text('.distance .amount', /5 км/);
   await arc.press('Home');
   await arc.press('ArrowUp');
   await $('.distance .step').last().tap();
-  await text('.dial', /1 км/);
+  await text('.distance .amount', /1 км/);
   await mouse.move(ax, ay);
   await mouse.down();
   await mouse.move(ax + 150, ay);
   await keyboard.press('Escape');
   await mouse.up();
-  await text('.dial', /1 км/);
+  await text('.distance .amount', /1 км/);
   console.log('V2 pointer drag, keyboard, cancellation, step');
 
   await $('.submit').click();
@@ -193,6 +200,7 @@ async function runFlow() {
   await check('.layout');
   assert.equal(await p.evaluate(() => history.state.step), 1);
   await back('.submit:focus');
+  await $('.next-step').tap();
   await text('.budget .amount', /200 грн/);
   await $('.submit').click();
   await check('.marker button');
@@ -281,7 +289,7 @@ async function runFlow() {
   await check('.catalog .message');
   await $('.catalog .message button').click();
   await p.waitForSelector('.catalog .skeleton', { state: 'hidden' });
-  await $('.search button').click();
+  await $('.search button:has(.lucide-x)').click();
   await check('.row');
   await p.context().clearPermissions();
   await $('.tab-map').tap();
@@ -317,6 +325,7 @@ async function desktop() {
     $ = (s) => p.locator(s);
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await $('.browse').click();
+  await $('.tab-list').click();
   await p.waitForSelector('.row');
   await p.keyboard.press('Control+k');
   await checkFocus('.search input');
@@ -327,14 +336,15 @@ async function desktop() {
   await p.waitForFunction(() => document.querySelectorAll('.row').length === 1);
   await $('.search input').fill('Михайлівська');
   await p.waitForFunction(() => document.querySelectorAll('.row').length === 2);
-  await $('.search button').click();
+  await $('.search button:has(.lucide-x)').click();
   await p.waitForSelector('.row[data-place$="002"]');
   await $('.row').first().focus();
   await p.keyboard.press('ArrowDown');
   await checkFocus('[data-place$="002"]');
-  await $('.zoom button').first().click();
+  await $('.tab-map').click();
+  await $('.renderer canvas').press('+');
   await $('.renderer canvas').press('ArrowRight');
-  await $('.zoom button').nth(2).click();
+  await $('.renderer canvas').press('-');
   await $('.tab-table').click();
   await $('th button').nth(1).click();
   const first = async () =>

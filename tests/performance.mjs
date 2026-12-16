@@ -36,6 +36,8 @@ try {
   for (const run of [cold, warm]) {
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: run === cold });
     for (let i = 0; i < 5; i++) {
+      if (p.url().startsWith(host))
+        await p.evaluate(() => sessionStorage.removeItem('fynway.quick.shown'));
       await p.goto(host, { waitUntil: 'domcontentloaded' });
       await p.waitForSelector('.submit');
       run.push(await p.evaluate(() => Math.round(performance.now())));
@@ -50,9 +52,11 @@ try {
   }
   await p.evaluate(() => document.fonts.ready);
   await p.locator('[data-category=coffee]').tap();
-  await p.locator('.line input').first().press('Home');
+  await p.click('.next-step');
+  await p.locator('.range-line input').last().press('Home');
   for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight');
-  await p.locator('.dial [role=slider]').press('Home');
+  await p.click('.next-step');
+  await p.locator('.radar').press('Home');
   for (let i = 0; i < 2; i++) await p.keyboard.press('ArrowRight');
   await p.click('.point');
   await p.click('.demo-point');

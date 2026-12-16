@@ -1037,11 +1037,11 @@ tbody tr {
   }
 }
 @media (max-height: 520px) {
-  .fyn {
-    min-height: 540px;
+  .fyn.explore {
+    min-height: 312px;
   }
-  .view-map .mapbox {
-    min-height: 320px;
+  .fyn.explore .catalog {
+    overflow-y: auto;
   }
 }
 
@@ -1292,9 +1292,6 @@ tbody tr {
   }
 }
 @media (max-height: 520px) and (min-width: 821px) {
-  .fyn {
-    min-height: 380px;
-  }
   .top {
     height: 64px;
     padding-block: 8px;
@@ -1332,31 +1329,16 @@ tbody tr {
   pointer-events: none;
   position: fixed;
   inset: 0;
-  display: flex;
   z-index: 12;
-  overflow: hidden;
+  background: #0a3cff;
+  animation: enter-map 0.34s var(--ease) both;
 }
-.parting i {
-  width: 50%;
-  background: white;
-  border-right: 6px solid var(--blue);
-  border-radius: 0 8% 12% 0;
-  animation: curtain 0.38s cubic-bezier(0.32, 0.82, 0.24, 1) both;
-}
-.parting i + i {
-  border: 0;
-  border-left: 6px solid var(--blue);
-  border-radius: 12% 0 0 8%;
-  --out: 102%;
-}
-@keyframes curtain {
+@keyframes enter-map {
   from {
-    transform: translateX(0);
     opacity: 0.96;
   }
   to {
-    transform: translateX(var(--out, -102%));
-    opacity: 0.1;
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
