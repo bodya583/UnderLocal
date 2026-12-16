@@ -128,7 +128,7 @@ export function budgetText(
   if (low) return t.fromBill + ' ' + price(low);
   return high ? t.cap + ' ' + price(high) : t.limit;
 }
-export const maxBill = 2_000_000;
+export const maxBill = 1_000_000;
 // Keep the everyday 0–1000 UAH range easy to reach on a narrow screen.
 const knee = limits.averageBillMaxMinor.max;
 const share = 0.6;
@@ -145,6 +145,9 @@ export function Budget({ value, update }: Input) {
     { t, price } = copy;
   const { step } = limits.averageBillMaxMinor;
   const max = maxBill;
+  const maxLabel = (max / 100).toLocaleString(
+    copy.lang === 'uk' ? 'uk-UA' : 'en-GB',
+  );
 
   const low = value.averageBillMinMinor ?? 0,
     high = value.averageBillMaxMinor ?? max;
@@ -315,19 +318,22 @@ export function Budget({ value, update }: Input) {
             <input
               type="text"
               inputMode="numeric"
-              maxLength={5}
               aria-label={t.bill + ' · ' + labels[i] + ' (' + t.currency + ')'}
-              placeholder={i ? '∞' : '0'}
+              placeholder={i ? maxLabel : '0'}
               value={
                 typing?.side === i
                   ? typing.raw
                   : (i && !value.averageBillMaxMinor) || !n
                     ? ''
-                    : String(n / 100)
+                    : n === max
+                      ? maxLabel
+                      : String(n / 100)
               }
               onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => {
-                const raw = e.target.value.replace(/\D/g, '');
+                const digits = e.target.value.replace(/\D/g, '');
+                const raw =
+                  Number(digits) > max / 100 ? String(max / 100) : digits;
                 edit({ side: i, raw });
               }}
               onBlur={() => {

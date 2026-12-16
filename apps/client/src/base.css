@@ -108,15 +108,25 @@ h1:focus {
   stroke-width: 1.8;
 }
 .brand {
+  position: relative;
   display: inline-block;
   flex: none;
   width: 166px;
   aspect-ratio: 527 / 95;
 }
-.brand img {
+.brand-name {
   width: 100%;
   height: auto;
   display: block;
+  /* Keep only the lettering, which starts at x=108 in the 527-unit logo. */
+  clip-path: inset(0 0 0 20%);
+}
+.brand-pin {
+  position: absolute;
+  top: -5%;
+  left: -1%;
+  height: 110%;
+  width: auto;
 }
 h1,
 h2,

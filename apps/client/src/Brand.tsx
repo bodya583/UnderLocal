@@ -6,8 +6,9 @@ import './base.css';
 const logos = {
   wordmark: '/fynway-logo-color.svg',
   white: '/fynway-logo-white.svg',
-  mark: '/fynway-mark-blue.svg',
-  icon: '/fynway-app-icon.svg',
+  mark: '/fynway-pin-blue.svg',
+  whiteMark: '/fynway-pin-white.svg',
+  icon: '/fynway-pin-app-icon.svg',
 };
 
 export function Brand({
@@ -19,7 +20,7 @@ export function Brand({
     return (
       <>
         <link rel="icon" type="image/svg+xml" href={logos.icon} />
-        <link rel="apple-touch-icon" href="/fynway-touch.png" />
+        <link rel="apple-touch-icon" href="/fynway-pin-touch.png" />
       </>
     );
   if (variant === 'mark')
@@ -29,12 +30,21 @@ export function Brand({
   return (
     <span className="brand">
       <img
+        className="brand-name"
         src={logos[variant]}
         width="527"
         height="95"
         alt="Fynway"
         fetchPriority="high"
         draggable="false"
+      />
+      <img
+        className="brand-pin"
+        src={variant === 'white' ? logos.whiteMark : logos.mark}
+        width="95"
+        height="95"
+        alt=""
+        draggable={false}
       />
     </span>
   );

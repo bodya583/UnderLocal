@@ -170,7 +170,17 @@ async function runFlow() {
   await $('.next-step').tap();
   await p.waitForTimeout(420);
   await text('.budget .amount', /Без обмежень/);
-  assert.equal(await $('.bounds input').last().inputValue(), '');
+  const upper = $('.bounds input').last();
+  assert.equal(await upper.inputValue(), '');
+  assert.match(await upper.getAttribute('placeholder'), /^10\s000$/);
+  assert.equal(
+    await $('.range-line input').last().getAttribute('max'),
+    '1000000',
+  );
+  await upper.fill('15 000');
+  await upper.press('Enter');
+  await text('.budget .amount', /10\s000 грн/);
+  await $('.budget .remove').tap();
   assert.equal(
     await $('.range-fill').evaluate(
       (el) => getComputedStyle(el).backgroundColor,
@@ -423,8 +433,12 @@ async function desktop() {
   await $('.go-home').click();
   await p.waitForSelector('.welcome');
   assert.equal(
-    await $('.brand img').getAttribute('src'),
+    await $('.brand-name').getAttribute('src'),
     '/fynway-logo-white.svg',
+  );
+  assert.equal(
+    await $('.brand-pin').getAttribute('src'),
+    '/fynway-pin-white.svg',
   );
   console.log(
     'Desktop search, selection, keys, null ordering, clipboard, pan, zoom and home',

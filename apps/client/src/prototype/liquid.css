@@ -85,9 +85,6 @@
   color: var(--text);
   opacity: 1;
 }
-.bounds label:last-child input::placeholder {
-  font-size: 1.2rem;
-}
 .price-band .labelrow .amount {
   position: static;
   transform: none;
@@ -358,10 +355,6 @@
 }
 .fyn .filters .bounds label:focus-within {
   outline: 2px solid var(--blue);
-}
-.fyn .price-band .bounds label:last-child input::placeholder {
-  font-size: 1.4rem;
-  line-height: 1;
 }
 .fyn .filters .labelrow .amount {
   white-space: normal;
