@@ -1,6 +1,11 @@
-import { useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
 import {
-  categories,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent,
+  type KeyboardEvent,
+} from 'react';
+import {
   limits,
   type Filters as SearchFilters,
 } from '@underlocal/contracts/fynway';
@@ -13,11 +18,11 @@ import {
   LocateFixed,
   Check,
 } from 'lucide-react';
-import { CategoryArt } from './CategoryArt';
+import { CategoryArt, FoodIllustration } from './CategoryArt';
 export { CategoryArt } from './CategoryArt';
 import { useCopy } from './locale';
 
-export type Category = NonNullable<SearchFilters['category']>;
+import { searchChoices, menuChoice, type Category } from './searchChoices';
 export type Filters = SearchFilters & {
   averageBillMinMinor?: number | null;
   picks?: Category[];
@@ -25,7 +30,11 @@ export type Filters = SearchFilters & {
 export const chosen = (value: Filters) =>
   value.picks ?? (value.category ? [value.category] : []);
 export function withPicks(keys: Category[]) {
-  return { category: keys.length === 1 ? keys[0] : null, picks: keys };
+  const single = keys.length === 1 ? keys[0] : null;
+  return {
+    category: single && !menuChoice(single) ? single : null,
+    picks: keys,
+  };
 }
 export const blank: Filters = {
   category: null,
@@ -57,8 +66,10 @@ export function Choices({
           {t.all}
         </button>
       )}
-      {categories
-        .filter((c) => !available || available.includes(c.key))
+      {searchChoices
+        .filter(
+          (c) => !available || menuChoice(c.key) || available.includes(c.key),
+        )
         .map((c) => {
           const active = keys.includes(c.key);
           return (
@@ -74,7 +85,11 @@ export function Choices({
                 )
               }
             >
-              <CategoryArt kind={c.key} />
+              {hero ? (
+                <FoodIllustration kind={c.key} />
+              ) : (
+                <CategoryArt kind={c.key} />
+              )}
               <span>{c.label[lang]}</span>
               {active && hero && (
                 <i className="picked">
@@ -344,36 +359,6 @@ export function Budget({ value, update }: Input) {
   );
 }
 
-// Polar positions are decorative. The sweep starts at twelve o'clock.
-// Its x control points are 1/3 and 2/3, so time maps directly to t.
-const blips = (
-  [
-    [0.083, 52],
-    [0.148, 27],
-    [0.213, 75],
-    [0.318, 48],
-    [0.394, 78],
-    [0.515, 69],
-    [0.605, 80],
-    [0.702, 55],
-    [0.773, 15],
-    [0.838, 78],
-    [0.906, 39],
-  ] as const
-).map(([t, distance]) => {
-  const progress =
-    3 * (1 - t) * (1 - t) * t * 0.28 + 3 * (1 - t) * t * t * 0.72 + t ** 3;
-  const angle = 2 * Math.PI * progress;
-  return {
-    distance,
-    style: {
-      left: 50 + (Math.sin(angle) * distance) / 2 + '%',
-      top: 50 - (Math.cos(angle) * distance) / 2 + '%',
-      animationDelay: 'calc(' + (t - 1) + ' * var(--period))',
-    },
-  };
-});
-
 function RadarFace({
   radius,
   angle,
@@ -385,95 +370,102 @@ function RadarFace({
   display: string;
   limited: boolean;
 }) {
-  const { t } = useCopy();
-  // Leave the drag handle clear when it crosses the lower readout.
-  const handleY = Math.sin(angle) * radius;
-  const moveReadout =
-    handleY > 14 && handleY < 54 && Math.abs(Math.cos(angle) * radius) < 42;
+  // Keep the reading clear of both the small rings and a downward drag.
+  const guides = useId();
+  const offset =
+    radius >= 54 ? Math.min(42, radius - 21) : Math.max(44, radius + 17);
+  const above = Math.sin(angle) > 0.5;
+  const reading = above ? -offset : offset;
+  const rotation = 'rotate(' + (angle * 180) / Math.PI + ' 100 100)';
   return (
     <>
       <svg viewBox="0 0 200 200" aria-hidden="true">
-        <g fill="none" stroke="currentColor" strokeWidth=".65">
-          {[18, 36, 54, 72, 90].map((r) => (
-            <circle key={r} cx="100" cy="100" r={r} />
-          ))}
-          {Array.from({ length: 60 }, (_, i) => (
-            <path
-              key={i}
-              transform={'rotate(' + i * 6 + ' 100 100)'}
-              d={i % 5 === 0 ? 'M100 3V8' : 'M100 4V6'}
-            />
-          ))}
-        </g>
-        <g
-          className="radius-disc"
-          style={{ transform: 'scale(' + radius / 90 + ')' }}
-        >
-          <circle
-            cx="100"
-            cy="100"
-            r="90"
-            fill="#4e9cff"
-            fillOpacity=".2"
-            stroke="#aae2ff"
-            strokeWidth="2"
-            vectorEffect="non-scaling-stroke"
-          />
-          {limited && (
-            <circle
-              className="ring-pulse"
-              cx="100"
-              cy="100"
-              r="90"
-              fill="none"
-              stroke="white"
-              strokeWidth="4"
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-        </g>
-      </svg>
-      <div aria-hidden="true" className="radar-scan">
-        <div className="radar-beam" />
-        {blips.map(({ distance, style }, i) => (
-          <i
-            className="blip"
-            key={i}
-            style={style}
-            data-visible={distance + 3 <= radius}
-          />
-        ))}
-      </div>
-      <svg viewBox="0 0 200 200" aria-hidden="true">
-        <g className="ring-labels" textAnchor="middle">
-          {[1, 2, 3, 4, 5].map((km) => (
-            <text key={km} x="100" y={100 - km * 18 + 2.6}>
-              {km} {t.km}
-            </text>
-          ))}
-        </g>
         <circle
           cx="100"
           cy="100"
-          r="3.4"
-          fill="white"
-          stroke="var(--deep)"
-          strokeWidth="1.4"
+          r="99"
+          fill="#fff"
+          fillOpacity=".07"
+          stroke="white"
+          strokeOpacity=".47"
+          strokeWidth=".85"
         />
-        <g transform={'rotate(' + (angle * 180) / Math.PI + ' 100 100)'}>
-          <circle
+        <mask id={guides}>
+          <rect width="200" height="200" fill="white" />
+          <rect
+            x="52"
+            y={100 + reading - 13}
+            width="96"
+            height="26"
+            rx="12"
+            fill="black"
+          />
+        </mask>
+        <g
+          mask={'url(#' + guides + ')'}
+          fill="none"
+          stroke="white"
+          strokeOpacity=".38"
+          strokeDasharray="1.5 4"
+          strokeLinecap="round"
+          strokeWidth="1"
+        >
+          <circle cx="100" cy="100" r="33" />
+          <circle cx="100" cy="100" r="82" />
+        </g>
+        <circle
+          className="radius-disc"
+          cx="100"
+          cy="100"
+          r="90"
+          style={{ transform: 'scale(' + radius / 90 + ')' }}
+          fill="white"
+          fillOpacity=".16"
+          stroke="white"
+          strokeWidth="3"
+          vectorEffect="non-scaling-stroke"
+        />
+        <g transform={rotation}>
+          <path
+            d={'M100 100h' + radius}
+            stroke="white"
+            strokeDasharray="1 4"
+            strokeLinecap="round"
+            strokeOpacity=".7"
+            strokeWidth="1.25"
+          />
+          <g
             className="radius-disc"
             style={{ transform: 'translateX(' + radius + 'px)' }}
-            cx="100"
-            cy="100"
-            r="5.4"
-            fill="white"
-            stroke="#0a3cff"
-            strokeWidth="2"
-          />
+          >
+            <circle
+              cx="100"
+              cy="100"
+              r={Math.min(8.5, radius * 0.55)}
+              fill="white"
+            />
+            <circle
+              cx="100"
+              cy="100"
+              r={Math.min(3.2, radius * 0.21)}
+              fill="#0a3cff"
+            />
+          </g>
         </g>
+        <path
+          fill="white"
+          d="M100 100c-1.5-2-4.3-4.3-4.3-6.1a4.3 4.3 0 1 1 8.6 0c0 1.8-2.8 4.1-4.3 6.1Z"
+        />
       </svg>
-      <span className="amount" data-lower={moveReadout} aria-hidden="true">
+      <span
+        aria-hidden="true"
+        className="amount"
+        data-limited={limited}
+        data-precise={display.length > 5}
+        style={{
+          transform: 'translate(-50%,calc(-50% + ' + reading / 2 + 'cqw))',
+        }}
+      >
         {display}
       </span>
     </>
@@ -483,7 +475,7 @@ function Distance({ value, update }: Input) {
   const { t, lang } = useCopy();
   const { min, max, step } = limits.radiusMeters;
   const n = value.radiusMeters;
-  const [angle, rotate] = useState(-0.72);
+  const [angle, rotate] = useState(-Math.PI / 5);
   const drag = useRef<{
     id: number;
     before: number | null;
@@ -561,7 +553,9 @@ function Distance({ value, update }: Input) {
     }
     e.preventDefault();
   }
-  const radius = ((n ?? max) / max) * 90;
+  // Leave room for the pin and handle at the smallest distances.
+  const scaled = ((n ?? max) / max) * 90;
+  const radius = scaled < 18 ? 9 + scaled / 2 : scaled;
   return (
     <section className="scale distance sweep">
       <div className="labelrow">

@@ -24,7 +24,8 @@ const frameId = () => crypto.randomUUID?.() ?? String(Date.now());
 import { parseRoute, serializeRoute } from '@underlocal/contracts/fynway';
 
 import { maxBill, withPicks, type Filters } from './Controls';
-import { categories, limits } from '@underlocal/contracts/fynway';
+import { searchChoices } from './searchChoices';
+import { limits } from '@underlocal/contracts/fynway';
 const once = 'fynway.quick.shown';
 function resume() {
   try {
@@ -51,8 +52,11 @@ const floor = amount('averageBillMinMinor');
 const validFloor = floor !== null && floor <= (upper ?? maxBill);
 if (params.has('averageBillMinMinor') && !validFloor)
   parsed.invalid.push('averageBillMinMinor');
-const keys = params.get('categories')?.split(',');
-const picks = categories.map((c) => c.key).filter((k) => keys?.includes(k));
+const keys = params
+  .get('categories')
+  ?.split(',')
+  .map((k) => (k === 'espresso' ? 'coffee' : k));
+const picks = searchChoices.map((c) => c.key).filter((k) => keys?.includes(k));
 export const initial = {
   ...parsed,
   filters: {
@@ -138,7 +142,7 @@ export function useScreens(filters: Filters, view: string, root = '/') {
                   selected:
                     current.screen === 'preview' ? (current.id ?? null) : null,
                 }) +
-                ((filters.picks?.length ?? 0) > 1
+                (!filters.category && filters.picks?.length
                   ? '&categories=' + filters.picks?.join(',')
                   : '') +
                 (filters.averageBillMinMinor

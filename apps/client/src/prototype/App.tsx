@@ -36,7 +36,7 @@ import {
   type Filters,
 } from './Controls';
 import { QuickSearch } from './QuickSearch';
-import { categories } from '@underlocal/contracts/fynway';
+import { searchChoices } from './searchChoices';
 import { useCopy } from './locale';
 import { RecordView } from './Record';
 import { Panel } from './Panels';
@@ -510,7 +510,7 @@ export default function Discovery() {
             <div className="mapbox">
               {view === 'map' && keys.length > 0 && (
                 <div className="selected-kinds">
-                  {categories
+                  {searchChoices
                     .filter((c) => keys.includes(c.key))
                     .map((c) => (
                       <button

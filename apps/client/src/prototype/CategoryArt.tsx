@@ -1,124 +1,115 @@
-// Matching silhouettes in a 120-unit grid, shared by the chooser and filters.
-function Cup() {
+import coffee from './coffee.svg';
+import lunch from './lunch.svg';
+import dessert from './dessert.svg';
+import breakfast from './breakfast.svg';
+import fastfood from './fastfood.svg';
+
+const artwork = { coffee, lunch, dessert, breakfast, fastfood };
+export function FoodIllustration({ kind }: { kind: keyof typeof artwork }) {
   return (
+    <span className={'food-art ' + kind} aria-hidden="true">
+      <img
+        src={artwork[kind]}
+        width={180}
+        height={180}
+        alt=""
+        draggable={false}
+      />
+    </span>
+  );
+}
+
+// One-colour silhouettes with transparent cutouts for compact filters and fallback icons.
+const illustrations = {
+  coffee: (
     <>
       <g
         className="steam"
         fill="none"
-        stroke="var(--paper)"
-        strokeWidth="4.5"
+        stroke="currentColor"
+        strokeWidth="5"
         strokeLinecap="round"
       >
-        <path d="M36 34C27 25 43 23 36 14" />
-        <path d="M55 32C44 21 62 18 55 8" />
-        <path d="M74 34C65 25 81 23 74 14" />
+        {[32, 46, 60].map((x) => (
+          <path key={x} d={`M${x} 27c-4-5 4-9 0-15`} />
+        ))}
       </g>
       <path
+        d="M70 44h8a11 11 0 1 1 0 22H66"
         fill="none"
-        stroke="var(--ice)"
-        strokeWidth="10"
-        d="M86 52h10a14 14 0 1 1 0 28H83"
+        stroke="currentColor"
+        strokeWidth="6"
       />
       <path
-        fill="var(--paper)"
-        d="M14 43Q14 40 18 40H91Q95 40 95 44V56Q95 87 70 96H39Q14 88 14 56Z"
+        fillRule="evenodd"
+        d="M15 39h60v13q0 24-23 24H38Q15 76 15 53Zm11 8a2.5 2.5 0 0 0 0 5h38a2.5 2.5 0 0 0 0-5Z"
       />
-      <path fill="var(--ice)" d="M14 50Q14 87 39 96H70Q38 91 32 50Z" />
-      <rect fill="var(--ink)" x="19" y="45" width="71" height="8" rx="4" />
-      <path
-        fill="var(--blue)"
-        d="M54 83 44 73C36 64 48 57 54 65C60 57 72 64 64 73Z"
-      />
-      <path fill="var(--ice)" d="M7 99H103Q99 109 86 109H24Q11 109 7 99Z" />
+      <rect x="7" y="82" width="85" height="6" rx="3" />
     </>
-  );
-}
-
-function Burger() {
-  return (
+  ),
+  fastfood: (
     <>
       <path
-        fill="var(--paper)"
-        d="M10 48C10 27 33 14 60 14S110 27 110 48Q110 52 105 52H15Q10 52 10 48Z"
+        fillRule="evenodd"
+        d="M12 42C13 25 28 12 50 12s37 13 38 30Zm22-15a2 2 0 0 0 2 4l5-3a2 2 0 0 0-2-4Zm19-6a2 2 0 0 0-2 4l5 2a2 2 0 0 0 2-4Zm11 9a2 2 0 0 0 2 4l4-2a2 2 0 0 0-2-4Z"
       />
       <path
-        fill="var(--ice)"
-        d="M10 48C10 34 19 25 34 19Q24 27 24 42H109L110 48Q110 52 105 52H15Q10 52 10 48Z"
-      />
-      <path
+        d="M9 53q8 7 16 0t16 0t17 0t17 0t16 0"
         fill="none"
-        stroke="var(--blue)"
+        stroke="currentColor"
+        strokeWidth="7"
         strokeLinecap="round"
-        strokeWidth="4.5"
-        d="M34 34l4-4M54 24l5 2M77 27l4 4M59 38l4-3M91 38l4 2"
       />
-      <path
-        fill="none"
-        stroke="var(--sky)"
-        strokeWidth="9"
-        strokeLinecap="round"
-        d="M11 63Q19 54 27 61T44 61T60 61T77 61T94 61Q101 55 109 62"
-      />
-      <rect x="9" y="71" width="102" height="18" rx="9" fill="var(--ink)" />
-      <path fill="var(--paper)" d="M18 70H99L80 84Q77 86 74 84L56 75H18Z" />
-      <path fill="var(--ice)" d="M12 93H108Q106 109 91 109H29Q14 109 12 93Z" />
-      <path
-        fill="var(--paper)"
-        d="M24 93H108Q106 101 98 101H34Q27 101 24 93Z"
-      />
+      <rect x="11" y="64" width="78" height="12" rx="6" />
+      <path d="M14 82h72q0 10-12 10H26Q14 92 14 82Z" />
     </>
-  );
-}
-
-function Cake() {
-  return (
+  ),
+  dessert: (
     <>
       <path
-        fill="var(--ice)"
-        d="M11 60 106 48V99Q106 107 99 107H15Q11 107 11 103Z"
-      />
-      <path fill="var(--paper)" d="M11 64H91V107H15Q11 107 11 103Z" />
-      <path fill="var(--ink)" d="M11 70H106V80H11ZM11 89H106V99H11Z" />
-      <path
-        fill="var(--sky)"
-        d="M11 60 90 36 106 48V70a6 6 0 0 1-12 0V64H62V75a6 6 0 0 1-12 0V64H11Z"
-      />
-      <path
-        fill="var(--paper)"
-        d="M10 56 75 32Q98 32 107 50L108 57Q108 60 104 60H42V71a6 6 0 1 1-12 0V60H13Q10 60 10 56Z"
-      />
-      <path fill="var(--ice)" d="M10 56 75 32Q96 32 106 49H36Z" />
-      <path
+        d="M65 35q0-14 10-17"
         fill="none"
-        stroke="var(--ink)"
-        strokeWidth="4"
-        strokeLinecap="round"
-        d="M70 31Q69 16 85 10"
-      />
-      <path fill="var(--sky)" d="M72 18Q57 20 52 7Q66 4 72 18" />
-      <circle fill="var(--ink)" cx="69" cy="34" r="12" />
-      <path
-        d="M63 33q1-4 5-5"
-        fill="none"
-        stroke="var(--ice)"
-        strokeWidth="3"
+        stroke="currentColor"
+        strokeWidth="5"
         strokeLinecap="round"
       />
+      <circle cx="63" cy="36" r="7.5" />
+      <path d="m10 58 80-20v11L10 69Zm0 16 80-20v27H10Z" />
+      <rect x="3" y="87" width="94" height="5.5" rx="2.75" />
     </>
-  );
-}
-
-export function CategoryArt({ kind }: { kind: string }) {
+  ),
+  breakfast: (
+    <>
+      <path
+        fillRule="evenodd"
+        d="M9 58C6 44 19 37 25 26C35 7 59 12 66 26C71 36 84 34 88 49C94 72 71 82 51 79C40 77 15 86 9 58ZM28 49a18 18 0 1 0 36 0 18 18 0 1 0-36 0Z"
+      />
+      <circle cx="46" cy="49" r="12.5" />
+      <rect x="6" y="86" width="88" height="5.5" rx="2.75" />
+    </>
+  ),
+  lunch: (
+    <>
+      <path
+        d="M36 31q-6-6 0-12t0-11M53 31q-6-6 0-12t0-11M65 44 88 16"
+        stroke="currentColor"
+        strokeWidth="6"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        fillRule="evenodd"
+        d="M6 47a44 12 0 0 1 88 0Q92 83 50 83T6 47ZM16 47a34 6 0 1 0 68 0 34 6 0 1 0-68 0"
+      />
+      <rect x="26" y="86" width="48" height="6" rx="3" />
+    </>
+  ),
+};
+export function CategoryArt({ kind }: { kind: keyof typeof illustrations }) {
   return (
     <span className={'food-art ' + kind} aria-hidden="true">
-      <svg viewBox="0 0 120 120" focusable="false">
-        {kind === 'coffee' ? (
-          <Cup />
-        ) : kind === 'dessert' ? (
-          <Cake />
-        ) : (
-          <Burger />
-        )}
+      <svg viewBox="0 0 100 100" fill="currentColor" focusable="false">
+        {illustrations[kind]}
       </svg>
     </span>
   );

@@ -153,7 +153,18 @@ async function runFlow() {
     await p.goBack();
     await check(s);
   };
-  assert.equal(await $('.cuisines .food-art > svg').count(), 3);
+  const art = $('.cuisines .food-art > img');
+  assert.equal(await art.count(), 5);
+  assert.deepEqual(await $('.cuisines button').allTextContents(), [
+    'Кава',
+    'Обід',
+    'Десерти',
+    'Сніданки',
+    'Фастфуд',
+  ]);
+  await art.evaluateAll((images) =>
+    Promise.all(images.map((image) => image.decode())),
+  );
   assert.equal(await $('head link[rel="icon"]').count(), 1);
   await $('.cuisines button').first().tap();
   await $('.next-step').tap();
@@ -187,14 +198,22 @@ async function runFlow() {
   const arc = $('.radar');
   const a = await arc.boundingBox();
   assert(a.width >= 0.85 * p.viewportSize().width);
-  assert.equal(await arc.locator('.ring-labels text').count(), 5);
+  assert.equal(
+    await arc
+      .locator('circle[stroke-dasharray],g[stroke-dasharray] circle')
+      .count(),
+    2,
+  );
   assert.equal(await arc.locator('.food-art').count(), 0);
-  await check('.radar .radar-beam');
+  await check('.radar .radius-disc');
   const ax = a.x + a.width / 2,
     ay = a.y + a.width * 0.2525;
   await mouse.click(ax, ay);
   await text('.radar .amount', /2,75 км/);
-  await check('.radar .ring-pulse');
+  assert.equal(
+    await arc.locator('.amount').getAttribute('data-limited'),
+    'true',
+  );
   await arc.press('End');
   await text('.distance .amount', /5 км/);
   await arc.press('Home');

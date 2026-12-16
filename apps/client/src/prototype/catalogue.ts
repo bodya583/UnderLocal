@@ -1,9 +1,11 @@
+import { menuChoice, menuKeys, type Category } from './searchChoices';
 import type { Filters } from './Controls';
 import { useState, useEffect, useRef } from 'react';
 import {
   limits,
   results,
   categoriesResponse,
+  menuResponse,
   type Results,
 } from '@underlocal/contracts/fynway';
 
@@ -51,6 +53,10 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
   const [loading, busy] = useState(false);
   const [changed, notice] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  const menuIndex = useRef({
+    version: '',
+    keys: new Map<string, Category[]>(),
+  });
   const last = useRef(filters);
   const timer = useRef<number | undefined>(undefined);
   async function load(previous?: Results) {
@@ -67,7 +73,9 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
       const extended =
         ceiling !== null && ceiling > limits.averageBillMaxMinor.max;
       if (extended) server.averageBillMaxMinor = null;
-      const local = extended || !!floor || (picks?.length ?? 0) > 1;
+      const dishes = picks?.filter(menuChoice) ?? [];
+      const local =
+        extended || !!floor || dishes.length > 0 || (picks?.length ?? 0) > 1;
       const params = {
         ...server,
         radiusMeters: filters.origin ? filters.radiusMeters : null,
@@ -107,14 +115,46 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
           }
           matches.push(...next.data);
         }
-        const filtered = matches.filter(
+        const withinBudget = matches.filter(
           (p) =>
             (!extended ||
               (p.averageBillMinor !== null && p.averageBillMinor <= ceiling)) &&
             (!floor ||
-              (p.averageBillMinor !== null && p.averageBillMinor >= floor)) &&
-            (!picks?.length ||
-              picks.some((key) => p.categoryKeys.includes(key))),
+              (p.averageBillMinor !== null && p.averageBillMinor >= floor)),
+        );
+        const matchesCategory = (p: Results['data'][number]) =>
+          !picks?.length || picks.some((key) => p.categoryKeys.includes(key));
+        // Only inspect published text menus when a dish was requested.
+        // Cache matching keys, never location or menu contents.
+        if (menuIndex.current.version !== version)
+          menuIndex.current = { version, keys: new Map() };
+        const index = menuIndex.current.keys;
+        if (dishes.length) {
+          const pending = withinBudget.filter(
+            (p) =>
+              !matchesCategory(p) &&
+              p.menuKind === 'structured' &&
+              !index.has(p.id),
+          );
+          for (let from = 0; from < pending.length; from += 4) {
+            await Promise.all(
+              pending.slice(from, from + 4).map(async (p) => {
+                const { data } = await read(
+                  'places/' + p.id + '/menu',
+                  menuResponse,
+                  signal,
+                );
+                if (data.placeId !== p.id) throw Error('Menu mismatch');
+                if (!signal.aborted) index.set(p.id, menuKeys(data));
+              }),
+            );
+            if (signal.aborted) return;
+          }
+        }
+        const filtered = withinBudget.filter(
+          (p) =>
+            matchesCategory(p) ||
+            dishes.some((key) => index.get(p.id)?.includes(key)),
         );
         next = {
           data: filtered,
