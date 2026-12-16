@@ -19,7 +19,7 @@ import {
   RotateCcw,
   MapPinOff,
 } from 'lucide-react';
-import { center as O, PointPicker } from './PointPicker';
+import { useLocationRequest, PointPicker } from './PointPicker';
 import { Saved, SavedFeedback, SavedLink } from './Saved';
 import { useTitle } from '../Shell';
 import type { PlaceSummary } from '@underlocal/contracts/fynway';
@@ -62,6 +62,10 @@ export default function Discovery() {
 
   const [draft, setDraft] = useState<Filters>(initial.filters);
   const [applied, setApplied] = useState<Filters>(initial.filters);
+  const gps = useLocationRequest((origin) => {
+    setDraft((d) => ({ ...d, origin }));
+    setApplied((a) => ({ ...a, origin }));
+  });
   const [mobile, setMobile] = useState(compact.matches);
   const [view, setView] = useState<'map' | 'table' | 'list'>(
     () => initial.view,
@@ -83,9 +87,12 @@ export default function Discovery() {
   const [hover, highlight] = useState('');
   const [spot, setSpot] = useState('');
   const [pickOnMap, picking] = useState(false);
+  const cancelRetry = useRef<(() => void) | undefined>(undefined);
   const [pickerFailed, failPicker] = useState(false);
   useEffect(() => {
     if (current.screen !== 'origin') {
+      cancelRetry.current?.();
+      cancelRetry.current = undefined;
       picking(false);
       failPicker(false);
     }
@@ -197,6 +204,7 @@ export default function Discovery() {
     open('results');
   }
   function locate(origin: Filters['origin']) {
+    gps.cancel();
     const change = origin ? { origin } : { origin: null, radiusMeters: null };
     if (!results || editing) update(change);
     else apply(change);
@@ -347,18 +355,6 @@ export default function Discovery() {
           <button className="city-choice" onClick={() => open('origin')}>
             <MapPin />
             {t.city}
-          </button>
-          {catalog?.meta.mode === 'demo' && (
-            <button className="demo" onClick={() => open('lab')}>
-              {t.shortDemo}
-            </button>
-          )}
-          <button
-            className="gear"
-            onClick={() => open('settings')}
-            aria-label={t.settings}
-          >
-            <Settings />
           </button>
         </header>
       )}
@@ -513,13 +509,6 @@ export default function Discovery() {
           </section>
           {mapVisible && (
             <div className="mapbox">
-              {catalog?.meta.mode === 'demo' && (
-                <button className="map-demo" onClick={() => open('lab')}>
-                  <i />
-                  {t.shortDemo}
-                </button>
-              )}
-
               {view === 'map' && keys.length > 0 && (
                 <div className="selected-kinds">
                   {categories
@@ -614,7 +603,6 @@ export default function Discovery() {
       {reveal && results && <div className="parting" aria-hidden="true" />}
       {(screen === 'home' || screen === 'results') && <SavedFeedback />}
       <Panel
-        demo={catalog?.meta.mode === 'demo'}
         screen={screen}
         back={back}
         close={close}
@@ -725,7 +713,10 @@ export default function Discovery() {
               ) : (
                 <button
                   className="secondary select-map"
-                  onClick={() => picking(true)}
+                  onClick={() => {
+                    gps.cancel();
+                    picking(true);
+                  }}
                 >
                   <MapIcon />
                   {t.onMap}
@@ -733,19 +724,11 @@ export default function Discovery() {
               ))}
             {pickerFailed && <p role="status">{t.mapFail}</p>}
             <PointPicker
-              active={screen === 'origin'}
-              choose={locate}
-              value={draft.origin}
+              status={gps.status}
+              locate={() => {
+                cancelRetry.current = gps.request(locate);
+              }}
             />
-            {catalog?.meta.mode === 'demo' && (
-              <button
-                className="secondary demo-point"
-                onClick={() => locate(O)}
-              >
-                <LocateFixed />
-                {t.use}
-              </button>
-            )}
             {(draft.origin || draft.radiusMeters) && (
               <button className="secondary" onClick={() => locate(null)}>
                 {draft.origin ? t.clear : t.remove}

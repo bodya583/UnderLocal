@@ -80,7 +80,7 @@ try {
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('request', (r) => requests.push(r.url()));
   await p.goto(host);
-  await p.waitForSelector('.submit');
+  await p.waitForSelector('.next-step');
   assert(
     !requests.some(
       (url) => url.includes('VectorMap') || url.includes('/Team-'),
@@ -90,7 +90,7 @@ try {
   const tile = p.waitForResponse(/\/assets\/zhytomyr-[\w-]+\.bin$/, {
     timeout: 12000,
   });
-  await p.click('.browse');
+  for (let i = 0; i < 3; i++) await p.click('.skip-step');
   await p.waitForSelector(
     '.maplibregl-ctrl-attrib a[href="https://www.openstreetmap.org/copyright"]',
   );

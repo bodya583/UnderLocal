@@ -27,7 +27,6 @@ export function VenuePage() {
             <ReceiptText />
             <CheckRange venue={venue} />
           </p>
-          <small>Демонстраційні дані</small>
         </>
       )}
     </section>

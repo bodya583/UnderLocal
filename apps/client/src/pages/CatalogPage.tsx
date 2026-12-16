@@ -21,7 +21,7 @@ export function CatalogPage() {
     <section>
       <p className="district-name">
         <MapPin />
-        Київ · демонстраційні дані
+        Київ
       </p>
       <h1>
         Каталог <em>закладів</em>

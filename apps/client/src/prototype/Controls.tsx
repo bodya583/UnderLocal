@@ -9,8 +9,6 @@ import {
   Radar,
   ChevronRight,
   LayoutGrid,
-  Minus,
-  Plus,
   RotateCcw,
   LocateFixed,
   Check,
@@ -115,10 +113,23 @@ export function budgetText(
   if (low) return t.fromBill + ' ' + price(low);
   return high ? t.cap + ' ' + price(high) : t.limit;
 }
+export const maxBill = 2_000_000;
+// Keep the everyday 0–1000 UAH range easy to reach on a narrow screen.
+const knee = limits.averageBillMaxMinor.max;
+const share = 0.6;
+const fraction = (n: number) =>
+  n <= knee
+    ? (share * n) / knee
+    : share + ((1 - share) * Math.log(n / knee)) / Math.log(maxBill / knee);
+const fromFraction = (f: number) =>
+  f <= share
+    ? (knee * f) / share
+    : knee * (maxBill / knee) ** ((f - share) / (1 - share));
 export function Budget({ value, update }: Input) {
   const copy = useCopy(),
     { t, price } = copy;
-  const { step, max } = limits.averageBillMaxMinor;
+  const { step } = limits.averageBillMaxMinor;
+  const max = maxBill;
 
   const low = value.averageBillMinMinor ?? 0,
     high = value.averageBillMaxMinor ?? max;
@@ -145,16 +156,18 @@ export function Budget({ value, update }: Input) {
   function pick(e: PointerEvent, begin = false) {
     const target = control.current!;
     const rect = target.getBoundingClientRect();
-    const amount = Math.min(
-      max,
-      Math.max(0, ((e.clientX - rect.left - 14) / (rect.width - 28)) * max),
+    const position = Math.max(
+      0,
+      Math.min(1, (e.clientX - rect.left - 14) / (rect.width - 28)),
     );
+    const amount = fromFraction(position);
     if (begin) {
       if (!e.isPrimary || e.button !== 0 || drag.current) return;
       e.preventDefault();
       const side = +(low === high && Math.abs(amount - low) < step / 2
         ? e.clientY > rect.top + rect.height / 2
-        : Math.abs(amount - high) <= Math.abs(amount - low) &&
+        : Math.abs(position - fraction(high)) <=
+            Math.abs(position - fraction(low)) &&
           (low !== high || amount >= low));
       target.querySelectorAll('input')[side].focus({ preventScroll: true });
       target.setPointerCapture(e.pointerId);
@@ -213,7 +226,7 @@ export function Budget({ value, update }: Input) {
           </button>
         )}
       </div>
-      <p className="hint">{active ? t.unknown : t.per}</p>
+      {active && <p className="hint">{t.unknown}</p>}
       <div
         className="range-line"
         ref={control}
@@ -236,9 +249,9 @@ export function Budget({ value, update }: Input) {
             style={{
               transform:
                 'translateX(' +
-                (low / max) * 100 +
+                fraction(low) * 100 +
                 '%) scaleX(' +
-                (high - low) / max +
+                (fraction(high) - fraction(low)) +
                 ')',
             }}
           />
@@ -248,9 +261,9 @@ export function Budget({ value, update }: Input) {
               style={{
                 transform:
                   'translate(calc(' +
-                  (n / max) * 100 +
+                  fraction(n) * 100 +
                   'cqw - 50%), -50%)' +
-                  (high - low <= step
+                  (fraction(high) - fraction(low) < 0.092
                     ? ' translateY(' + (i ? 10 : -10) + 'px) scale(.78)'
                     : ''),
               }}
@@ -280,9 +293,9 @@ export function Budget({ value, update }: Input) {
             <input
               type="text"
               inputMode="numeric"
-              maxLength={4}
+              maxLength={5}
               aria-label={t.bill + ' · ' + labels[i] + ' (' + t.currency + ')'}
-              placeholder={i ? '1 000' : '0'}
+              placeholder={i ? '20000' : '0'}
               value={
                 typing?.side === i
                   ? typing.raw
@@ -324,6 +337,19 @@ export function Budget({ value, update }: Input) {
   );
 }
 
+// Decorative category illustrations, independent of venue coordinates.
+const radarItems = [
+  ['coffee', -17, -12],
+  ['lunch', 22, 13],
+  ['dessert', 19, -32],
+  ['pizza', -30, 31],
+  ['lunch', -45, -38],
+  ['coffee', 31, 51],
+  ['pizza', 60, -16],
+  ['dessert', -66, 0],
+  ['coffee', 5, -68],
+  ['lunch', -5, 69],
+] as const;
 function Distance({ value, update }: Input) {
   const { t, lang } = useCopy();
   const { min, max, step } = limits.radiusMeters;
@@ -429,14 +455,6 @@ function Distance({ value, update }: Input) {
       </div>
       <p className="hint">{t.dragRadar}</p>
       <div className="radar-control">
-        <button
-          className="step"
-          disabled={n === min}
-          onClick={() => delta(-1)}
-          aria-label={t.less + ' · ' + t.radius}
-        >
-          <Minus />
-        </button>
         <div
           className="radar"
           ref={dial}
@@ -455,16 +473,11 @@ function Distance({ value, update }: Input) {
           onPointerCancel={(e) => stop(true, e.pointerId)}
           onLostPointerCapture={(e) => stop(true, e.pointerId)}
         >
-          <div className="scanner" aria-hidden="true" />
           <svg viewBox="0 0 200 200" aria-hidden="true">
             <g fill="none" stroke="currentColor">
               {[18, 36, 54, 72, 90].map((r) => (
                 <circle key={r} cx="100" cy="100" r={r} />
               ))}
-              <path
-                d="M10 100H190 M100 10V190 M36 36L164 164M36 164L164 36"
-                strokeDasharray="3 5"
-              />
               {Array.from({ length: 60 }, (_, i) => (
                 <path
                   key={i}
@@ -493,13 +506,6 @@ function Distance({ value, update }: Input) {
                 transform: 'rotate(' + angle + 'rad)',
               }}
             >
-              <path
-                d="M100 100h90"
-                className="radius-disc"
-                style={{ transform: 'scaleX(' + radius / 90 + ')' }}
-                stroke="var(--blue)"
-                strokeWidth="1.6"
-              />
               <circle
                 className="radius-disc"
                 style={{ transform: 'translateX(' + radius + 'px)' }}
@@ -520,15 +526,39 @@ function Distance({ value, update }: Input) {
               strokeWidth="2"
             />
           </svg>
+          <div
+            aria-hidden="true"
+            className="radar-icons"
+            style={{ clipPath: 'circle(' + radius / 2 + '% at center)' }}
+          >
+            {radius < 34 && (
+              <span
+                className="radar-food"
+                style={{
+                  left: '50%',
+                  top: '50%',
+                  width: Math.min(radius * 0.78, 16) + '%',
+                }}
+              >
+                <CategoryArt kind="coffee" />
+              </span>
+            )}
+            {radarItems.map(([kind, x, y], i) =>
+              Math.hypot(x, y) + 13 <= radius ? (
+                <span
+                  className="radar-food"
+                  key={i}
+                  style={{
+                    left: (100 + x) / 2 + '%',
+                    top: (100 + y) / 2 + '%',
+                  }}
+                >
+                  <CategoryArt kind={kind} />
+                </span>
+              ) : null,
+            )}
+          </div>
         </div>
-        <button
-          className="step"
-          disabled={n === max}
-          aria-label={t.more + ' · ' + t.radius}
-          onClick={() => delta(1)}
-        >
-          <Plus />
-        </button>
       </div>
     </section>
   );

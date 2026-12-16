@@ -39,7 +39,7 @@ try {
       if (p.url().startsWith(host))
         await p.evaluate(() => sessionStorage.removeItem('fynway.quick.shown'));
       await p.goto(host, { waitUntil: 'domcontentloaded' });
-      await p.waitForSelector('.submit');
+      await p.waitForSelector('.next-step');
       run.push(await p.evaluate(() => Math.round(performance.now())));
     }
     run.sort((a, b) => a - b);
@@ -59,7 +59,9 @@ try {
   await p.locator('.radar').press('Home');
   for (let i = 0; i < 2; i++) await p.keyboard.press('ArrowRight');
   await p.click('.point');
-  await p.click('.demo-point');
+  await p.context().setGeolocation({ latitude: 50.25, longitude: 28.65 });
+  await p.context().grantPermissions(['geolocation']);
+  await p.click('.gps-request');
   await p.waitForSelector('dialog', { state: 'hidden' });
   await p.evaluate(() => {
     document.addEventListener(
@@ -84,6 +86,10 @@ try {
     }).observe(document.body, { subtree: true, childList: true });
   });
   for (let i = 0; i < 10; i++) {
+    if (i) {
+      await p.click('.next-step');
+      await p.click('.next-step');
+    }
     await p.click('.submit');
     await p.waitForSelector('.marker button');
     await p.waitForSelector('.parting', { state: 'detached' });
@@ -99,7 +105,7 @@ try {
     assert.equal(await p.locator('.renderer canvas').count(), 1);
     assert.equal(await p.locator('.catalog .row').count(), 1);
     await p.click('.go-home');
-    await p.waitForSelector('.submit');
+    await p.waitForSelector('.next-step');
     assert.equal(await p.locator('.renderer canvas,.parting').count(), 0);
   }
   console.log('10 cycles completed with one canvas and cleanup');

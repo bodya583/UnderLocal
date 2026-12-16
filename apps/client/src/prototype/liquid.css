@@ -273,38 +273,15 @@
     inset 0 0 0 1px #b5d2ff7a,
     0 4px 18px #1345ba0c;
 }
-.radar svg,
-.scanner {
+.radar svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
-.scanner {
-  inset: 5%;
-  width: 90%;
-  height: 90%;
-  border-radius: 50%;
-  background: conic-gradient(
-    transparent 0 74%,
-    #79e1ff36 83%,
-    #147eff59 99.5%,
-    #155fff 100%
-  );
-  animation: scan 6s cubic-bezier(0.4, 0.38, 0.65, 0.64) infinite;
-}
-@keyframes scan {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.radar:active .scanner {
-  opacity: 0.4;
-}
 @media (prefers-reduced-motion: reduce) {
   .liquid i,
-  .scanner,
   .range-fill:after {
     animation: none;
   }
@@ -445,13 +422,7 @@
 .instrument .radar:focus-visible {
   outline-color: white;
 }
-.instrument .step {
-  width: 44px;
-  height: 44px;
-  background: white;
-  color: var(--blue);
-  border-radius: 50%;
-}
+
 .instrument .point {
   display: flex;
   margin: 16px auto 0;
@@ -650,7 +621,74 @@
   .journey {
     padding-block: 0 6px;
   }
-  .journey .progress-head {
-    margin-block: 0;
+}
+
+.fyn .radar-control {
+  justify-content: center;
+}
+.radar-icons {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.radar-food {
+  position: absolute;
+  width: 15%;
+  transform: translate(-50%, -50%);
+  display: block;
+}
+.radar-food .food-art {
+  animation: serve-food 0.28s var(--spring) backwards;
+  filter: drop-shadow(0 2px 1px #15449226);
+}
+@keyframes serve-food {
+  from {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.fyn .bounds input::placeholder {
+  font-size: 1rem;
+}
+.fyn .filters .price-band .amount {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+@media (max-width: 400px) {
+  .fyn .price-band .bounds label {
+    padding: 0 7px;
+    gap: 3px;
+    font-size: 0.79rem;
+  }
+  .fyn .price-band .bounds input {
+    font-size: 1rem;
+  }
+  .fyn .filters .price-band .labelrow {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+}
+@media (max-width: 360px) {
+  .fyn .instrument .price-band .amount {
+    font-size: 1.18rem;
+  }
+  .fyn .filters .bounds {
+    gap: 4px;
+  }
+}
+@media (max-height: 760px) {
+  .journey:has(.radar) {
+    padding-top: 0;
+    padding-bottom: 8px;
+  }
+  .journey:has(.radar) .journey-actions {
+    gap: 0;
+  }
+  .journey:has(.radar) .skip-step {
+    min-height: 44px;
   }
 }

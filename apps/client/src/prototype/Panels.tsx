@@ -16,7 +16,6 @@ type Props = {
   back: () => void;
   close: () => void;
   nested: boolean;
-  demo?: boolean;
 };
 export function Panel(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -121,7 +120,7 @@ export function Panel(props: Props) {
         <div className={'panel-body ' + screen} key={screen}>
           {children}
           <footer>
-            <span>{props.demo ? t.lab : 'Fynway'}</span>
+            <span>Fynway</span>
             <Switch />
           </footer>
         </div>

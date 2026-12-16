@@ -5,7 +5,7 @@ export function FavoritesPage() {
     <section className="quiet">
       <Bookmark />
       <h1>Обране</h1>
-      <p>Тут поки порожньо. У деморежимі заклади не зберігаються.</p>
+      <p>Тут поки порожньо.</p>
       <Link className="primary" to="/">
         Переглянути заклади
         <ArrowRight />

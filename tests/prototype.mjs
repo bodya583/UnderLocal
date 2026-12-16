@@ -70,6 +70,8 @@ async function testSizes() {
     const $ = (s) => p.locator(s);
     await $('.cuisines button').first().tap();
     await fit(p);
+    await $('.next-step').tap();
+    await $('.next-step').tap();
     await $('.submit').tap();
     await p.waitForSelector('.layout');
     for (const language of ['English', 'Українська']) {
@@ -157,7 +159,7 @@ async function runFlow() {
   const line = $('.range-line');
   const rect = await line.boundingBox();
   const { mouse, keyboard } = p;
-  const x = rect.x + 14 + (rect.width - 28) * 0.2,
+  const x = rect.x + 14 + (rect.width - 28) * 0.12,
     y = rect.y + 24;
   await mouse.move(rect.x + rect.width - 15, y);
   await mouse.down();
@@ -182,7 +184,7 @@ async function runFlow() {
   await text('.distance .amount', /5 км/);
   await arc.press('Home');
   await arc.press('ArrowUp');
-  await $('.distance .step').last().tap();
+  await arc.press('ArrowUp');
   await text('.distance .amount', /1 км/);
   await mouse.move(ax, ay);
   await mouse.down();
@@ -194,14 +196,18 @@ async function runFlow() {
 
   await $('.submit').click();
   await check('dialog .notice');
-  await $('.origin .demo-point').click();
+  await p.context().setGeolocation({ latitude: 50.25, longitude: 28.65 });
+  await p.context().grantPermissions(['geolocation']);
+  await $('.origin .gps-request').click();
   await check('.point:has-text("Точку обрано")');
   await $('.submit').dblclick();
   await check('.layout');
   assert.equal(await p.evaluate(() => history.state.step), 1);
-  await back('.submit:focus');
+  await back('.next-step');
+  await check('#screen-start:focus');
   await $('.next-step').tap();
   await text('.budget .amount', /200 грн/);
+  await $('.next-step').tap();
   await $('.submit').click();
   await check('.marker button');
   assert.equal(await $('.rows [data-place]').count(), 1);
@@ -233,13 +239,13 @@ async function runFlow() {
   await swipe(-80);
   await check('.detail .actions');
   await back('.preview');
-  await $('.preview .secondary').tap();
+  await $('.preview [data-return=details]').tap();
   await $('.detail .primary').tap();
   await text('dialog .item', /123,45 грн/);
   await $('dialog').getByLabel('English').tap();
   await text('dialog .item', /UAH 123.45/);
   await back('.detail .primary:focus');
-  await back('.preview .secondary:focus');
+  await back('.preview [data-return=details]:focus');
   await back('.marker button:focus');
   await $('.map-filters').tap();
   await $('.budget .remove').tap();
@@ -309,7 +315,7 @@ async function runFlow() {
   console.log('V5 failed, empty, denied, menu states and locale persistence');
   await p.close();
   const locked = await start(320, 568, true);
-  await locked.locator('.demo').click();
+  await locked.locator('.city-choice').click();
   await locked.locator('dialog').getByLabel('English').click();
   await locked.waitForSelector('.storage');
   await locked.keyboard.press('Escape');
@@ -324,7 +330,7 @@ async function desktop() {
   const p = await start(1280, 800),
     $ = (s) => p.locator(s);
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await $('.browse').click();
+  for (let i = 0; i < 3; i++) await $('.skip-step').click();
   await $('.tab-list').click();
   await p.waitForSelector('.row');
   await p.keyboard.press('Control+k');

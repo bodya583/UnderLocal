@@ -5,10 +5,7 @@ export function LoginPage() {
     <section className="quiet">
       <LockKeyhole />
       <h1>Вхід</h1>
-      <p>
-        У деморежимі вхід недоступний. Переглядати заклади можна без облікового
-        запису.
-      </p>
+      <p>Вхід недоступний. Переглядати заклади можна без облікового запису.</p>
       <Link className="primary" to="/">
         Перейти до каталогу
         <ArrowRight />

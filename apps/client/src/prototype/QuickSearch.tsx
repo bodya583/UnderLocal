@@ -36,40 +36,20 @@ export function QuickSearch({
   }
   return (
     <section className="journey">
-      <div className="progress-head">
-        {step > 0 ? (
-          <button
-            className="prev-step"
-            onClick={() => go(step - 1)}
-            aria-label={t.back}
-          >
-            <ArrowLeft />
-          </button>
-        ) : (
-          <span />
-        )}
-        <div
-          className="stages"
-          role="progressbar"
-          aria-label={t.quick}
-          aria-valuetext={t.stepLabel + ' ' + (step + 1) + ' / 3'}
-          aria-valuenow={step + 1}
-          aria-valuemin={1}
-          aria-valuemax={3}
+      {step > 0 && (
+        <button
+          className="prev-step"
+          onClick={() => go(step - 1)}
+          aria-label={t.back}
         >
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={i <= step ? 'reached' : ''} />
-          ))}
-        </div>
-        <button className="skip-step" onClick={skip}>
-          {t.guestSkip}
+          <ArrowLeft />
         </button>
-      </div>
+      )}
       <div className="stage" data-step={step} key={step}>
         <h1 ref={heading} tabIndex={-1} id="screen-start">
           {[t.home, t.budgetTitle, t.radiusTitle][step]}
         </h1>
-        <p>{[t.intro, t.budgetNote, t.dragRadar][step]}</p>
+        {step === 2 && <p>{t.dragRadar}</p>}
         {value.q && (
           <button className="query" onClick={() => update({ q: '' })}>
             <Search />
@@ -101,13 +81,18 @@ export function QuickSearch({
             <ArrowRight />
           </button>
         )}
-        <button
-          className={'submit browse' + (step === 2 ? ' last' : '')}
-          data-return="submit"
-          onClick={() => show(value)}
-        >
-          <MapIcon />
-          {t.submit}
+        {step === 2 && (
+          <button
+            className="submit last"
+            data-return="submit"
+            onClick={() => show(value)}
+          >
+            <MapIcon />
+            {t.submit}
+          </button>
+        )}
+        <button className="skip-step" onClick={skip}>
+          {t.guestSkip}
         </button>
       </div>
     </section>

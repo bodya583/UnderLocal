@@ -252,7 +252,7 @@ export default function Portal() {
         <a href="/">
           <Brand />
         </a>
-        <span className="tag">{t.shortDemo}</span>
+
         <Switch />
         {session?.user && (
           <button
@@ -338,8 +338,8 @@ export default function Portal() {
                   </h2>
                   <p>
                     {w(
-                      'Деморежим. Використовуйте вигадані дані й окремий пароль.',
-                      'Demo only. Use fictional details and a unique password.',
+                      'Використовуйте вигадані дані й окремий пароль.',
+                      'Use fictional details and a unique password.',
                     )}
                   </p>
                   <label>
@@ -400,13 +400,13 @@ export default function Portal() {
                           'Уже є профіль? Увійти',
                           'Already registered? Sign in',
                         )
-                      : w('Створити демопрофіль', 'Create demo profile')}
+                      : w('Створити профіль', 'Create profile')}
                   </button>
                   {!register && (
                     <small>
                       {w(
-                        'Забули пароль? Для відновлення зверніться до адміністратора демоверсії.',
-                        'Contact the demo administrator to reset a forgotten password.',
+                        'Забули пароль? Для відновлення зверніться до адміністратора Fynway.',
+                        'Contact the Fynway administrator to reset a forgotten password.',
                       )}
                     </small>
                   )}
@@ -481,8 +481,8 @@ function Claim({
       </h2>
       <p>
         {w(
-          'Команда окремо перевіряє адресу й ваше право представляти саме цей заклад. У демоверсії ніхто не телефонуватиме. Документи не потрібні.',
-          'We check the address and your authority at this location separately. No calls or documents in the demo.',
+          'Команда окремо перевіряє адресу й ваше право представляти саме цей заклад. Дзвінки й документи не потрібні.',
+          'We check the address and your authority at this location separately. No calls or documents needed.',
         )}
       </p>
       <label>
@@ -588,8 +588,8 @@ function Dashboard({ home, send }: { home: Home; send: Send }) {
       ))}
       <p>
         {w(
-          'Не знайшли адресу? Нові заклади додає команда Fynway після окремої перевірки. Для перегляду відмови зверніться до адміністратора демоверсії.',
-          'Missing an address? The Fynway team checks and adds new venues separately. Contact the demo administrator to appeal.',
+          'Не знайшли адресу? Нові заклади додає команда Fynway після окремої перевірки. Для перегляду відмови зверніться до адміністратора Fynway.',
+          'Missing an address? The Fynway team checks and adds new venues separately. Contact the Fynway administrator to appeal.',
         )}
       </p>
     </div>

@@ -24,7 +24,15 @@ try {
   }
   await p.goto(root + '1');
   await p.waitForSelector('.weekly');
-  assert.equal(await p.locator('a[href*="google.com"]').count(), 0);
+  const route = new URL(await p.locator('.route-link').getAttribute('href'));
+  assert.equal(
+    route.origin + route.pathname,
+    'https://www.google.com/maps/dir/',
+  );
+  assert.equal(route.searchParams.get('api'), '1');
+  assert.equal(route.searchParams.get('destination'), '50.25,28.65');
+  assert(!route.searchParams.has('origin'));
+  await p.waitForSelector('.route-action small');
   await p.click('.switch [lang=en]');
   await p.click('[data-return=menu]');
   await p.getByText('Avocado toast', { exact: false }).waitFor();
@@ -33,6 +41,7 @@ try {
   await p.setViewportSize({ width: 1360, height: 820 });
   await p.goto(base + '/explore?view=list');
   await p.click('[data-place$="001"]');
+  await p.waitForSelector('.preview .route-link');
   await p.click('dialog [data-return=details]');
   await p.click('dialog [data-return=menu]');
   await p.getByText('UAH 123.45').waitFor();

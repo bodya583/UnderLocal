@@ -156,3 +156,30 @@ dialog .photo {
 .fyn .panel .settings-row:hover {
   border-color: #929aa9;
 }
+.route-action {
+  margin-block: 16px;
+}
+.preview .route-action {
+  margin-bottom: 0;
+}
+.route-action .route-link {
+  text-align: center;
+  padding: 10px 12px;
+  width: 100%;
+  min-height: 48px;
+  background: #fff;
+  color: var(--deep);
+  border: 1px solid #c7d5f9;
+  gap: 10px;
+  border-radius: 16px;
+}
+.route-action .route-link:hover {
+  background: var(--accent-soft);
+}
+.route-action small {
+  display: block;
+  margin: 7px auto 0;
+  text-align: center;
+  line-height: 1.35;
+  font-size: 0.8rem;
+}

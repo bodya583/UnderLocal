@@ -155,8 +155,8 @@ function Asset({
           <option value="">{w('Без фото', 'No image')}</option>
           <option value={menu ? 'fixture-menu' : 'fixture-food'}>
             {menu
-              ? w('Зразок меню', 'Demo menu')
-              : w('Демонстраційна страва', 'Demo dish')}
+              ? w('Зразок меню', 'Sample menu')
+              : w('Приклад страви', 'Sample dish')}
           </option>
         </select>
       </label>
@@ -301,7 +301,9 @@ export function Fields({
           <div className="pair">
             {(['lat', 'lng'] as const).map((key) => (
               <label key={key}>
-                {t[key]}
+                {key === 'lat'
+                  ? w('Широта', 'Latitude')
+                  : w('Довгота', 'Longitude')}
                 <input
                   type="number"
                   step="any"
@@ -582,7 +584,9 @@ export function Fields({
                           }
                         >
                           {demo ? (
-                            <option value="synthetic">{t.shortDemo}</option>
+                            <option value="synthetic">
+                              {w('Зразок', 'Sample')}
+                            </option>
                           ) : (
                             <>
                               <option value="field">

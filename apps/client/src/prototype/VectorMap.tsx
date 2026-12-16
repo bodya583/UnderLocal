@@ -56,27 +56,6 @@ function cityView(el: HTMLElement) {
 export function mapCenter() {
   return fromMap(camera.center);
 }
-function circle(o: Point, r: number) {
-  const rad = Math.PI / 180,
-    lat = o.lat * rad,
-    d = r / 6371000;
-  return Array.from({ length: 97 }, (_, i) => {
-    const angle = ((i % 96) * Math.PI) / 48;
-    const y = Math.asin(
-      Math.sin(lat) * Math.cos(d) +
-        Math.cos(lat) * Math.sin(d) * Math.cos(angle),
-    );
-    return [
-      o.lng +
-        Math.atan2(
-          Math.sin(angle) * Math.sin(d) * Math.cos(lat),
-          Math.cos(d) - Math.sin(lat) * Math.sin(y),
-        ) /
-          rad,
-      y / rad,
-    ];
-  });
-}
 type Props = {
   places: PlaceSummary[];
   active?: string;
@@ -203,8 +182,14 @@ function CityMap(props: Props & { retry: () => void }) {
     centeredOn = origin;
     lastRadius = radius;
     autoFrame = !origin;
-    if (origin && !radius) renderer.jumpTo({ center: toMap(origin) });
-    else if (origin && radius) {
+    if (origin && !radius) {
+      // A location far from the city must not hide the entire catalogue.
+      const nearby =
+        Math.abs(origin.lat - city[1]) < 0.025 &&
+        Math.abs(origin.lng - city[0]) < 0.04;
+      if (nearby) renderer.jumpTo({ center: toMap(origin) });
+      else renderer.jumpTo(cityView(renderer.getContainer()));
+    } else if (origin && radius) {
       const elem = renderer.getContainer();
       const size = Math.max(
         180,
@@ -233,44 +218,7 @@ function CityMap(props: Props & { retry: () => void }) {
     const collection = { type: 'FeatureCollection' as const, features };
     if (source) void source.setData(collection);
     else m.addSource('places', { type: 'geojson', data: collection });
-    const area = {
-      type: 'FeatureCollection' as const,
-      features:
-        origin && radius
-          ? [
-              {
-                type: 'Feature' as const,
-                properties: {},
-                geometry: {
-                  type: 'Polygon' as const,
-                  coordinates: [circle(origin, radius)],
-                },
-              },
-            ]
-          : [],
-    };
-    const ring = m.getSource<GeoJSONSource>('radius');
-    if (ring) void ring.setData(area);
-    else {
-      m.addSource('radius', { type: 'geojson', data: area });
-      m.addLayer({
-        id: 'area',
-        type: 'fill',
-        source: 'radius',
-        paint: { 'fill-color': '#0038fd', 'fill-opacity': 0.085 },
-      });
-      m.addLayer({
-        id: 'edge',
-        type: 'line',
-        source: 'radius',
-        paint: {
-          'line-color': '#0038fd',
-          'line-width': 2,
-          'line-dasharray': [3, 3],
-        },
-      });
-    }
-  }, [ready, places, origin, radius]);
+  }, [ready, places]);
   useEffect(() => {
     const m = map.current;
     const place = places.find((p) => p.id === props.focusPlace);

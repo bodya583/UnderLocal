@@ -25,8 +25,7 @@
 .fyn .mapbox .zoom,
 .fyn .mapbox .map-point,
 .fyn .mapbox .reel-tile,
-.fyn .selected-kinds button,
-.fyn .map-demo {
+.fyn .selected-kinds button {
   background: var(--glass);
   border: var(--glass-edge);
   box-shadow: var(--depth);
@@ -173,25 +172,6 @@
 .fyn .layout {
   padding-bottom: 0;
 }
-.fyn .map-demo {
-  position: absolute;
-  top: 18px;
-  right: 22px;
-  font-size: 0.78rem;
-  font-weight: 550;
-  min-height: 44px;
-  gap: 7px;
-  z-index: 3;
-  border-radius: 30px;
-  padding: 0 13px;
-}
-.map-demo i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--blue);
-  box-shadow: 0 0 0 3px #0a40ff12;
-}
 .fyn .mapbox .map-point {
   border-radius: 28px;
 }
@@ -337,9 +317,6 @@
   gap: 0;
 }
 
-.fyn .mapbox .map-demo {
-  min-height: 44px;
-}
 .fyn .settings .brand {
   max-width: 145px;
 }
@@ -434,10 +411,6 @@
   width: 22px;
   height: 22px;
   display: block;
-}
-.fyn .map-demo {
-  right: var(--side);
-  top: var(--bar);
 }
 .fyn .selected-kinds {
   display: flex;
@@ -693,9 +666,6 @@
   .fyn.view-list .mapbox .maplibregl-ctrl-bottom-left {
     left: clamp(380px, 38vw, 520px);
   }
-  .fyn.view-list .map-demo {
-    top: calc(var(--bar) + 60px);
-  }
   .fyn.view-map .selected-kinds {
     left: 50%;
     transform: translateX(-50%);
@@ -720,11 +690,7 @@
     opacity: 0;
   }
 }
-@media (max-width: 1190px) {
-  .fyn.view-map .map-demo {
-    top: calc(var(--bar) + 60px);
-  }
-}
+
 @media (max-width: 820px) {
   .fyn .floating-bar .search kbd,
   .fyn .mapbox .zoom {
@@ -743,10 +709,6 @@
     padding-inline: 8px;
     gap: 2px;
     font-size: 0.78rem;
-  }
-  .fyn .map-demo {
-    font-size: 0.75rem;
-    padding: 0 9px;
   }
   .fyn .catalog .rows li .row {
     padding-inline-start: 8px;
@@ -777,9 +739,6 @@
     font-size: 0.74rem;
     padding-inline: 5px;
   }
-  .fyn .map-demo i {
-    display: none;
-  }
 }
 @media (max-height: 560px) {
   .fyn .mapbox .reel {
@@ -794,11 +753,6 @@
   .fyn.with-map .mapbox .map-point {
     top: auto;
     bottom: 6px;
-  }
-  .fyn .map-demo {
-    top: auto;
-    bottom: 6px;
-    right: 90px;
   }
   .fyn.with-map .floating-bar {
     right: 72px;
@@ -841,9 +795,6 @@
 }
 .fyn.with-map:has(> .pending-point, > .invalid-filters) .floating-bar {
   position: relative;
-}
-.fyn.with-map:has(> .pending-point, > .invalid-filters) .map-demo {
-  top: 8px;
 }
 .fyn.with-map:has(> .pending-point, > .invalid-filters) .selected-kinds {
   top: 8px;
@@ -938,12 +889,6 @@
   .fyn.explore {
     --rail-center: max(108px, calc(50% - 30px));
   }
-  .fyn.with-map .layout .mapbox .map-demo {
-    height: 44px;
-    top: auto;
-    bottom: 6px;
-    right: 88px;
-  }
   .fyn.with-map.view-list .floating-bar {
     right: 8px;
     left: calc(clamp(380px, 38vw, 520px) + 8px);
@@ -1029,9 +974,6 @@
   .fyn.view-map .reel .photo {
     width: 54px;
     height: 62px;
-  }
-  .fyn.with-map.view-map .layout .mapbox .map-demo {
-    inset: auto auto 70px 10px;
   }
   .fyn.view-map .mapbox .maplibregl-ctrl-bottom-left {
     max-width: calc(48vw - 80px);

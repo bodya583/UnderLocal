@@ -47,7 +47,9 @@ try {
   await page.getByText('API unavailable').waitFor({ timeout: 7000 });
   await start();
   await page.getByText('Retry').click();
-  await page.getByText('API available · Demo data').waitFor({ timeout: 6000 });
+  await page
+    .getByText('API available · Sample data')
+    .waitFor({ timeout: 6000 });
   console.log('Health proxy, stopped API and restart verified');
 } finally {
   server?.kill();

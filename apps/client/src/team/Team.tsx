@@ -298,7 +298,7 @@ export default function Team() {
         <a href="/">
           <Brand />
         </a>
-        {demo && <span className="tag">{t.shortDemo}</span>}
+        {demo && <span className="tag">{w('Зразок', 'Sample')}</span>}
         <Switch />
         {authed && (
           <button

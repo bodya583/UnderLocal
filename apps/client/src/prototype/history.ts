@@ -23,8 +23,8 @@ type Frame = {
 const frameId = () => crypto.randomUUID?.() ?? String(Date.now());
 import { parseRoute, serializeRoute } from '@underlocal/contracts/fynway';
 
-import { withPicks, type Filters } from './Controls';
-import { categories } from '@underlocal/contracts/fynway';
+import { maxBill, withPicks, type Filters } from './Controls';
+import { categories, limits } from '@underlocal/contracts/fynway';
 const once = 'fynway.quick.shown';
 function resume() {
   try {
@@ -33,26 +33,31 @@ function resume() {
     return false;
   }
 }
-const parsed = parseRoute(
+const params = new URLSearchParams(
   location.pathname === '/explore' ? location.search : '',
 );
-const floor =
-  location.pathname === '/explore'
-    ? Number(new URLSearchParams(location.search).get('averageBillMinMinor'))
-    : 0;
-const validFloor =
-  floor >= 5000 &&
-  floor % 5000 === 0 &&
-  floor <= (parsed.filters.averageBillMaxMinor ?? 100000);
-const keys =
-  location.pathname === '/explore'
-    ? new URLSearchParams(location.search).get('categories')?.split(',')
-    : [];
+const { step, max } = limits.averageBillMaxMinor;
+function amount(key: string) {
+  const raw = params.get(key);
+  if (raw === null || params.getAll(key).length !== 1 || !/^\d+$/.test(raw))
+    return null;
+  const v = Number(raw);
+  return v >= step && v <= maxBill && v % step === 0 ? v : null;
+}
+const upper = amount('averageBillMaxMinor');
+if (upper && upper > max) params.delete('averageBillMaxMinor');
+const parsed = parseRoute(params.toString());
+const floor = amount('averageBillMinMinor');
+const validFloor = floor !== null && floor <= (upper ?? maxBill);
+if (params.has('averageBillMinMinor') && !validFloor)
+  parsed.invalid.push('averageBillMinMinor');
+const keys = params.get('categories')?.split(',');
 const picks = categories.map((c) => c.key).filter((k) => keys?.includes(k));
 export const initial = {
   ...parsed,
   filters: {
     ...parsed.filters,
+    averageBillMaxMinor: upper,
     ...(picks.length ? withPicks(picks) : {}),
     averageBillMinMinor: validFloor ? floor : null,
   } as Filters,

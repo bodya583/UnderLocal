@@ -1,6 +1,7 @@
 import type { Filters } from './Controls';
 import { useState, useEffect, useRef } from 'react';
 import {
+  limits,
   results,
   categoriesResponse,
   type Results,
@@ -62,7 +63,11 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
     busy(true);
     try {
       const { averageBillMinMinor: floor, picks, ...server } = filters;
-      const local = !!floor || (picks?.length ?? 0) > 1;
+      const ceiling = server.averageBillMaxMinor;
+      const extended =
+        ceiling !== null && ceiling > limits.averageBillMaxMinor.max;
+      if (extended) server.averageBillMaxMinor = null;
+      const local = extended || !!floor || (picks?.length ?? 0) > 1;
       const params = {
         ...server,
         radiusMeters: filters.origin ? filters.radiusMeters : null,
@@ -85,7 +90,7 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
           page: 1,
         });
       }
-      // Refine multiple categories and the lower bound locally. Complete the
+      // Refine multiple categories and extended budget bounds locally. Complete the
       // search before displaying counts, including a possible empty result.
       if (local) {
         const matches = next.data.slice();
@@ -104,6 +109,8 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
         }
         const filtered = matches.filter(
           (p) =>
+            (!extended ||
+              (p.averageBillMinor !== null && p.averageBillMinor <= ceiling)) &&
             (!floor ||
               (p.averageBillMinor !== null && p.averageBillMinor >= floor)) &&
             (!picks?.length ||

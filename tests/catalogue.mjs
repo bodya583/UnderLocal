@@ -17,7 +17,9 @@ try {
     if (r.url().endsWith('/places/search')) queries.push(r.postDataJSON());
   });
   await p.goto(host);
-  await p.locator('.browse').dblclick();
+  await p.click('.skip-step');
+  await p.click('.skip-step');
+  await p.locator('.submit').dblclick();
   await p.click('.tab-list');
   await p.waitForSelector('.rows .row');
   await p.waitForSelector('.marker button');

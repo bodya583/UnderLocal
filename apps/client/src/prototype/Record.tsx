@@ -127,8 +127,15 @@ function Facts({
   }, [now]);
   const title = (v: Text) => localText(v, lang);
   const address = title(p.address);
-  const point = p.point.lat + ', ' + p.point.lng;
-  const url = directions(p.point, mode);
+  // Pass only the public pin. Google Maps determines the starting point.
+  const url =
+    mode === 'live'
+      ? directions(p.point, mode)
+      : 'https://www.google.com/maps/dir/?' +
+        new URLSearchParams({
+          api: '1',
+          destination: [p.point.lat, p.point.lng].join(','),
+        });
   const status = opening(p, now);
   const full = view === 'detail';
   const art = mode === 'demo' ? story(p).tile : null;
@@ -258,6 +265,23 @@ function Facts({
       {full && p.description && (
         <p className="description">{title(p.description)}</p>
       )}
+      {url && (
+        <div className="route-action">
+          <a
+            className="secondary route-link"
+            aria-label={t.routeLabel}
+            title={t.routeLabel}
+            href={url}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <Navigation />
+            {t.route}
+            <ArrowUpRight />
+          </a>
+          {mode === 'demo' && <small>{t.pinNote}</small>}
+        </div>
+      )}
       <div className="facts">
         <div>
           <MapPin />
@@ -269,12 +293,6 @@ function Facts({
                 {length(distance)} {t.away}
               </small>
             )}
-            {full && (
-              <small>
-                {point}
-                <CopyAddress address={point} />
-              </small>
-            )}
           </div>
           <CopyAddress address={address} />
         </div>
@@ -282,7 +300,6 @@ function Facts({
           <ReceiptText />
           <div>
             {t.bill}
-            {full && <small>{t.per}</small>}
             {full && p.checks.billAt && (
               <small>
                 {t.checked} {date(p.checks.billAt)}
@@ -375,14 +392,6 @@ function Facts({
                 </a>
               </div>
             )}
-            {url && (
-              <div>
-                <Navigation />
-                <a href={url} rel="noreferrer" target="_blank">
-                  {t.route}
-                </a>
-              </div>
-            )}
           </>
         )}
       </div>
@@ -414,13 +423,6 @@ export default function Direct() {
   const { id, menu } = direct!;
   const path = '/places/' + id;
   const title = menu ? t.menu : t.place;
-  const [demo, set] = useState(false);
-  useEffect(() => {
-    void fetch('/api/health')
-      .then((r) => r.json())
-      .then((h) => set(h.data.mode === 'demo'))
-      .catch(() => {});
-  }, []);
   useTitle(title);
   return (
     <main className="direct">
@@ -429,11 +431,7 @@ export default function Direct() {
           <Brand />
         </a>
         {favouritesEnabled && (
-          <DirectSaved
-            path={path + (menu ? '/menu' : '')}
-            title={title}
-            demo={demo}
-          />
+          <DirectSaved path={path + (menu ? '/menu' : '')} title={title} />
         )}
         <Switch />
       </header>
@@ -443,7 +441,6 @@ export default function Direct() {
             <ArrowLeft />
             {menu ? t.place : t.backList}
           </a>
-          {demo && <span>{t.shortDemo}</span>}
         </div>
         <section className={'panel-body ' + (menu ? 'menu' : 'detail')}>
           <RecordView
@@ -458,15 +455,7 @@ export default function Direct() {
   );
 }
 
-function DirectSaved({
-  path,
-  title,
-  demo,
-}: {
-  path: string;
-  title: string;
-  demo: boolean;
-}) {
+function DirectSaved({ path, title }: { path: string; title: string }) {
   const { t } = useCopy();
   const { current, open, back, close } = useScreens(blank, 'list', path);
   const { screen, id } = current;
@@ -484,7 +473,6 @@ function DirectSaved({
       <SavedLink show={() => open('saved')} />
       {screen === 'home' && <SavedFeedback />}
       <Panel
-        demo={demo}
         screen={screen}
         title={label}
         close={close}

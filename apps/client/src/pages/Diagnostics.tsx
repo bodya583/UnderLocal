@@ -8,7 +8,7 @@ const copy = {
     'API доступний',
     'API недоступний',
     'Повторити',
-    'Демонстраційні дані',
+    'Приклади закладів',
     'Робочий режим',
   ],
   en: [
@@ -17,7 +17,7 @@ const copy = {
     'API available',
     'API unavailable',
     'Retry',
-    'Demo data',
+    'Sample data',
     'Live mode',
   ],
 };

@@ -666,6 +666,7 @@ dialog::backdrop {
 .preview .place-heading h3 {
   font-size: 1.5rem;
 }
+.preview .route-action,
 .preview .facts,
 .preview .actions,
 .preview footer {
@@ -703,29 +704,6 @@ dialog::backdrop {
   .preview .place-heading h3 {
     font-size: 1.25rem;
   }
-}
-.coordinates {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 20px 0;
-}
-.coordinates label {
-  color: var(--sub);
-  font-size: 0.875rem;
-}
-.coordinates input {
-  display: block;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  font-size: 1rem;
-  color: var(--text);
-  margin-top: 6px;
-}
-.coordinates button {
-  grid-column: 1/-1;
 }
 .pending-point,
 .invalid-filters {

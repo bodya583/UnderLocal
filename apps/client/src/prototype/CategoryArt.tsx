@@ -1,4 +1,5 @@
 import coffee from './coffee.svg';
+import pizza from './pizza.svg';
 import lunch from './lunch.svg';
 import dessert from './dessert.svg';
 
@@ -8,7 +9,15 @@ export function CategoryArt({ kind }: { kind: string }) {
       <img
         draggable={false}
         alt=""
-        src={kind === 'coffee' ? coffee : kind === 'dessert' ? dessert : lunch}
+        src={
+          kind === 'pizza'
+            ? pizza
+            : kind === 'coffee'
+              ? coffee
+              : kind === 'dessert'
+                ? dessert
+                : lunch
+        }
       />
     </span>
   );
