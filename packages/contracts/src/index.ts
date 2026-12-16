@@ -1,3 +1,6 @@
+export { endpoints, venuePath } from './endpoints.js';
+export { locales, routes, venuePagePath, type Locale } from './routes.js';
+
 export interface Venue {
   slug: string;
   name: string;

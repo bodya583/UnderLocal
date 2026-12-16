@@ -3,16 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "db:migrate": "node --env-file-if-exists=../../.env src/migrate.ts",
+    "db:seed": "node --env-file-if-exists=../../.env src/seed.ts",
     "dev": "node --env-file-if-exists=../../.env --watch src/index.ts",
     "build": "tsc",
     "start": "node --env-file-if-exists=../../.env dist/index.js"
   },
   "dependencies": {
     "@underlocal/contracts": "workspace:*",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/express": "^5",
-    "@types/node": "^24"
+    "@types/node": "^24",
+    "@types/pg": "^8.23.1"
   }
 }
