@@ -4,6 +4,7 @@ import type {
   ExpressionSpecification,
 } from 'maplibre-gl';
 
+import { mapSources } from './mapSources';
 import { publicTiles } from './cityTiles';
 // Shortbread v1. Only Fynway results are interactive. Text uses the app's local fonts.
 const source = 'streets-osm';
@@ -311,8 +312,9 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
         type: 'vector',
         tiles: [publicTiles],
         maxzoom: 14,
-        attribution:
-          '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://download.geofabrik.de/europe/ukraine/">Geofabrik</a>',
+        attribution: mapSources
+          .map(({ url, name }) => '<a href="' + url + '">' + name + '</a>')
+          .join(' · '),
       },
     },
     layers,

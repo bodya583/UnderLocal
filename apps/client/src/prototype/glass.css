@@ -234,6 +234,30 @@
   width: 18px;
   color: var(--sub);
 }
+.map-sources {
+  margin-top: 22px;
+  padding: 0 12px;
+  display: flex;
+  gap: 0 18px;
+  flex-wrap: wrap;
+}
+.map-sources h3 {
+  flex-basis: 100%;
+  font-size: 0.92rem;
+  color: var(--sub);
+}
+.map-sources a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--deep);
+  font-size: 0.86rem;
+  min-height: 44px;
+}
+.map-sources svg {
+  width: 15px;
+  height: 15px;
+}
 .pick-surface {
   height: clamp(215px, 34vh, 360px);
   position: relative;

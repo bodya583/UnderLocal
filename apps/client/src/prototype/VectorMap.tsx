@@ -4,7 +4,6 @@ import {
   setWorkerUrl,
   type GeoJSONSource,
   AttributionControl,
-  ScaleControl,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
@@ -24,6 +23,7 @@ import {
 } from '@underlocal/contracts/fynway';
 import { story } from './guide';
 import { Photo, Tool } from './art';
+import { addMapCredits } from './mapCredits';
 import { tileRequest } from './cityTiles';
 import { cityStyle } from './cityStyle';
 import { useCopy } from './locale';
@@ -109,19 +109,18 @@ function CityMap(props: Props & { retry: () => void }) {
         attributionControl: false,
         locale: {
           'Map.Title': t.map,
-          'ScaleControl.Meters': t.m,
-          'ScaleControl.Kilometers': t.km,
         },
       });
     } catch {
       props.fail();
       return;
     }
-    renderer.addControl(
-      new AttributionControl({ compact: false }),
-      'bottom-left',
-    );
-    renderer.addControl(new ScaleControl({ maxWidth: 92 }), 'bottom-left');
+    if (openFreeMap)
+      renderer.addControl(
+        new AttributionControl({ compact: false }),
+        'bottom-left',
+      );
+    else addMapCredits(renderer);
     renderer.getCanvas().setAttribute('aria-description', t.mapControls);
     map.current = renderer;
     renderer.on('movestart', (e) => {

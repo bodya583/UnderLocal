@@ -174,16 +174,3 @@
   width: 18px;
   height: 18px;
 }
-
-.vector .maplibregl-ctrl-scale {
-  margin: 0 0 3px 14px;
-  font:
-    600 11px/1.3 'Golos Text Variable',
-    sans-serif;
-  color: #244064;
-  padding: 1px 4px;
-  border-color: #435f80;
-  border-width: 0 1px 2px;
-  text-align: center;
-  background: #ffffffc4;
-}

@@ -139,32 +139,17 @@
   border-radius: 20px;
   background: white;
 }
-.range-line i {
-  left: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: white;
+.range-line .range-thumb {
   position: absolute;
   top: 50%;
-
-  box-shadow:
-    0 0 0 2px #0834c4,
-    0 3px 7px #00165240;
-  display: grid;
-  place-items: center;
-}
-.range-line i:after {
-  content: '';
-  width: 16px;
-  height: 16px;
-  background: var(--blue);
+  left: 0;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-
-  transition: transform 0.22s var(--spring);
+  pointer-events: none;
 }
-.range-line:has(input:nth-of-type(1):focus-visible) i:first-of-type,
-.range-line:has(input:nth-of-type(2):focus-visible) i:last-of-type {
+.range-line:has(input:nth-of-type(1):focus-visible) .range-thumb:first-of-type,
+.range-line:has(input:nth-of-type(2):focus-visible) .range-thumb:last-of-type {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
   z-index: 1;
@@ -650,15 +635,15 @@
     right: -9%;
   }
 }
-.range-line i,
+.range-line .range-thumb,
 .range-fill {
   transition: transform 0.2s var(--spring);
 }
-.range-line:active i,
+.range-line:active .range-thumb,
 .range-line:active .range-fill {
   transition: none;
 }
-.instrument .range-line:focus-within i {
+.instrument .range-line:focus-within .range-thumb {
   outline-color: #a6edff;
 }
 

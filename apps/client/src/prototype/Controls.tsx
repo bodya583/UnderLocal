@@ -256,7 +256,10 @@ export function Budget({ value, update }: Input) {
             }}
           />
           {amounts.map((n, i) => (
-            <i
+            <svg
+              className="range-thumb"
+              viewBox="-16 -16 32 32"
+              focusable="false"
               key={i}
               style={{
                 transform:
@@ -267,7 +270,11 @@ export function Budget({ value, update }: Input) {
                     ? ' translateY(' + (i ? 10 : -10) + 'px) scale(.78)'
                     : ''),
               }}
-            />
+            >
+              <circle r="16" fill="#0834c4" />
+              <circle r="14" fill="white" />
+              <circle r="8" fill="var(--blue)" />
+            </svg>
           ))}
         </div>
         {amounts.map((n, i) => (

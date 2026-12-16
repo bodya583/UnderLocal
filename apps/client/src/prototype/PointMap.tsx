@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Map as Renderer, AttributionControl, setWorkerUrl } from 'maplibre-gl';
+import { Map as Renderer, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Crosshair, Check } from 'lucide-react';
 import { fromMap, toMap, type Point } from '@underlocal/contracts/fynway';
 import { useCopy } from './locale';
 import { cityStyle } from './cityStyle';
+import { addMapCredits } from './mapCredits';
 import { tileRequest } from './cityTiles';
 setWorkerUrl(workerUrl);
 
@@ -44,7 +45,7 @@ export default function PointMap({
     }
     m.current = map;
     map.touchZoomRotate.disableRotation();
-    map.addControl(new AttributionControl({ compact: false }), 'bottom-left');
+    addMapCredits(map);
     map.on('error', fail);
     map.once('load', () => loaded(true));
     map.on('click', (e) =>

@@ -19,6 +19,7 @@ import {
   RotateCcw,
   MapPinOff,
 } from 'lucide-react';
+import { mapSources } from './mapSources';
 import { useLocationRequest, PointPicker } from './PointPicker';
 import { Saved, SavedFeedback, SavedLink } from './Saved';
 import { useTitle } from '../Shell';
@@ -641,6 +642,20 @@ export default function Discovery() {
                 </a>
               </>
             )}
+            <section className="map-sources">
+              <h3>{t.mapSources}</h3>
+              {mapSources.map(({ url, name }) => (
+                <a
+                  key={url}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {name}
+                  <ArrowUpRight />
+                </a>
+              ))}
+            </section>
           </>
         )}
         {screen === 'lab' && (
