@@ -10,7 +10,7 @@
 .food-rain i {
   position: absolute;
   aspect-ratio: 1;
-  background: url('./food-rain.svg') no-repeat 0 center / 400% 100%;
+  background: url('./food-rain.svg') no-repeat 0 0 / 400% 400%;
   animation: food-rain linear infinite;
 }
 .food-rain:after {

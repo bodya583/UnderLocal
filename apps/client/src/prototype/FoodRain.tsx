@@ -1,11 +1,21 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import './foodRain.css';
 
+// Give each of four consecutive lanes its own row of the sprite.
+// Offset the next use of that row so matching foods are further apart.
+function position(lane: number, item: number, count: number) {
+  const row = lane % 4;
+  // Avoid identical neighbours where the last and first icons wrap.
+  const wrap = item === count - 1 && item % 4 === 0 && item > 0;
+  const column = (item + 2 * Math.floor(lane / 4) + (wrap ? 1 : 0)) % 4;
+  return `${(column * 100) / 3}% ${(row * 100) / 3}%`;
+}
+
 // Parallel paths y = slope * x + intercept. Both ends are off screen,
 // including on rotation. Stagger the icons along each path for a gapless loop.
 function paths(width: number, height: number) {
   const slope = 0.8;
-  const spacing = Math.min(208, 122 + width * 0.058);
+  const spacing = Math.min(200, 114 + width * 0.055);
   const styles: CSSProperties[] = [];
   for (
     let lane = 0;
@@ -18,7 +28,7 @@ function paths(width: number, height: number) {
     const end = Math.min(width + 100, (height + 100 - b) / slope);
     const travel = end - start;
     const duration = travel / (far ? 9 : 16);
-    const count = Math.max(1, Math.round(travel / (spacing * 1.23)));
+    const count = Math.max(1, Math.round(travel / (spacing * 1.16)));
     for (let j = 0; j < count; j++) {
       const seed = lane * 7 + j * 13;
       const size = Math.round(
@@ -30,7 +40,7 @@ function paths(width: number, height: number) {
         top: start * slope + b - size / 2,
         width: size,
         opacity: far ? 0.17 : 0.26,
-        backgroundPosition: (((lane + 3 * j) % 4) * 100) / 3 + '% center',
+        backgroundPosition: position(lane, j, count),
         filter: far ? 'blur(1.3px)' : 'blur(.55px)',
         animationDuration: duration + 's',
         animationDelay: -duration * phase + 's',
