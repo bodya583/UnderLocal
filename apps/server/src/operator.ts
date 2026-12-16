@@ -1,3 +1,5 @@
+import { profileFeatures } from './features.ts';
+import { insertShowcase } from './showcase.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { categories } from '@underlocal/contracts/fynway';
@@ -76,7 +78,7 @@ const names: Record<string, string[]> = {
   ],
   '6': ['Друга хвиля', 'вул. Михайлівська, 12', 'Кав’ярня', 'Coffee shop'],
 };
-async function seed() {
+async function seed(expanded = false) {
   const target = await db.query(
     "SELECT 1 FROM catalogue WHERE mode='demo' AND current_database() LIKE 'fynway_demo%'",
   );
@@ -100,6 +102,7 @@ async function seed() {
       kind: text(kind, en),
       point: p.point,
       categoryKeys: p.categoryKeys,
+      features: profileFeatures(p.id),
       temporaryClosed: p.temporaryClosed,
       hours: p.hours,
       averageBillMinor: p.averageBillMinor,
@@ -153,6 +156,11 @@ async function seed() {
         },
       ],
     });
+  if (expanded) {
+    const added = await insertShowcase(db);
+    changed ||= added > 0;
+    console.log('Added showcase places:', added);
+  }
   if (changed) await db.query('UPDATE catalogue SET version=version+1');
   console.log(changed ? 'Inserted synthetic places' : 'No changes');
 }
@@ -160,6 +168,7 @@ try {
   await db.query('BEGIN');
   await db.query('SELECT pg_advisory_xact_lock(542392)');
   if (process.argv[2] === 'migrate') await migrate();
+  else if (process.argv[2] === 'showcase') await seed(true);
   else if (process.argv[2] === 'seed') await seed();
   else if (process.argv[2] === 'purge-notes' && mode === 'demo')
     await db.query(

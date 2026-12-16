@@ -476,6 +476,10 @@ function RadarFace({
         data-limited={limited}
         data-precise={display.length > 5}
         style={{
+          fontSize:
+            limited && display.length > 9
+              ? Math.min(7, 105 / display.length) + 'cqw'
+              : undefined,
           transform: 'translate(-50%,calc(-50% + ' + reading / 2 + 'cqw))',
         }}
       >
@@ -486,7 +490,7 @@ function RadarFace({
 }
 function Distance({ value, update }: Input) {
   const { t, lang } = useCopy();
-  const { min, max, step } = limits.radiusMeters;
+  const { min, step, max: initialScale } = limits.radiusMeters;
   const n = value.radiusMeters;
   const [typed, typeKm] = useState<string | null>(null);
   const checkpoint = useRef<number | null>(null);
@@ -496,6 +500,21 @@ function Distance({ value, update }: Input) {
     before: number | null;
     angle: number;
   } | null>(null);
+  // Keep the scale steady under the finger, then fit it to the new value.
+  const [scale, lockScale] = useState<number | null>(null);
+  const extent = Math.max(initialScale, n ?? 0);
+  const unit = 10 ** Math.floor(Math.log10(extent));
+  const max = Math.min(
+    Math.floor(Number.MAX_SAFE_INTEGER / step) * step,
+    scale ??
+      (extent <= unit
+        ? unit
+        : extent <= unit * 2
+          ? unit * 2
+          : extent <= unit * 5
+            ? unit * 5
+            : unit * 10),
+  );
   const dial = useRef<HTMLDivElement>(null);
   const display =
     n === null
@@ -514,7 +533,9 @@ function Distance({ value, update }: Input) {
           ? by > 0
             ? min
             : max
-          : Math.min(max, Math.max(10, n + step * by)),
+          : Number.isSafeInteger(n + step * by)
+            ? Math.max(10, n + step * by)
+            : n,
     });
   function track(e: PointerEvent<HTMLDivElement>, start = false) {
     const target = e.currentTarget;
@@ -524,6 +545,7 @@ function Distance({ value, update }: Input) {
       target.focus({ preventScroll: true });
       target.setPointerCapture(e.pointerId);
       drag.current = { id: e.pointerId, before: n, angle };
+      lockScale(max);
     }
     if (e.pointerId !== drag.current?.id) return;
     const box = target.getBoundingClientRect();
@@ -539,6 +561,7 @@ function Distance({ value, update }: Input) {
     const d = drag.current;
     if (!d || (id !== undefined && d.id !== id)) return;
     drag.current = null;
+    lockScale(null);
     if (rollback) {
       update({ radiusMeters: d.before });
       rotate(d.angle);
@@ -641,7 +664,7 @@ function Distance({ value, update }: Input) {
                 ? ''
                 : String(n / 1000).replace('.', lang === 'uk' ? ',' : '.'))
             }
-            placeholder={lang === 'uk' ? '0,01–5' : '0.01–5'}
+            placeholder={lang === 'uk' ? '12,5' : '12.5'}
             onFocus={(e) => {
               checkpoint.current = n;
               e.currentTarget.select();
@@ -650,14 +673,10 @@ function Distance({ value, update }: Input) {
               const raw = e.target.value.trim().replace('.', ',');
               if (!/^\d*(,\d{0,2})?$/.test(raw)) return;
               const km = Number(raw.replace(',', '.'));
-              typeKm(
-                km > max / 1000
-                  ? String(max / 1000)
-                  : raw.replace(',', lang === 'uk' ? ',' : '.'),
-              );
-              update({
-                radiusMeters: km ? Math.min(max, Math.round(km * 1000)) : null,
-              });
+              const meters = Math.round(km * 1000);
+              if (!Number.isSafeInteger(meters)) return;
+              typeKm(raw.replace(',', lang === 'uk' ? ',' : '.'));
+              update({ radiusMeters: meters || null });
             }}
             onBlur={() => typeKm(null)}
             onKeyDown={(e) => {

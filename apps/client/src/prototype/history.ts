@@ -55,7 +55,7 @@ const precise =
   /^\d+$/.test(meters) &&
   params.getAll('radiusMeters').length === 1 &&
   +meters >= 10 &&
-  +meters <= limits.radiusMeters.max &&
+  Number.isSafeInteger(+meters) &&
   +meters % 10 === 0
     ? +meters
     : null;

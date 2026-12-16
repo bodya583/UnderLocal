@@ -125,6 +125,7 @@ const uk = {
   offlineNet: 'Перевірте підключення до мережі.',
   dataFail: 'Дані тимчасово недоступні',
   gpsUnavailable: 'Для геолокації потрібне захищене з’єднання.',
+  cityCenter: 'Шукати від центру Житомира',
   locate: 'Визначити моє місце',
   locating: 'Визначаємо місце…',
   gpsError: 'Не вдалося визначити місце. Виберіть його на карті.',
@@ -366,6 +367,7 @@ const en: typeof uk = {
   dataFail: 'Data temporarily unavailable',
   gpsUnavailable:
     'Location requires a secure connection. Pick a point on the map.',
+  cityCenter: 'Search from central Zhytomyr',
   locate: 'Use my location',
   locating: 'Locating…',
   gpsError: 'Location unavailable. Pick a point on the map.',

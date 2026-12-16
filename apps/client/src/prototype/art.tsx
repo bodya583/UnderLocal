@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Check, Copy, AlertCircle } from 'lucide-react';
 import { useCopy } from './locale';
 import artwork from './food.webp';
+import showcase from './sprint-food.webp';
 import { CategoryArt } from './Controls';
 
 export function Photo({ tile }: { tile: number | null }) {
@@ -21,17 +22,23 @@ export function Photo({ tile }: { tile: number | null }) {
         />
       </span>
     );
+  const grid = tile >= 6;
+  const pos = grid ? tile - 6 : tile;
+  const cols = grid ? 4 : 3;
   return (
     <span className="photo" aria-hidden="true">
       <span>
         <img
-          src={artwork}
+          src={grid ? showcase : artwork}
+          decoding="async"
           alt=""
           onError={() => setMissing(true)}
           draggable={false}
           style={{
-            left: -100 * (tile % 3) + '%',
-            top: -100 * Math.floor(tile / 3) + '%',
+            width: grid ? '400%' : undefined,
+            height: grid ? '400%' : undefined,
+            left: -100 * (pos % cols) + '%',
+            top: -100 * Math.floor(pos / cols) + '%',
           }}
         />
       </span>

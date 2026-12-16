@@ -241,6 +241,15 @@ async function runFlow() {
   await $('.km-entry input').fill('1,35');
   await $('.km-entry input').press('Enter');
   await text('.distance .amount', /1,35 км/);
+  for (const [input, expected] of [
+    ['12,5', '12,5 км'],
+    ['30.25', '30,25 км'],
+    ['1.35', '1,35 км'],
+  ]) {
+    await $('.km-entry input').fill(input);
+    await $('.km-entry input').press('Enter');
+    assert.equal(await $('.radar').getAttribute('aria-valuetext'), expected);
+  }
   await arc.press('End');
   await text('.distance .amount', /5 км/);
   await arc.press('Home');

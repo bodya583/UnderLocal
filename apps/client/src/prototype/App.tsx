@@ -54,6 +54,7 @@ import './glass.css';
 import { FilterSheet, Tags, featureCount } from './FilterSheet';
 import { MapSettings, useMapSettings } from './MapSettings';
 import './discovery.css';
+import './mobile.css';
 import { GuestBar } from './GuestProfile';
 
 const VectorMap = lazy(() => import('./VectorMap'));
@@ -242,6 +243,13 @@ export default function Discovery() {
   const point = () => start('origin');
   const message = busy || failed || places.length === 0;
   const listOnly = mobile && view === 'list';
+  // Keep an initialized map alive across list visits and filtering. On a
+  // direct list visit there is no reason to load WebGL until the map opens.
+  const showMap = mapVisible && (view !== 'map' || !message);
+  const [mapMounted, retainMap] = useState(false);
+  useEffect(() => {
+    if (showMap && results) retainMap(true);
+  }, [showMap, results]);
   const tabs = (
     <nav
       className="view-switch glass-rail"
@@ -520,8 +528,13 @@ export default function Discovery() {
               )}
             </div>
           </section>
-          {mapVisible && (
-            <div className="mapbox">
+          {(showMap || mapMounted) && (
+            <div
+              className="mapbox"
+              inert={!showMap}
+              aria-hidden={!showMap}
+              style={showMap ? undefined : { visibility: 'hidden' }}
+            >
               {view === 'map' &&
                 (keys.length > 0 || featureCount(applied) > 0) && (
                   <div className="selected-kinds">
@@ -571,14 +584,14 @@ export default function Discovery() {
                     {t.retry}
                   </button>
                 </div>
-              ) : view === 'map' && message ? null : (
+              ) : (
                 <Suspense fallback={<Loading />}>
                   <VectorMap
                     preference={mapStyle}
                     places={places}
                     active={active}
                     focusPlace={spot}
-                    drawer={view === 'list'}
+                    drawer={view === 'list' && !mobile}
                     origin={applied.origin}
                     radius={applied.radiusMeters}
                     point={point}
@@ -798,6 +811,7 @@ export default function Discovery() {
             {pickerFailed && <p role="status">{t.mapFail}</p>}
             <PointPicker
               status={gps.status}
+              cityCenter={() => locate({ lat: 50.25465, lng: 28.65867 })}
               locate={() => {
                 cancelRetry.current = gps.request(locate);
               }}

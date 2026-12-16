@@ -31,6 +31,9 @@ export default function PointMap({
     let map: Renderer;
     try {
       map = new Renderer({
+        pixelRatio: matchMedia('(pointer:coarse), (max-width:820px)').matches
+          ? Math.min(devicePixelRatio, 1.75)
+          : undefined,
         container: el,
         style: cityStyle(lang, { ...preference, buildings: false }),
         transformRequest: tileRequest,

@@ -110,6 +110,10 @@ export const checks = z.strictObject({
   menuAt: instant.nullable(),
 });
 export const summary = z.strictObject({
+  menuChoices: z
+    .array(z.enum(['breakfast', 'fastfood']))
+    .max(2)
+    .optional(),
   dishFeatures: z.array(itemFeatures).max(300).optional(),
   features: features.optional(),
   id: uuid,

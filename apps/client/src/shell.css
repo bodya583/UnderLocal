@@ -1,4 +1,4 @@
-.fallback {
+main.fallback {
   min-height: 100dvh;
   background: var(--surface);
   padding: 16px var(--gutter);

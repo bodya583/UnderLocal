@@ -315,9 +315,7 @@ html body .fyn .panel .picker-list .pick-place {
   border-radius: 0;
   border-bottom: 1px solid var(--line);
 }
-.pick-place i,
-.ingredient-row i,
-.criterion button i {
+.pick-place i {
   width: 30px;
   height: 30px;
   flex: none;
@@ -328,9 +326,7 @@ html body .fyn .panel .picker-list .pick-place {
   background: var(--wash);
   transition: transform 0.22s var(--spring);
 }
-.pick-place[aria-pressed='true'] i,
-.criterion button[aria-pressed='true'] i,
-html .fyn .ingredient-row[aria-pressed='true'] i {
+.pick-place[aria-pressed='true'] i {
   color: white;
   background: var(--action);
   transform: scale(1.06);
@@ -563,124 +559,6 @@ html .fyn .filter-content .facet-options p {
   color: var(--sub);
   margin-bottom: 10px;
 }
-.criteria-key,
-.criterion {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 32px 60px 68px;
-  align-items: center;
-}
-.criteria-key {
-  font-size: 0.71rem;
-  color: var(--sub);
-  text-align: center;
-  min-height: 30px;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
-}
-.criteria-key > span {
-  grid-column: 1/3;
-  text-align: right;
-  padding-right: 2px;
-}
-.criteria-key b {
-  font-weight: 560;
-  font-size: 0.71rem;
-}
-.criteria-key b:first-of-type {
-  color: var(--deep);
-}
-.criteria-key b:last-child {
-  color: var(--negative);
-}
-.criterion {
-  min-height: 52px;
-  border-bottom: 1px solid var(--line);
-}
-.criterion:last-child {
-  border: 0;
-}
-.criterion-name {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  line-height: 1.24;
-  font-size: 0.94rem;
-  font-weight: 490;
-  text-align: left;
-}
-.criterion-name .cuisine-flag,
-.criterion-name .region-mark {
-  height: 17px;
-  width: 25px;
-  flex: none;
-}
-.criterion-name .cuisine-flag {
-  background: #fff;
-  box-shadow: 0 0 0 1px #7182a433;
-  border-radius: 4px;
-}
-.criterion-name .region-mark {
-  color: var(--sub);
-}
-.criterion small,
-html .fyn .filter-content .facet-options .ingredient-row small {
-  font-size: 0.84rem;
-  color: var(--muted);
-  text-align: center;
-  border: none;
-  padding: 0;
-  font-weight: 450;
-}
-html body .fyn .facet-options .criterion button,
-html body .fyn .facet-options .ingredient-row {
-  background: none;
-  min-height: 48px;
-  padding: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-html .fyn .criterion i svg,
-html .fyn .ingredient-row i svg {
-  height: 17px;
-  width: 17px;
-  stroke-width: 2.2;
-}
-.criterion .choose-exclude[aria-pressed='true'] i {
-  background: var(--negative-bg);
-  color: var(--negative);
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-.criterion[data-state='include'] .criterion-name {
-  color: var(--deep);
-  font-weight: 650;
-}
-.criterion[data-state='exclude'] .criterion-name {
-  color: var(--negative);
-  text-decoration: line-through;
-}
-html body .fyn .facet-options .ingredient-row {
-  width: 100%;
-  gap: 16px;
-  border-radius: 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--text);
-}
-.ingredient-row .criterion-name {
-  flex: 1;
-}
-.ingredient-row i {
-  width: 23px;
-  height: 23px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-}
-.ingredient-row[aria-pressed='true'] .criterion-name {
-  color: var(--deep);
-}
 html .fyn .active-tags button.tag-include,
 html .fyn .limits .tag-include {
   background: var(--accent-soft);
@@ -692,18 +570,6 @@ html .fyn .limits .tag-exclude {
   color: var(--negative);
 }
 @media (max-width: 360px) {
-  .criteria-key,
-  .criterion {
-    grid-template-columns: minmax(0, 1fr) 20px 50px 57px;
-  }
-  .criteria-key b,
-  .criteria-key > span {
-    font-size: 0.64rem;
-  }
-  .criterion-name {
-    font-size: 0.85rem;
-    gap: 6px;
-  }
   html body .fyn dialog .panel .filters .choices button {
     font-size: 0.8rem;
   }
@@ -981,8 +847,7 @@ html[data-night]
 html[data-night] body .fyn .mapbox .marker button:after {
   border-top-color: var(--paper);
 }
-html[data-night] .brand-name,
-html[data-night] .go-home img {
+html[data-night] .brand-name {
   filter: brightness(0) invert(1);
 }
 html[data-night]
@@ -1068,9 +933,7 @@ html[data-night]
 }
 @media (prefers-reduced-motion: reduce) {
   .fyn .km-entry,
-  .pick-place i,
-  .ingredient-row i,
-  .criterion button i {
+  .pick-place i {
     transition: none;
   }
 }
@@ -1161,10 +1024,6 @@ html
   button[aria-pressed='true']
   svg {
   color: #fff;
-}
-html body .fyn .panel .panel-body .criterion-name {
-  word-break: normal;
-  overflow-wrap: anywhere;
 }
 html body .fyn .panel .panel-body.comparison td:first-child {
   vertical-align: middle;

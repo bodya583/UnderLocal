@@ -88,6 +88,9 @@ function CityMap(props: Props & { retry: () => void }) {
   const canvas = useRef<HTMLDivElement>(null);
   const pins = useRef<HTMLDivElement>(null);
   const map = useRef<Renderer | null>(null);
+  const projected = useRef<{ node: HTMLElement; point: [number, number] }[]>(
+    [],
+  );
   const [ready, setReady] = useState(0);
   const [tiles, problem] = useState(false);
   const [picking, pick] = useState(false);
@@ -98,6 +101,9 @@ function CityMap(props: Props & { retry: () => void }) {
     try {
       renderer = new Renderer({
         container: el,
+        pixelRatio: matchMedia('(pointer:coarse), (max-width:820px)').matches
+          ? Math.min(devicePixelRatio, 1.75)
+          : undefined,
         transformRequest: openFreeMap ? undefined : tileRequest,
         style: openFreeMap
           ? '/positron.json'
@@ -136,15 +142,10 @@ function CityMap(props: Props & { retry: () => void }) {
     function move() {
       const mid = renderer.getCenter();
       camera = { center: [mid.lng, mid.lat], zoom: renderer.getZoom() };
-      pins.current
-        ?.querySelectorAll<HTMLElement>('[data-lat]')
-        .forEach((node) => {
-          const xy = renderer.project([
-            Number(node.dataset.lng),
-            Number(node.dataset.lat),
-          ]);
-          node.style.transform = 'translate(' + xy.x + 'px,' + xy.y + 'px)';
-        });
+      for (const { node, point } of projected.current) {
+        const xy = renderer.project(point);
+        node.style.transform = 'translate3d(' + xy.x + 'px,' + xy.y + 'px,0)';
+      }
     }
     const stop = () => renderer.stop();
     window.addEventListener('popstate', stop);
@@ -337,7 +338,15 @@ function CityMap(props: Props & { retry: () => void }) {
       else groups.push({ x, y, rows: [p] });
     }
   useLayoutEffect(() => {
-    if (ready) map.current?.fire('move');
+    if (!ready || !pins.current) return;
+    projected.current = Array.from(
+      pins.current.querySelectorAll<HTMLElement>('[data-lat]'),
+      (node) => ({
+        node,
+        point: [Number(node.dataset.lng), Number(node.dataset.lat)],
+      }),
+    );
+    map.current?.fire('move');
   }, [ready, scale, places, origin, props.focusPlace]);
   function fit() {
     if (!m) return;

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import {
   categoriesResponse,
+  classifyMenu,
   placeResponse,
   menuResponse,
   detail,
@@ -42,12 +43,18 @@ guest.get('/categories', async (_req, res) => {
   res.json(categoriesResponse.parse({ data, meta }));
 });
 const iso = (s?: string) => (s ? new Date(s).toISOString() : null);
-const projection = `SELECT p.*, (SELECT jsonb_agg(i.item->'features') FROM menu_item i WHERE i.revision_id=p.revision_id AND i.item ? 'features') AS dish_features FROM public_place p`;
+const projection = (withMenu = false) => `SELECT p.*,
+  ${
+    withMenu
+      ? `(SELECT jsonb_agg(title) FROM menu_section WHERE revision_id=p.revision_id) AS menu_titles,
+  (SELECT jsonb_agg(item->'name') FROM menu_item WHERE revision_id=p.revision_id) AS item_names,`
+      : ''
+  } (SELECT jsonb_agg(i.item->'features') FROM menu_item i WHERE i.revision_id=p.revision_id AND i.item ? 'features') AS dish_features FROM public_place p`;
 function project(r: QueryResultRow) {
   const dishes = dishFeatures(r.revision_id, r.dish_features);
   const tags = [
     ...new Set([
-      ...(profileFeatures(r.id, r.profile.features) ?? []),
+      ...(profileFeatures(r.id, r.profile.features, r.revision_id) ?? []),
       ...dishes.flat(),
     ]),
   ];
@@ -82,6 +89,14 @@ function project(r: QueryResultRow) {
     currency: 'UAH',
     categoryKeys: r.keys,
     ...(tags.length ? { features: tags } : {}),
+    ...(r.kind === 'structured' && 'menu_titles' in r
+      ? {
+          menuChoices: classifyMenu([
+            ...(r.menu_titles ?? []),
+            ...(r.item_names ?? []),
+          ]),
+        }
+      : {}),
     ...(dishes.length ? { dishFeatures: dishes } : {}),
     distanceMeters: null,
     menuKind: r.kind,
@@ -104,7 +119,7 @@ guest.post('/places/search', async (req, res) => {
   res.json(
     await atomic(async (db, version) => {
       const { rows } = await db.query(
-        `${projection} WHERE ($1::int IS NULL OR bill<=$1) AND ($2::text IS NULL OR $2=ANY(keys))`,
+        `${projection(req.query.menuChoices === '1')} WHERE ($1::int IS NULL OR bill<=$1) AND ($2::text IS NULL OR $2=ANY(keys))`,
         [s.averageBillMaxMinor, s.category],
       );
       const places = rows.map(project);
@@ -132,7 +147,7 @@ for (const menu of [false, true]) {
       await atomic(async (db) => {
         const {
           rows: [row],
-        } = await db.query(projection + ' WHERE p.id=$1', [id.data]);
+        } = await db.query(projection() + ' WHERE p.id=$1', [id.data]);
         if (!row) throw new Fault(404, 'NOT_FOUND');
         if (!menu) return placeResponse.parse({ data: project(row), meta });
         return menuResponse.parse({

@@ -4,7 +4,6 @@ import {
   Check,
   ChevronDown,
   Minus,
-  Plus,
   Search,
   X,
   Globe2,
@@ -104,6 +103,7 @@ export function FilterSheet({
 }) {
   const copy = useCopy(),
     { t, lang } = copy;
+  const [mode, setMode] = useState<'include' | 'exclude'>('include');
   const [query, search] = useState('');
 
   const [expanded, expand] = useState<string[]>([]);
@@ -180,7 +180,7 @@ export function FilterSheet({
   const pending = !!radiusMeters && !origin;
   const any = featureCount(value) > 0;
   const labels = {
-    include: lang === 'uk' ? 'Додати' : 'Include',
+    include: lang === 'uk' ? 'Хочу' : 'Include',
     exclude: lang === 'uk' ? 'Виключити' : 'Exclude',
   };
   const hint = lang === 'uk' ? 'Знайти фільтр' : 'Find a filter';
@@ -303,77 +303,55 @@ export function FilterSheet({
                     </p>
                   )}
                   {id !== 'ingredients' && (
-                    <div className="criteria-key">
-                      <span>{lang === 'uk' ? 'Збіги' : 'Matches'}</span>
-                      <b>{labels.include}</b>
-                      <b>{labels.exclude}</b>
+                    <div className="polarity" role="group" aria-label={g[lang]}>
+                      {(['include', 'exclude'] as const).map((side) => (
+                        <button
+                          key={side}
+                          aria-pressed={mode === side}
+                          onClick={() => setMode(side)}
+                        >
+                          {side === 'include' ? <Check /> : <Minus />}
+                          {labels[side]}
+                        </button>
+                      ))}
                     </div>
                   )}
-                  {items.map((o) => {
-                    const state = value.include?.includes(o.key)
-                      ? 'include'
-                      : value.exclude?.includes(o.key)
-                        ? 'exclude'
-                        : '';
-                    const n = preview.data?.data.filter((p) =>
-                      offers(p, value, o.key),
-                    ).length;
-                    const name = (
-                      <>
-                        <span className="criterion-name">
-                          {id === 'cuisine' && <CuisineFlag code={o.key} />}
-                          {o[lang]}
-                        </span>
-                        <small>{n ?? '–'}</small>
-                      </>
-                    );
-                    if (id === 'ingredients')
+                  <div className="choice-pills">
+                    {items.map((o) => {
+                      const state = value.include?.includes(o.key)
+                        ? 'include'
+                        : value.exclude?.includes(o.key)
+                          ? 'exclude'
+                          : '';
+                      const action = id === 'ingredients' ? 'include' : mode;
+                      const n = preview.data?.data.filter((p) =>
+                        offers(p, value, o.key),
+                      ).length;
                       return (
                         <button
-                          className="ingredient-row"
                           key={o.key}
                           data-feature={o.key}
+                          data-state={state}
                           aria-pressed={!!state}
-                          onClick={() =>
-                            update(toggle(value, o.key, 'include'))
+                          aria-label={
+                            (state === action ? t.remove : labels[action]) +
+                            ' · ' +
+                            o[lang]
                           }
+                          onClick={() => update(toggle(value, o.key, action))}
                         >
-                          {name}
-                          <i>{state && <Check />}</i>
+                          {state === 'include' ? (
+                            <Check />
+                          ) : state === 'exclude' ? (
+                            <Minus />
+                          ) : null}
+                          {id === 'cuisine' && <CuisineFlag code={o.key} />}
+                          {o[lang]}
+                          {n !== undefined && <small>{n}</small>}
                         </button>
                       );
-                    return (
-                      <div className="criterion" data-state={state} key={o.key}>
-                        {name}
-                        {(['include', 'exclude'] as const).map((side) => (
-                          <button
-                            key={side}
-                            className={'choose-' + side}
-                            data-feature={
-                              side === 'include' ? o.key : undefined
-                            }
-                            data-exclude={
-                              side === 'exclude' ? o.key : undefined
-                            }
-                            title={labels[side] + ' · ' + o[lang]}
-                            aria-label={labels[side] + ' · ' + o[lang]}
-                            aria-pressed={side === state}
-                            onClick={() => update(toggle(value, o.key, side))}
-                          >
-                            <i>
-                              {side === 'exclude' ? (
-                                <Minus />
-                              ) : state === 'include' ? (
-                                <Check />
-                              ) : (
-                                <Plus />
-                              )}
-                            </i>
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })}
+                    })}
+                  </div>
                 </div>
               )}
             </section>
@@ -392,6 +370,7 @@ export function FilterSheet({
           className="secondary"
           onClick={() => {
             update(blank);
+            setMode('include');
             search('');
           }}
         >

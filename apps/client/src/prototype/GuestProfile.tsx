@@ -201,8 +201,9 @@ function Compare() {
   );
 }
 
+const sprint = !!document.querySelector('meta[name="fynway-sprint"]');
 export function GuestDialog() {
-  const { t } = useCopy();
+  const { t, lang } = useCopy();
   const { account, view, candidate, busy, error } = useGuest();
   const local = useLocal();
   const ref = useRef<HTMLDialogElement>(null);
@@ -285,13 +286,15 @@ export function GuestDialog() {
               <LogOut />
               {t.guestExit}
             </button>
-            <button
-              className="delete-guest"
-              onClick={() => guestView('delete')}
-            >
-              <Trash2 />
-              {t.guestDelete}
-            </button>
+            {!sprint && (
+              <button
+                className="delete-guest"
+                onClick={() => guestView('delete')}
+              >
+                <Trash2 />
+                {t.guestDelete}
+              </button>
+            )}
           </>
         ) : view === 'recovery' ? (
           <>
@@ -304,7 +307,14 @@ export function GuestDialog() {
         ) : (
           <>
             <p>{deleting ? t.deleteInfo : t.guestBenefit}</p>
-            {!deleting && (
+            {sprint && (
+              <p>
+                {lang === 'uk'
+                  ? 'Для показу через Wi-Fi використовуйте лише тестовий профіль sprint1.'
+                  : 'Use only the sprint1 test profile on this Wi-Fi preview.'}
+              </p>
+            )}
+            {!deleting && !sprint && (
               <div className="guest-tabs">
                 <button
                   aria-pressed={!signup}
@@ -337,7 +347,8 @@ export function GuestDialog() {
                   {t.guestLogin}
                   <input
                     name="login"
-                    autoComplete="username"
+                    autoComplete={sprint ? 'off' : 'username'}
+                    defaultValue={sprint ? 'sprint1' : ''}
                     required
                     minLength={signup ? 4 : 1}
                     maxLength={48}
@@ -353,7 +364,13 @@ export function GuestDialog() {
                 <input
                   name="password"
                   type="password"
-                  autoComplete={signup ? 'new-password' : 'current-password'}
+                  autoComplete={
+                    sprint
+                      ? 'off'
+                      : signup
+                        ? 'new-password'
+                        : 'current-password'
+                  }
                   minLength={signup ? 15 : 1}
                   maxLength={signup ? 128 : 1024}
                   required
@@ -371,7 +388,7 @@ export function GuestDialog() {
               </button>
             ) : (
               <>
-                {!signup && (
+                {!signup && !sprint && (
                   <button
                     className="forgot"
                     onClick={() => guestView('recovery')}

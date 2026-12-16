@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  memo,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import './foodRain.css';
 
 // Give each of four consecutive lanes its own row of the sprite.
@@ -15,7 +21,7 @@ function position(lane: number, item: number, count: number) {
 // including on rotation. Stagger the icons along each path for a gapless loop.
 function paths(width: number, height: number) {
   const slope = 0.8;
-  const spacing = Math.min(200, 114 + width * 0.055);
+  const spacing = Math.min(200, (width <= 600 ? 133 : 114) + width * 0.055);
   const styles: CSSProperties[] = [];
   for (
     let lane = 0;
@@ -41,7 +47,7 @@ function paths(width: number, height: number) {
         width: size,
         opacity: far ? 0.17 : 0.26,
         backgroundPosition: position(lane, j, count),
-        filter: far ? 'blur(1.3px)' : 'blur(.55px)',
+        filter: width <= 600 ? undefined : far ? 'blur(1.3px)' : 'blur(.55px)',
         animationDuration: duration + 's',
         animationDelay: -duration * phase + 's',
         '--phase': phase,
@@ -54,7 +60,7 @@ function paths(width: number, height: number) {
   }
   return styles;
 }
-export function FoodRain() {
+export const FoodRain = memo(function FoodRain() {
   const root = useRef<HTMLDivElement>(null);
   const [icons, setIcons] = useState<CSSProperties[]>([]);
   useLayoutEffect(() => {
@@ -73,4 +79,4 @@ export function FoodRain() {
       ))}
     </div>
   );
-}
+});

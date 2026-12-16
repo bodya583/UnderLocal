@@ -6,10 +6,33 @@ const art: Record<string, [number, string, string]> = {
   '4': [3, 'Траторія', 'Trattoria'],
   '6': [4, 'Кав’ярня', 'Coffee shop'],
 };
+const kinds: [string, string][] = [
+  ['Українська кухня', 'Ukrainian restaurant'],
+  ['Піцерія', 'Pizzeria'],
+  ['Суші-бар', 'Sushi bar'],
+  ['Грузинська кухня', 'Georgian restaurant'],
+  ['Бургерна', 'Burger bar'],
+  ['Такерія', 'Taqueria'],
+  ['Гриль-бар', 'Grill'],
+  ['Індійська кухня', 'Indian restaurant'],
+  ['Димсам-бар', 'Dim sum'],
+  ['Корейська кухня', 'Korean restaurant'],
+  ['Тайська кухня', 'Thai restaurant'],
+  ['Хумус-бар', 'Hummus bar'],
+  ['Кав’ярня', 'Coffee shop'],
+  ['Сніданки', 'Breakfast café'],
+  ['Кондитерська', 'Patisserie'],
+  ['Пастерія', 'Pasta bar'],
+];
 export function story(p: PlaceSummary, lang = 'uk') {
-  const s = p.id.startsWith('00000000-0000-4000-8000-00000000000')
-    ? art[p.id.slice(-1)]
-    : undefined;
+  const index = /^10000000-0000-4000-8000-0000000000\d{2}$/.test(p.id)
+    ? Number(p.id.slice(-2)) - 1
+    : -1;
+  const s: [number, string, string] | undefined = kinds[index]
+    ? [6 + index, ...kinds[index]]
+    : p.id.startsWith('00000000-0000-4000-8000-00000000000')
+      ? art[p.id.slice(-1)]
+      : undefined;
   const local = (v: PlaceSummary['name']) =>
     v.lang === lang ? v.original : (v.translation ?? v.original);
   return {

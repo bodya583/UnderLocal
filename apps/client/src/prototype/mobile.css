@@ -1,0 +1,257 @@
+/* Compact selections, with an explicit mode next to the options it changes. */
+.fyn .facet-options .polarity {
+  width: fit-content;
+  margin: 2px 0 12px;
+  border-radius: 999px;
+  background: var(--wash);
+  gap: 2px;
+}
+.fyn .facet-options .polarity button {
+  background: transparent;
+  border-radius: 999px;
+  color: var(--sub);
+  padding: 5px 14px;
+  min-height: 36px;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.fyn .facet-options .polarity button[aria-pressed='true'] {
+  background: var(--action);
+  color: #fff;
+}
+.fyn .facet-options .polarity button:last-child[aria-pressed='true'] {
+  background: #ab3827;
+}
+.fyn .choice-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 7px;
+}
+.fyn .filter-content .choice-pills button {
+  min-height: 39px;
+  padding: 6px 12px;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 540;
+  background: var(--paper);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.fyn .filter-content .choice-pills button[data-state='include'] {
+  color: var(--deep);
+  background: var(--accent-soft);
+  border-color: currentColor;
+}
+.fyn .filter-content .choice-pills button[data-state='exclude'] {
+  color: var(--negative);
+  background: var(--negative-bg);
+  border-color: currentColor;
+}
+.fyn .filter-content .choice-pills button small {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+}
+.fyn .filter-content .choice-pills button[aria-pressed='true'] small {
+  color: inherit;
+}
+.fyn .filter-content .choice-pills .cuisine-flag {
+  width: 21px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #65719035;
+  overflow: hidden;
+}
+.fyn .filter-content .choice-pills .cuisine-globe {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #2463cd;
+}
+.fyn .choice-pills .cuisine-globe,
+.fyn .choice-pills .cuisine-flag {
+  flex: none;
+}
+html
+  .fyn
+  .filter-content
+  .facet-options
+  .choice-pills
+  button[data-state='']
+  small {
+  color: var(--sub);
+}
+/* Keep the controls dark even with a synthetic :hover on touch screens. */
+html[data-night] body .fyn.explore {
+  --control-icon: #aec6eb;
+  --control-panel: rgba(20, 31, 50, 0.94);
+}
+html[data-night] body .fyn.explore .floating-bar > :is(.search, button),
+html[data-night] body .fyn.explore .layout .glass-rail,
+html[data-night] body .fyn.explore .layout .mapbox :is(.map-point, .zoom) {
+  background: var(--control-panel);
+  color: var(--control-icon);
+  border: 1px solid #b7ceff42;
+}
+html[data-night] body .fyn.explore .floating-bar .go-home img {
+  filter: brightness(0) saturate(100%) invert(67%) sepia(27%) saturate(1650%)
+    hue-rotate(188deg);
+}
+html[data-night] body .fyn.explore .layout .glass-rail :is(button, .saved-link),
+html[data-night] body .fyn.explore .floating-bar .search button {
+  background: transparent;
+  color: var(--control-icon);
+}
+html[data-night] body .fyn.explore .layout .glass-rail:before {
+  background: var(--action);
+  border-color: #8ab5ff99;
+}
+html[data-night]
+  body
+  .fyn.explore
+  .layout
+  .glass-rail
+  :is([aria-pressed='true'], .saved-link[aria-current='page']),
+html[data-night]
+  body
+  .fyn.explore
+  .layout
+  .glass-rail[data-view='saved']
+  .saved-link {
+  color: #e0efff;
+}
+html[data-night] body .fyn.explore .layout .glass-rail svg.lucide,
+html[data-night] body .fyn.explore .floating-bar svg.lucide {
+  color: inherit;
+  fill: none;
+  stroke: currentColor;
+}
+html[data-night]
+  body
+  .fyn.explore
+  .layout
+  .mapbox
+  :is(.map-point, .zoom)
+  svg.lucide {
+  color: var(--control-icon);
+}
+html[data-night]
+  body
+  .fyn.explore
+  .layout
+  .mapbox
+  .map-point.is-set
+  svg.lucide {
+  color: #82adff;
+}
+html[data-night] body .fyn.explore .layout .mapbox .marker button {
+  background: transparent;
+}
+html[data-night] body .fyn.explore .layout .mapbox .marker.hot b {
+  background: var(--raised);
+}
+html[data-night] body .fyn.explore .layout .mapbox .marker .pin-tag:before {
+  background: var(--paper);
+}
+html[data-night] body .fyn.explore .layout .mapbox .marker.hot .pin-tag,
+html[data-night] body .fyn.explore .layout .mapbox .marker.hot .pin-tag:before,
+html[data-night]
+  body
+  .fyn.explore
+  .layout
+  .mapbox
+  .marker
+  button:focus-visible
+  .pin-tag {
+  background: var(--action);
+}
+html[data-night]
+  body
+  .fyn.explore
+  .layout
+  .mapbox
+  .marker.hot
+  :is(strong, small),
+html[data-night]
+  body
+  .fyn.explore
+  .layout
+  .mapbox
+  .marker
+  button:focus-visible
+  :is(strong, small) {
+  color: #f1f6ff;
+}
+html[data-night] body .guest-dialog :is(input, .guest-close) {
+  background: var(--wash);
+  color: var(--text);
+  border-color: var(--border);
+}
+@media (hover: hover) {
+  html[data-night] body .fyn.explore .floating-bar > button:hover,
+  html[data-night]
+    body
+    .fyn.explore
+    .layout
+    .glass-rail
+    button[aria-pressed='false']:hover,
+  html[data-night]
+    body
+    .fyn.explore
+    .layout
+    .glass-rail:not([data-view='saved'])
+    .saved-link:hover {
+    background: var(--hover);
+  }
+  .fyn .filter-content .choice-pills button:hover {
+    border-color: currentColor;
+  }
+}
+@media (max-width: 820px), (pointer: coarse) {
+  .fyn .layout .mapbox .marker .pin-tag {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .fyn .layout .mapbox .marker:not(.hot) button:not(:focus-visible) .pin-tag {
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+  }
+  .fyn .layout .mapbox .marker button {
+    filter: drop-shadow(0 2px 5px #0611262b);
+  }
+  .fyn .layout .mapbox .reel .reel-tile {
+    content-visibility: auto;
+  }
+}
+html[data-night] body .fyn.explore .selected-kinds .tag-exclude {
+  background: var(--negative-bg);
+  color: var(--negative);
+  border-color: #ffbfb842;
+}
+html[data-night] body .fyn.explore .layout .glass-rail .saved-link:has(b) svg {
+  fill: currentColor;
+}
+html[data-night]
+  body
+  .fyn.explore
+  .layout
+  .mapbox
+  .marker:not(.hot)
+  button:not(:focus-visible)
+  .pin-info
+  strong {
+  color: var(--text);
+}
+html[data-night]
+  body
+  .fyn.explore
+  .layout
+  .mapbox
+  .marker:not(.hot)
+  button:not(:focus-visible)
+  .pin-info
+  small {
+  color: var(--sub);
+}

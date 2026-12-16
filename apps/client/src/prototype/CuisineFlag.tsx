@@ -1,4 +1,3 @@
-import { Globe2 } from 'lucide-react';
 import type { Feature } from '@underlocal/contracts/fynway';
 
 function star(x: number, y: number, r: number, key: number) {
@@ -120,12 +119,44 @@ const flags: Partial<Record<Feature, React.ReactNode>> = {
     </>
   ),
 };
+// Four views of the same miniature atlas, centred on the relevant region.
+const regions: Partial<Record<Feature, string>> = {
+  european: '4 0 40 40',
+  asian: '44 4 46 46',
+  mediterranean: '11 12 32 32',
+  middleEastern: '29 14 35 35',
+};
 export function CuisineFlag({ code }: { code: Feature }) {
-  return flags[code] ? (
+  const view = regions[code];
+  if (view)
+    return (
+      <svg
+        className="cuisine-globe"
+        data-region={code}
+        aria-hidden="true"
+        viewBox={view}
+      >
+        <g
+          fill="#97edc1"
+          stroke="#97edc1"
+          strokeWidth=".7"
+          strokeLinejoin="round"
+        >
+          {/* Eurasia, with the Baltic, Black and Caspian seas */}
+          <path
+            fillRule="evenodd"
+            d="M25 1L19 8l-1 5 3 1 3-6 1 1-2 6-3 2-4 1 1 3-5 1 1 5 4-1 2-4 3 1 4 4 1-1-3-4 3 1 3 5 1-1-1-3 5-3 3 1-5 3 1 2 6-1 2 5 8 4 3-1 4 10 4-9 4-1 4 7 2-2-2-5 5-2 3-5-3-2 4-4 1 4 2-1-2-6 4 1 3-6 4 6 1-3-1-6 7-2-3-5-9 1-5-3-6 3-6-2-5 4-5-4-9 2-3-2-4 6-1-4-5 1-5-3-3 2-3-3Z M41 19l2 3v4l-2-2-1-4Z"
+          />
+          <path d="M14 12l-2 3 1 2 3-1-2-2ZM10 14h1v2h-1ZM6 7h4L8 9H6ZM81 29l4-6v3l-3 4ZM76 37l2 3-1 2-1-2ZM69 43l3 4 6 1-4 1-4-2ZM78 44l4-2-1 4-3 1Z" />
+          {/* Africa and the Arabian peninsula */}
+          <path d="M13 30l10-2 3 3 3-1 6 1 3 8 5-1-4 6-3 6-5 7-4-11-4-5-8 1-5-4ZM37 29l5 3 3-1 3 3-7 4Z" />
+        </g>
+      </svg>
+    );
+  return (
     <svg className="cuisine-flag" viewBox="0 0 30 20" aria-hidden="true">
+      <rect width="30" height="20" fill="#fff" />
       {flags[code]}
     </svg>
-  ) : (
-    <Globe2 aria-hidden="true" className="region-mark" />
   );
 }

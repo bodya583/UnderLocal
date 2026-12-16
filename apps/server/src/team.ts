@@ -1,3 +1,4 @@
+import { sprintHost, sprintLogin } from './sprint.ts';
 import express, { type Request, type Response } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
 import { parseCookie } from 'cookie';
@@ -12,10 +13,20 @@ import { mode, atomic, Fault } from './db.ts';
 import { edit } from './edit.ts';
 const site = new URL(process.env.APP_ORIGIN ?? 'http://127.0.0.1:5173');
 const secure = site.protocol === 'https:';
-if (!secure && !(site.protocol === 'http:' && site.hostname === '127.0.0.1'))
+if (
+  !secure &&
+  !sprintHost &&
+  !(site.protocol === 'http:' && site.hostname === '127.0.0.1')
+)
   throw Error('HTTPS required');
 const options = { httpOnly: true, secure, sameSite: 'lax' as const, path: '/' };
-const baseName = secure ? '__Host-fynway' : 'fynway';
+const baseName = sprintHost
+  ? secure
+    ? '__Host-fynway-sprint1'
+    : 'fynway-sprint1'
+  : secure
+    ? '__Host-fynway'
+    : 'fynway';
 const fresh = () => randomBytes(32).toString('base64url');
 const digest = (value: string) =>
   createHash('sha256').update(value).digest('hex');
@@ -125,7 +136,14 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
         const s = await current(db, req);
         check(req, s);
         const parsed = login.safeParse(req.body);
-        if (!parsed.success) throw new Fault(401, 'INVALID_CREDENTIALS');
+        if (
+          !parsed.success ||
+          (sprintHost &&
+            (role !== 'guest' ||
+              req.path !== '/login' ||
+              normalize(parsed.data.login) !== sprintLogin))
+        )
+          throw new Fault(401, 'INVALID_CREDENTIALS');
         if (role !== 'team' && req.path === '/register') {
           const { login, password } = parsed.data;
           if (

@@ -139,6 +139,7 @@ export function searchPublished(
       name: p.name,
       address: p.address,
       categoryKeys: p.categoryKeys,
+      ...(p.menuChoices ? { menuChoices: p.menuChoices } : {}),
       ...(p.dishFeatures?.length ? { dishFeatures: p.dishFeatures } : {}),
       ...(p.features?.length ? { features: p.features } : {}),
       point: p.point,

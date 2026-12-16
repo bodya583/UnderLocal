@@ -1,6 +1,6 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export function mountSite(app: express.Express) {
@@ -24,7 +24,17 @@ export function mountSite(app: express.Express) {
       !req.accepts('html')
     )
       return next();
-    res.set('Cache-Control', 'no-store').sendFile(entry);
+    res.set('Cache-Control', 'no-store');
+    if (process.env.FYNWAY_SPRINT_HOST)
+      res
+        .type('html')
+        .send(
+          readFileSync(entry, 'utf8').replace(
+            '<head>',
+            '<head><meta name="fynway-sprint" content="1">',
+          ),
+        );
+    else res.sendFile(entry);
   });
 }
 export const headers: express.RequestHandler = (_req, res, next) => {

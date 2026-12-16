@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchesFeatures, readSearch } from '../dist/fynway.js';
+import { matchesFeatures, readSearch, classifyMenu } from '../dist/fynway.js';
 test('diet and ingredient requirements apply to a single confirmed item', () => {
   const tags = [
     'italian',
@@ -31,4 +31,20 @@ test('diet and ingredient requirements apply to a single confirmed item', () => 
   assert.equal(matchesFeatures(tags, { exclude: ['wifi'] }), false);
   assert.ok('error' in readSearch({ include: ['pasta'], exclude: ['pasta'] }));
   assert.ok('error' in readSearch({ include: ['invented'] }));
+});
+test('quick choices use both published languages and deduplicate repeated matches', () => {
+  const name = (original, translation = null) => ({
+    original,
+    translation,
+    lang: 'uk',
+  });
+  assert.deepEqual(
+    classifyMenu([
+      name('Сирники'),
+      name('Маргарита', 'Margherita pizza'),
+      name('Бургер'),
+    ]),
+    ['breakfast', 'fastfood'],
+  );
+  assert.deepEqual(classifyMenu([name('Крем-суп')]), []);
 });

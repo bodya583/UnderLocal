@@ -1,3 +1,6 @@
+import { createServer as httpServer } from 'node:http';
+import { createServer as httpsServer } from 'node:https';
+import { sprintHost, sprintTls } from './sprint.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import { mountSite, headers } from './site.ts';
 import { team, owner, me } from './team.ts';
@@ -20,10 +23,23 @@ app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
-app.use('/api/team', team);
+if (sprintHost) {
+  app.use((req, _res, next) => {
+    if (req.headers.host !== sprintHost + ':' + port)
+      return next(new Fault(400, 'BAD_REQUEST'));
+    next();
+  });
+  app.use('/api/me', (req, _res, next) => {
+    if (
+      !['/status', '/session', '/login', '/logout', '/saved'].includes(req.path)
+    )
+      return next(new Fault(404, 'NOT_FOUND'));
+    next();
+  });
+} else app.use('/api/team', team);
 if (mode === 'demo' && process.env.FYNWAY_GUEST_ACCOUNTS !== '0')
   app.use('/api/me', me);
-if (mode === 'demo') app.use('/api/owner', owner);
+if (!sprintHost && mode === 'demo') app.use('/api/owner', owner);
 app.use(express.json({ limit: '16kb' }));
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
@@ -69,8 +85,15 @@ const errors: ErrorRequestHandler = (error, _req, res, _next) => {
 };
 app.use(errors);
 
-const server = app.listen(port, '127.0.0.1', () =>
-  console.log('API http://127.0.0.1:' + port),
+const tls = sprintTls();
+const server = tls ? httpsServer(tls, app) : httpServer(app);
+server.listen(port, sprintHost ?? '127.0.0.1', () =>
+  console.log(
+    (tls ? 'API https://' : 'API http://') +
+      (sprintHost ?? '127.0.0.1') +
+      ':' +
+      port,
+  ),
 );
 function stop() {
   server.close(() => void pool.end());

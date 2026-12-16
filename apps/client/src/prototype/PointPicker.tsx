@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LocateFixed, LockKeyhole } from 'lucide-react';
+import { LocateFixed, LockKeyhole, Landmark } from 'lucide-react';
 import { point, type Point } from '@underlocal/contracts/fynway';
 import { useCopy } from './locale';
 
@@ -39,7 +39,7 @@ export function useLocationRequest(onEntry: (p: Point) => void) {
             e.code === 1 ? 'noGPS' : e.code === 3 ? 'gpsTimeout' : 'gpsError',
           );
       },
-      { timeout: 10000, maximumAge: 0 },
+      { timeout: 10000, maximumAge: 60_000 },
     );
     return () => {
       if (version.current === id) cancel();
@@ -59,8 +59,10 @@ export function useLocationRequest(onEntry: (p: Point) => void) {
 export function PointPicker({
   status,
   locate,
+  cityCenter,
 }: {
   status: Status;
+  cityCenter: () => void;
   locate: () => void;
 }) {
   const { t } = useCopy();
@@ -74,6 +76,12 @@ export function PointPicker({
         >
           <LocateFixed />
           {status === 'locating' ? t.locating : t.locate}
+        </button>
+      )}
+      {status && status !== 'locating' && (
+        <button className="secondary city-center" onClick={cityCenter}>
+          <Landmark />
+          {t.cityCenter}
         </button>
       )}
       {status && status !== 'locating' && (

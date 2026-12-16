@@ -1,7 +1,7 @@
 import type { Feature } from '@underlocal/contracts/fynway';
 import { mode } from './db.ts';
-// Older synthetic revisions predate the optional feature list. Never infer diet
-// or ingredients from a dish title. A published empty list overrides these.
+// Only the original synthetic revisions shipped with default empty arrays.
+// Publishing a new revision with an empty list explicitly clears the features.
 const examples: Record<string, Feature[]> = {
   '1': [
     'ukrainian',
@@ -90,8 +90,18 @@ const examples: Record<string, Feature[]> = {
     'terrace',
   ],
 };
-export function profileFeatures(id: string, features?: Feature[]) {
-  if (features !== undefined) return features;
+export function profileFeatures(
+  id: string,
+  features?: Feature[],
+  revision?: string,
+) {
+  const original =
+    revision === '00000000-0000-4000-8000-00000000010' + id.slice(-1);
+  if (
+    features !== undefined &&
+    (!original || features.length || mode !== 'demo')
+  )
+    return features;
   return mode === 'demo' &&
     /^00000000-0000-4000-8000-00000000000[12346]$/.test(id)
     ? examples[id.slice(-1)]

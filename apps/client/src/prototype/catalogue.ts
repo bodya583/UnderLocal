@@ -89,12 +89,14 @@ export function useCatalogue(
         !!(picks?.length || filters.category) &&
         filters.include?.some((k) => ingredientKeys.has(k));
       // The API accepts 250 m increments. Request the enclosing ring, then
-      // refine the complete result using its measured distances.
+      // refine the complete result using its measured distances. Beyond the
+      // API's last ring, fetch all pages with an origin and no radius.
       const exact = filters.origin ? filters.radiusMeters : null;
       const { min, step } = limits.radiusMeters;
-      const outer = exact
-        ? Math.max(min, Math.ceil(exact / step) * step)
-        : null;
+      const outer =
+        exact && exact <= limits.radiusMeters.max
+          ? Math.max(min, Math.ceil(exact / step) * step)
+          : null;
       const local =
         exact !== outer ||
         checkCategory ||
@@ -106,9 +108,12 @@ export function useCatalogue(
       const params = {
         ...server,
         radiusMeters: outer,
-        pageSize: local ? 50 : 20,
+        pageSize: local ? 50 : 32,
       };
-      let next = await read('places/search', results, signal, {
+      const path = dishes.length
+        ? 'places/search?menuChoices=1'
+        : 'places/search';
+      let next = await read(path, results, signal, {
         ...params,
         page: (previous?.meta.page ?? 0) + 1,
       });
@@ -120,7 +125,7 @@ export function useCatalogue(
         notice(true);
         set(undefined);
         previous = undefined;
-        next = await read('places/search', results, signal, {
+        next = await read(path, results, signal, {
           ...params,
           page: 1,
         });
@@ -131,7 +136,7 @@ export function useCatalogue(
         const matches = next.data.slice();
         const version = next.meta.catalogVersion;
         while (next.meta.hasMore) {
-          next = await read('places/search', results, signal, {
+          next = await read(path, results, signal, {
             ...params,
             page: next.meta.page + 1,
           });
@@ -161,6 +166,10 @@ export function useCatalogue(
           menuIndex.current = { version, keys: new Map() };
         const index = menuIndex.current.keys;
         if (dishes.length) {
+          // Current servers classify all published menu titles in one search.
+          // Older previews can still answer using the individual menu endpoint.
+          for (const p of withinBudget)
+            if (p.menuChoices) index.set(p.id, p.menuChoices);
           const pending = withinBudget.filter(
             (p) =>
               !matchesCategory(p) &&
