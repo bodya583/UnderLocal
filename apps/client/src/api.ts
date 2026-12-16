@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { Venue } from '@underlocal/contracts';
+import { endpoints, venuePath, type Venue } from '@underlocal/contracts';
 
 const baseUrl = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '');
 const tokenKey = 'underlocal.token';
@@ -18,7 +18,7 @@ export async function request<T>(
 ): Promise<T> {
   const headers = new Headers(options.headers);
   const token = sessionStorage.getItem(tokenKey);
-  if (token && path !== '/auth/login')
+  if (token && path !== endpoints.login)
     headers.set('Authorization', 'Bearer ' + token);
   const response = await fetch(baseUrl + path, { ...options, headers });
   if (!response.ok) {
@@ -34,7 +34,7 @@ export function logout() {
 }
 
 export async function login(email: string, password: string) {
-  const { token } = await request<{ token: string }>('/auth/login', {
+  const { token } = await request<{ token: string }>(endpoints.login, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
@@ -43,6 +43,5 @@ export async function login(email: string, password: string) {
   return token;
 }
 
-export const getVenues = () => request<Venue[]>('/venues');
-export const getVenue = (slug: string) =>
-  request<Venue>('/venues/' + encodeURIComponent(slug));
+export const getVenues = () => request<Venue[]>(endpoints.venues);
+export const getVenue = (slug: string) => request<Venue>(venuePath(slug));

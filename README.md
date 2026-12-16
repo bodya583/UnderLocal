@@ -42,12 +42,17 @@ Vite пересилає запити `/api` до локального серве
 
 ## Сторінки клієнта
 
-| Маршрут         | Файл                                              |
-| --------------- | ------------------------------------------------- |
-| `/`             | [Каталог](apps/client/src/pages/CatalogPage.tsx)  |
-| `/venues/:slug` | [Заклад](apps/client/src/pages/VenuePage.tsx)     |
-| `/favorites`    | [Обране](apps/client/src/pages/FavoritesPage.tsx) |
-| `/login`        | [Вхід](apps/client/src/pages/LoginPage.tsx)       |
+| Сторінка                     | Український шлях    | Англійський шлях |
+| ---------------------------- | ------------------- | ---------------- |
+| Каталог                      | `/zaklady`          | `/venues`        |
+| Кав’ярні (той самий каталог) | `/zaklady/kaviarni` | `/venues/cafes`  |
+| Заклад                       | `/zaklady/:slug`    | `/venues/:slug`  |
+| Обране                       | `/obrane`           | `/favorites`     |
+| Вхід                         | `/vkhid`            | `/login`         |
+
+Корінь `/` відкриває каталог з українськими шляхами. Для навігації використовуйте
+`routes` і `venuePagePath(locale, slug)` з [routes.ts](packages/contracts/src/routes.ts).
+Для HTTP-запитів використовуйте `endpoints` і `venuePath(slug)` з [endpoints.ts](packages/contracts/src/endpoints.ts).
 
 Приклад сторінки закладу — [/venues/ranok](http://localhost:5173/venues/ranok).
 Вхід та обране поки що мають лише заголовки.
