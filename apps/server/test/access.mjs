@@ -29,8 +29,11 @@ const sql = (q) =>
   )
     .toString()
     .trim();
-const origin = process.env.TEST_ORIGIN ?? 'http://127.0.0.1:5173';
 const host = 'http://127.0.0.1:43953';
+const checkReports = process.env.TEST_P15_UI === '1';
+const origin = checkReports
+  ? host
+  : (process.env.TEST_ORIGIN ?? 'http://127.0.0.1:5173');
 const env = (file) => {
   const opts = parseEnv(readFileSync(file, 'utf8'));
   assert.equal(opts.PGHOST, '127.0.0.1');
@@ -67,7 +70,11 @@ sql(
     "')",
 );
 const child = spawn(process.execPath, ['apps/server/dist/index.js'], {
-  env: env('.env'),
+  env: {
+    ...env('.env'),
+    FYNWAY_SUGGESTIONS: '1',
+    ...(checkReports ? { SERVE_CLIENT: '1' } : {}),
+  },
   windowsHide: true,
 });
 const team = '/api/team';
@@ -112,10 +119,10 @@ const anonymous = async () => {
   await call(team + '/session', 200, 'GET', undefined, jar);
   return jar;
 };
-const sign = async () => {
+const sign = async (name = login) => {
   const jar = await anonymous(),
     before = { ...jar };
-  await call(team + '/login', 200, 'POST', { login, password }, jar);
+  await call(team + '/login', 200, 'POST', { login: name, password }, jar);
   assert(jar.cookie !== before.cookie && jar.token !== before.token);
   await call(path, 401, 'GET', undefined, before);
   return jar;
@@ -135,8 +142,16 @@ try {
     await (
       await import('../../../tests/editor.mjs')
     ).editorFlow(origin, host, login, password);
+  const second = 'test-' + randomUUID();
+  sql(
+    "INSERT INTO team_user(login,hash) VALUES ('" +
+      second +
+      "','" +
+      (await hash(password)) +
+      "')",
+  );
   const a = await sign(),
-    b = await sign();
+    b = await sign(second);
   const get = async (url, jar = a) =>
     (await call(url, 200, 'GET', undefined, jar)).data;
   const send = async (url, data, status = 200, m = 'POST', jar = a) =>
@@ -254,6 +269,14 @@ try {
   );
   await (await import('./guests.mjs')).guests({ call, origin, host, team: a });
   await (await import('./owners.mjs')).owners({ call, origin, host, team: a });
+  if (checkReports)
+    await (
+      await import('../../../tests/suggestions.mjs')
+    ).reportFlow(host, login, password);
+  else
+    await (
+      await import('./suggestions.mjs')
+    ).checkInbox({ call, sql, origin, host, a, b, env });
   await send(team + '/logout', {});
   await call(path, 401, 'GET', undefined, a);
   sql("UPDATE team_session SET idle=now()-interval '1 minute'");
@@ -262,7 +285,7 @@ try {
   sql('UPDATE team_user SET active=false');
   await call(path, 403, 'GET', undefined, c);
   const d = await anonymous();
-  for (let i = 0; i < (process.env.TEST_UI ? 6 : 7); i++)
+  for (let i = 0; i < (process.env.TEST_UI ? 6 : 7) - Number(checkReports); i++)
     await send(
       team + '/login',
       { login, password: randomUUID() },

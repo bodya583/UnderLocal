@@ -18,6 +18,8 @@ import { useCopy } from '../prototype/locale';
 import { PreferencesButton } from '../PreferencesButton';
 import { Fields, useWords, blankDraft, type Form } from './fields';
 import './team.css';
+import { Inbox } from './Inbox';
+import { useSuggestions } from '../Suggestions';
 type Entry = {
   id: string;
   visibility: 'draft' | 'published' | 'unpublished';
@@ -32,6 +34,11 @@ const key = route?.[2];
 export default function Team() {
   const { t } = useCopy(),
     w = useWords();
+  const suggestions = useSuggestions();
+  const showInbox =
+    suggestions &&
+    !key &&
+    new URLSearchParams(location.search).get('inbox') === '1';
   const [session, setSession] = useState<Session>();
   const [rows, list] = useState<Entry[]>([]);
   const [page, go] = useState(1);
@@ -54,9 +61,11 @@ export default function Team() {
     unpublished: w('Знято з публікації', 'Unpublished'),
   };
   const add = w('Новий заклад', 'New place');
-  const title = key
-    ? (record?.working.name.original ?? add)
-    : w('Заклади', 'Places');
+  const title = showInbox
+    ? w('Звернення гостей', 'Guest reports')
+    : key
+      ? (record?.working.name.original ?? add)
+      : w('Заклади', 'Places');
   const save = w('Зберегти чернетку', 'Save draft');
   const publish = w('Опублікувати', 'Publish');
   const hide = w('Зняти з публікації', 'Unpublish');
@@ -425,6 +434,8 @@ export default function Team() {
               <ArrowRight />
             </button>
           </form>
+        ) : showInbox && session ? (
+          <Inbox session={session} />
         ) : !key ? (
           <>
             <div className="team-title">
@@ -435,6 +446,12 @@ export default function Team() {
                 <Plus />
                 {add}
               </a>
+              {suggestions && (
+                <a className="secondary" href={root + '?inbox=1'}>
+                  <Check />
+                  {w('Звернення гостей', 'Guest reports')}
+                </a>
+              )}
               {demo && (
                 <a className="secondary" href="/team/claims">
                   <ShieldCheck />

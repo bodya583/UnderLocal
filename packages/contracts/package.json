@@ -6,6 +6,7 @@
     ".": "./dist/index.js",
     "./fynway": "./dist/fynway.js",
     "./editor": "./dist/private.js",
+    "./suggestions": "./dist/suggestions.js",
     "./demo": "./dist/demo.js"
   },
   "types": "./dist/index.d.ts",

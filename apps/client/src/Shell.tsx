@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { uuid } from '@underlocal/contracts/fynway';
+import { Suggestions } from './Suggestions';
 import { Brand, Loader } from './Brand';
 import { useCopy, Locale } from './prototype/locale';
 import { PreferencesButton } from './PreferencesButton';
@@ -60,20 +61,22 @@ function Landing() {
 export function Shell() {
   return (
     <Locale>
-      <Suspense fallback={<Loader />}>
-        {workspace ? (
-          <Portal />
-        ) : editor ? (
-          <Team />
-        ) : direct ? (
-          <Direct />
-        ) : ['/', '/explore'].includes(path) ||
-          (favouritesEnabled && path === '/saved') ? (
-          <Discovery />
-        ) : (
-          <Landing />
-        )}
-      </Suspense>
+      <Suggestions>
+        <Suspense fallback={<Loader />}>
+          {workspace ? (
+            <Portal />
+          ) : editor ? (
+            <Team />
+          ) : direct ? (
+            <Direct />
+          ) : ['/', '/explore'].includes(path) ||
+            (favouritesEnabled && path === '/saved') ? (
+            <Discovery />
+          ) : (
+            <Landing />
+          )}
+        </Suspense>
+      </Suggestions>
     </Locale>
   );
 }

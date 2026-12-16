@@ -39,6 +39,8 @@ import { searchChoices } from './searchChoices';
 import { LanguageSetting, useCopy } from './locale';
 import { RecordView } from './Record';
 import { Panel } from './Panels';
+import { staffPortals } from '../Suggestions';
+import { Report } from './Report';
 import { ComparePlaces } from './ComparePlaces';
 import { Reel, Rows, Loading, SortingMenu } from './Results';
 import { useCatalogue, useCategories } from './catalogue';
@@ -167,7 +169,8 @@ export default function Discovery() {
   useEffect(() => {
     if (screen !== 'results') return;
     function key(e: KeyboardEvent) {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || document.querySelector('.fy-report[open]'))
+        return;
       if (
         ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') ||
         (e.key === '/' && e.target !== input.current)
@@ -531,6 +534,7 @@ export default function Discovery() {
                     {failed ? <RefreshCw /> : <RotateCcw />}
                     {failed ? t.retry : t.resetAll}
                   </button>
+                  {!failed && <Report />}
                 </div>
               ) : (
                 <Rows {...listing} highlight={highlight} />
@@ -690,11 +694,14 @@ export default function Discovery() {
                   {t.lab}
                   <ArrowRight />
                 </button>
-                <a className="settings-row" href="/owner/places">
-                  <Store />
-                  {t.forPlace}
-                  <ArrowUpRight />
-                </a>
+                <Report />
+                {staffPortals && (
+                  <a className="settings-row" href="/owner/places">
+                    <Store />
+                    {t.forPlace}
+                    <ArrowUpRight />
+                  </a>
+                )}
               </div>
             )}
             <section className="map-sources">
@@ -718,15 +725,19 @@ export default function Discovery() {
             <Brand />
             <h3>{t.about}</h3>
             <p>{t.previewMode}</p>
-            <a className="primary" href="/owner/places">
-              <Store />
-              {t.forPlace}
-              <ArrowRight />
-            </a>
-            <a className="secondary" href="/team/login">
-              {t.team}
-              <ArrowRight />
-            </a>
+            {staffPortals && (
+              <>
+                <a className="primary" href="/owner/places">
+                  <Store />
+                  {t.forPlace}
+                  <ArrowRight />
+                </a>
+                <a className="secondary" href="/team/login">
+                  {t.team}
+                  <ArrowRight />
+                </a>
+              </>
+            )}
           </>
         )}
         {screen === 'filters' && (

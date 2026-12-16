@@ -15,7 +15,7 @@
   gap: 12px;
 }
 .team header {
-  background: white;
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
   padding: 12px var(--gutter);
 }
@@ -58,7 +58,7 @@
 .team .signin,
 .editing,
 .directory {
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 24px;
   box-shadow: var(--shadow);
@@ -92,7 +92,7 @@
   min-width: 0;
   min-height: 46px;
   border: 1px solid #b8c9e2;
-  background: white;
+  background: var(--paper);
   font:
     400 1rem 'Golos Text Variable',
     sans-serif;
@@ -122,7 +122,7 @@
   color: var(--sub);
 }
 .workspace nav [aria-pressed='true'] {
-  background: var(--blue);
+  background: var(--action);
   color: white;
   box-shadow: var(--shadow);
 }
@@ -185,7 +185,7 @@
   flex-wrap: wrap;
   position: sticky;
   bottom: 0;
-  background: white;
+  background: var(--paper);
   padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
 .team .commit button {
@@ -199,7 +199,7 @@
 .team .success {
   padding: 16px;
   border-radius: 16px;
-  background: white;
+  background: var(--paper);
   margin-bottom: 16px;
   border: 1px solid currentColor;
 }

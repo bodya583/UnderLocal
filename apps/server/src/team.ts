@@ -10,6 +10,7 @@ import type { PoolClient } from 'pg';
 import { saved, deleteAccount } from './saved.ts';
 import { ownership } from './ownership.ts';
 import { mode, atomic, Fault } from './db.ts';
+import { inbox } from './suggestions.ts';
 import { edit } from './edit.ts';
 const site = new URL(process.env.APP_ORIGIN ?? 'http://127.0.0.1:5173');
 const secure = site.protocol === 'https:';
@@ -277,6 +278,9 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
       '/places/:id/:action',
       '/claims',
       '/claims/:id/:action',
+      ...(role === 'team'
+        ? ['/suggestions', '/suggestions/places', '/suggestions/:id/:action']
+        : []),
       '/memberships/:id/:action',
       '/proposals/:id/:action',
     ],
@@ -286,6 +290,8 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
         if (!s?.member || s.member !== res.locals.actor || !s.active)
           throw new Fault(401, 'SESSION_EXPIRED');
         if (req.method !== 'GET') check(req, s);
+        if (role === 'team' && req.path.startsWith('/suggestions'))
+          return inbox(db, req, s.member);
         if (role === 'team' && req.path.startsWith('/places'))
           return edit(db, req, s.member);
         if (mode !== 'demo') throw new Fault(404, 'NOT_FOUND');

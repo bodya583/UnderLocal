@@ -200,11 +200,14 @@ try {
   if (process.argv[2] === 'migrate') await migrate();
   else if (process.argv[2] === 'showcase') await seed(true);
   else if (process.argv[2] === 'seed') await seed();
-  else if (process.argv[2] === 'purge-notes' && mode === 'demo')
+  else if (process.argv[2] === 'purge-notes' && mode === 'demo') {
+    await db.query(
+      "DELETE FROM suggestion WHERE created_at<=now()-interval '30 days'",
+    );
     await db.query(
       "UPDATE owner_claim SET note=NULL WHERE note IS NOT NULL AND closed<now()-interval '30 days'",
     );
-  else throw Error('Unknown operation');
+  } else throw Error('Unknown operation');
   await db.query('COMMIT');
 } catch (e) {
   await db.query('ROLLBACK');

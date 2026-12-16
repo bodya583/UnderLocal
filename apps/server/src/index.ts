@@ -3,6 +3,7 @@ import { createServer as httpsServer } from 'node:https';
 import { sprintHost, sprintTls } from './sprint.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import { mountSite, headers } from './site.ts';
+import { suggestions, suggestionsEnabled } from './suggestions.ts';
 import { team, owner, me } from './team.ts';
 import { guest } from './public.ts';
 import { Fault, pool } from './db.ts';
@@ -49,6 +50,17 @@ app.get('/api/health', (_req, res) => {
     .set('Cache-Control', 'no-store')
     .json({ data: { status: 'ok', mode } } satisfies Health);
 });
+app.use('/api/suggestions', suggestions);
+if (suggestionsEnabled) {
+  const purge = () =>
+    void pool
+      .query(
+        "DELETE FROM suggestion WHERE created_at<=now()-interval '30 days'",
+      )
+      .catch(() => console.error('Suggestion cleanup unavailable'));
+  purge();
+  setInterval(purge, 3600000).unref();
+}
 app.use('/api', guest);
 const failure = (code: string) => ({
   error: { code, requestId: randomUUID() },

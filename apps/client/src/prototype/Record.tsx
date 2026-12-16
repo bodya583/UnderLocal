@@ -28,6 +28,8 @@ import {
   type Text,
   type PlaceSummary,
 } from '@underlocal/contracts/fynway';
+import { Report } from './Report';
+import { useSuggestions, staffPortals } from '../Suggestions';
 import { blank } from './Controls';
 import { useScreens } from './history';
 import { Panel } from './Panels';
@@ -120,6 +122,7 @@ function Facts({
   distance,
 }: Loaded & Props) {
   const { lang, t, price, date, length } = useCopy();
+  const canReport = useSuggestions();
   const [now, tick] = useState(Date.now);
   useEffect(() => {
     const sync = () => tick(Date.now());
@@ -245,9 +248,15 @@ function Facts({
                         </small>
                       )}
                     </span>
-                    <strong>
-                      {i.priceMinor === null ? t.noPrice : price(i.priceMinor)}
-                    </strong>
+                    {canReport ? (
+                      <Report place={p} item={i} />
+                    ) : (
+                      <strong>
+                        {i.priceMinor === null
+                          ? t.noPrice
+                          : price(i.priceMinor)}
+                      </strong>
+                    )}
                   </div>
                 ))}
               </section>
@@ -460,7 +469,8 @@ function Facts({
             })}
         </dl>
       )}
-      {full && mode === 'demo' && (
+      {full && <Report place={p} />}
+      {full && staffPortals && mode === 'demo' && (
         <a className="secondary" href={'/claim/' + p.id}>
           {lang === 'uk'
             ? 'Це ваш заклад? Подати заявку'
