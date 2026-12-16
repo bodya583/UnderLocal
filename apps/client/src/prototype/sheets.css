@@ -340,36 +340,6 @@ dialog .panel .saved-empty p {
 dialog .panel .saved-empty .primary {
   padding: 0 24px;
 }
-.saved-art {
-  width: 92px;
-  height: 92px;
-  position: relative;
-  margin: 0 auto 24px;
-  isolation: isolate;
-}
-.saved-art::before,
-.saved-art::after {
-  content: '';
-  position: absolute;
-  inset: 7px 0 0;
-  border-radius: 22px;
-  z-index: -1;
-  background: #bdcfff;
-  transform: translateX(-22px) rotate(-15deg);
-}
-.saved-art::after {
-  background: #d4e1ff;
-  transform: translateX(22px) rotate(15deg);
-}
-.saved-art svg {
-  width: 100%;
-  height: 100%;
-  padding: 21px;
-  background: var(--blue);
-  color: white;
-  border: 4px solid white;
-  border-radius: 25px;
-}
 .saved .sr-only {
   position: absolute;
   clip-path: inset(50%);

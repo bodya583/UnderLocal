@@ -1,3 +1,4 @@
+import type { MapPreference } from './MapSettings';
 import { useEffect, useRef, useState } from 'react';
 import { Map as Renderer, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -12,10 +13,12 @@ setWorkerUrl(workerUrl);
 
 export default function PointMap({
   value,
+  preference,
   choose,
   fail,
 }: {
   value: Point | null;
+  preference: MapPreference;
   choose: (p: Point) => void;
   fail: () => void;
 }) {
@@ -29,7 +32,7 @@ export default function PointMap({
     try {
       map = new Renderer({
         container: el,
-        style: cityStyle(lang),
+        style: cityStyle(lang, { ...preference, buildings: false }),
         transformRequest: tileRequest,
         center: value ? toMap(value) : [28.657, 50.254],
         zoom: 14,
@@ -63,7 +66,7 @@ export default function PointMap({
       m.current = null;
       map.remove();
     };
-  }, [lang]);
+  }, [lang, preference]);
   return (
     <>
       <div className="pick-surface">

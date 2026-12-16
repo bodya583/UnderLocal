@@ -14,8 +14,21 @@ const logos = {
 export function Brand({
   variant = 'wordmark',
 }: {
-  variant?: 'wordmark' | 'white' | 'mark' | 'metadata';
+  variant?: 'wordmark' | 'white' | 'mark' | 'radar' | 'metadata';
 }) {
+  // Fit the visible artwork inside the dial's original 8.6 × 10.4 marker.
+  if (variant === 'radar')
+    return (
+      <image
+        href={logos.whiteMark}
+        x="94.115"
+        y="89.018"
+        width="11.77"
+        height="11.637"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      />
+    );
   if (variant === 'metadata')
     return (
       <>

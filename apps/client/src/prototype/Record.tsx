@@ -1,3 +1,4 @@
+import { options, ingredientKeys } from '@underlocal/contracts/fynway';
 import { useState, useEffect } from 'react';
 import {
   MapPin,
@@ -184,6 +185,17 @@ function Facts({
                 </div>
               </figure>
             )}
+            {m.sections.some((s) =>
+              s.items.some((i) =>
+                i.features?.some((k) => ingredientKeys.has(k)),
+              ),
+            ) && (
+              <p className="ingredients-note">
+                {lang === 'uk'
+                  ? 'За алергії уточніть у закладі склад страви й можливий контакт з алергенами.'
+                  : 'For allergies, check ingredients and possible cross-contact with the venue.'}
+              </p>
+            )}
             {m.sections.length > 1 && (
               <nav className="jump" aria-label={t.sectionList}>
                 {m.sections.map((s) => (
@@ -209,6 +221,18 @@ function Facts({
                   <div className="item" key={i.id}>
                     <span>
                       {title(i.name)}
+                      {i.features?.some((k) => ingredientKeys.has(k)) && (
+                        <small className="menu-tags">
+                          {options
+                            .filter(
+                              (o) =>
+                                i.features?.includes(o.key) &&
+                                ingredientKeys.has(o.key),
+                            )
+                            .map((o) => o[lang])
+                            .join(' · ')}
+                        </small>
+                      )}
                       {i.portion && <small>{title(i.portion)}</small>}
                       {i.description && <small>{title(i.description)}</small>}
                       {i.photo && (
@@ -253,6 +277,17 @@ function Facts({
           <HeartButton id={id} name={title(p.name)} />
         </div>
       </div>
+      {!!p.features?.length && full && (
+        <div className="place-tags">
+          {options
+            .filter(
+              (o) => !ingredientKeys.has(o.key) && p.features?.includes(o.key),
+            )
+            .map((o) => (
+              <span key={o.key}>{o[lang]}</span>
+            ))}
+        </div>
+      )}
       {full && !!p.photos.length && (
         <div className="gallery">
           {p.photos.map((media, index) => (
@@ -309,7 +344,7 @@ function Facts({
           </div>
           <Bill p={p} />
         </div>
-        {!full && (
+        {!full && p.menuKind !== 'structured' && (
           <div>
             <BookOpen />
             <div>

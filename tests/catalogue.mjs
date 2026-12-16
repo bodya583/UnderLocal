@@ -40,6 +40,7 @@ try {
   await p.waitForSelector('dialog', { state: 'hidden' });
   await p.click('.tab-map');
   await p.click('.zoom button:first-child');
+  await p.click('.tab-list');
   await p.click('.tab-table');
   await p.click('.tab-map');
   await p.waitForSelector('.marker button');

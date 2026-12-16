@@ -25,7 +25,7 @@ import { parseRoute, serializeRoute } from '@underlocal/contracts/fynway';
 
 import { maxBill, withPicks, type Filters } from './Controls';
 import { searchChoices } from './searchChoices';
-import { limits } from '@underlocal/contracts/fynway';
+import { limits, features } from '@underlocal/contracts/fynway';
 const once = 'fynway.quick.shown';
 function resume() {
   try {
@@ -48,6 +48,15 @@ function amount(key: string) {
 const upper = amount('averageBillMaxMinor');
 if (upper && upper > max) params.delete('averageBillMaxMinor');
 const parsed = parseRoute(params.toString());
+function featureList(key: string) {
+  if (!params.has(key)) return [];
+  const list = features.safeParse(params.get(key)?.split(','));
+  if (list.success && params.getAll(key).length === 1) return list.data;
+  parsed.invalid.push(key);
+  return [];
+}
+const include = featureList('include');
+const exclude = featureList('exclude').filter((k) => !include.includes(k));
 const floor = amount('averageBillMinMinor');
 const validFloor = floor !== null && floor <= (upper ?? maxBill);
 if (params.has('averageBillMinMinor') && !validFloor)
@@ -59,8 +68,14 @@ const keys = params
 const picks = searchChoices.map((c) => c.key).filter((k) => keys?.includes(k));
 export const initial = {
   ...parsed,
+  view:
+    parsed.view === 'list' && params.get('compare') === '1'
+      ? ('table' as const)
+      : parsed.view,
   filters: {
     ...parsed.filters,
+    include,
+    exclude,
     averageBillMaxMinor: upper,
     ...(picks.length ? withPicks(picks) : {}),
     averageBillMinMinor: validFloor ? floor : null,
@@ -142,6 +157,13 @@ export function useScreens(filters: Filters, view: string, root = '/') {
                   selected:
                     current.screen === 'preview' ? (current.id ?? null) : null,
                 }) +
+                (filters.include?.length
+                  ? '&include=' + filters.include.join(',')
+                  : '') +
+                (filters.exclude?.length
+                  ? '&exclude=' + filters.exclude.join(',')
+                  : '') +
+                (view === 'table' ? '&compare=1' : '') +
                 (!filters.category && filters.picks?.length
                   ? '&categories=' + filters.picks?.join(',')
                   : '') +
@@ -159,7 +181,9 @@ export function useScreens(filters: Filters, view: string, root = '/') {
     const dialog = document.querySelector('dialog[open]');
     if (restore.current) {
       window.scrollTo(0, current.offset ?? 0);
-      const body = dialog?.querySelector('.panel-body');
+      const body =
+        dialog?.querySelector('.filter-content') ??
+        dialog?.querySelector('.panel-body');
       if (body) body.scrollTop = current.panelOffset ?? 0;
       const action = current.action
         ? document.querySelector<HTMLElement>(
@@ -198,9 +222,9 @@ export function useScreens(filters: Filters, view: string, root = '/') {
     if (stack.current[index] !== current || history.state?.step !== index)
       return;
     current.offset = scrollY;
-    current.panelOffset = document.querySelector(
-      'dialog[open] .panel-body',
-    )?.scrollTop;
+    current.panelOffset =
+      document.querySelector('dialog[open] .filter-content')?.scrollTop ??
+      document.querySelector('dialog[open] .panel-body')?.scrollTop;
     if (document.activeElement instanceof HTMLElement) {
       current.focus = document.activeElement;
       current.action = current.focus.dataset.return;

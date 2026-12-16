@@ -1,3 +1,4 @@
+import { profileFeatures, dishFeatures } from './features.ts';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import {
@@ -41,7 +42,15 @@ guest.get('/categories', async (_req, res) => {
   res.json(categoriesResponse.parse({ data, meta }));
 });
 const iso = (s?: string) => (s ? new Date(s).toISOString() : null);
+const projection = `SELECT p.*, (SELECT jsonb_agg(i.item->'features') FROM menu_item i WHERE i.revision_id=p.revision_id AND i.item ? 'features') AS dish_features FROM public_place p`;
 function project(r: QueryResultRow) {
+  const dishes = dishFeatures(r.revision_id, r.dish_features);
+  const tags = [
+    ...new Set([
+      ...(profileFeatures(r.id, r.profile.features) ?? []),
+      ...dishes.flat(),
+    ]),
+  ];
   const {
     name,
     address,
@@ -72,6 +81,8 @@ function project(r: QueryResultRow) {
     averageBillMinor: r.bill,
     currency: 'UAH',
     categoryKeys: r.keys,
+    ...(tags.length ? { features: tags } : {}),
+    ...(dishes.length ? { dishFeatures: dishes } : {}),
     distanceMeters: null,
     menuKind: r.kind,
     checks: {
@@ -93,7 +104,7 @@ guest.post('/places/search', async (req, res) => {
   res.json(
     await atomic(async (db, version) => {
       const { rows } = await db.query(
-        `SELECT * FROM public_place WHERE ($1::int IS NULL OR bill<=$1) AND ($2::text IS NULL OR $2=ANY(keys))`,
+        `${projection} WHERE ($1::int IS NULL OR bill<=$1) AND ($2::text IS NULL OR $2=ANY(keys))`,
         [s.averageBillMaxMinor, s.category],
       );
       const places = rows.map(project);
@@ -121,7 +132,7 @@ for (const menu of [false, true]) {
       await atomic(async (db) => {
         const {
           rows: [row],
-        } = await db.query('SELECT * FROM public_place WHERE id=$1', [id.data]);
+        } = await db.query(projection + ' WHERE p.id=$1', [id.data]);
         if (!row) throw new Fault(404, 'NOT_FOUND');
         if (!menu) return placeResponse.parse({ data: project(row), meta });
         return menuResponse.parse({

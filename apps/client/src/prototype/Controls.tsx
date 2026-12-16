@@ -1,3 +1,4 @@
+import { Brand } from '../Brand';
 import {
   useId,
   useRef,
@@ -39,6 +40,8 @@ export function withPicks(keys: Category[]) {
 export const blank: Filters = {
   category: null,
   picks: [],
+  include: [],
+  exclude: [],
   averageBillMinMinor: null,
   averageBillMaxMinor: null,
   radiusMeters: null,
@@ -458,10 +461,7 @@ function RadarFace({
             />
           </g>
         </g>
-        <path
-          fill="white"
-          d="M100 100c-1.5-2-4.3-4.3-4.3-6.1a4.3 4.3 0 1 1 8.6 0c0 1.8-2.8 4.1-4.3 6.1Z"
-        />
+        <Brand variant="radar" />
       </svg>
       <span
         aria-hidden="true"

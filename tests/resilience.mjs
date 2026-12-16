@@ -101,6 +101,8 @@ try {
   assert.equal(index, 3);
   assert.equal(await p.locator('.row').count(), 1);
   await p.click('.map-filters');
+  if (!(await p.locator('dialog .point').isVisible()))
+    await p.click('.range-fold summary');
   await p.click('dialog .point');
   await p.click('dialog .primary');
   await p.waitForSelector('.warn');

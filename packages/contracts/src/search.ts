@@ -1,3 +1,4 @@
+import { features, matchesFeatures } from './features.js';
 import { z } from 'zod';
 import {
   pagination,
@@ -40,6 +41,8 @@ export const normalize = (s: string) =>
   s.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
 export const searchSchema = z
   .strictObject({
+    include: features.optional(),
+    exclude: features.optional(),
     q: z.string().transform(normalize).pipe(z.string().max(80)).default(''),
     category: z
       .enum(categories.map((c) => c.key))
@@ -50,6 +53,10 @@ export const searchSchema = z
     origin: point.nullable().default(null),
     page: pagination.page.default(1),
     pageSize: pagination.pageSize.default(50),
+  })
+  .refine((s) => !s.include?.some((k) => s.exclude?.includes(k)), {
+    path: ['exclude'],
+    message: 'CONFLICT',
   })
   .refine((s) => !s.radiusMeters || s.origin !== null, {
     path: ['origin'],
@@ -104,6 +111,7 @@ export function searchPublished(
   const matches = places
     .filter(
       (p) =>
+        matchesFeatures(p.features, s, p.dishFeatures) &&
         (!s.category || p.categoryKeys.includes(s.category)) &&
         (s.averageBillMaxMinor === null ||
           (p.averageBillMinor !== null &&
@@ -131,6 +139,8 @@ export function searchPublished(
       name: p.name,
       address: p.address,
       categoryKeys: p.categoryKeys,
+      ...(p.dishFeatures?.length ? { dishFeatures: p.dishFeatures } : {}),
+      ...(p.features?.length ? { features: p.features } : {}),
       point: p.point,
       averageBillMinor: p.averageBillMinor,
       currency: p.currency,

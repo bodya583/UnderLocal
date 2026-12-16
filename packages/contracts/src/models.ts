@@ -1,3 +1,4 @@
+import { features, itemFeatures } from './features.js';
 import { z } from 'zod';
 
 export const uuid = z.uuid().lowercase();
@@ -71,6 +72,7 @@ export const hours = z
   }, 'OVERLAP');
 export const menuKind = z.enum(['none', 'photo', 'structured']);
 export const item = z.strictObject({
+  features: itemFeatures.optional(),
   id: uuid,
   name: title,
   description: textOf(2000).nullable(),
@@ -108,6 +110,8 @@ export const checks = z.strictObject({
   menuAt: instant.nullable(),
 });
 export const summary = z.strictObject({
+  dishFeatures: z.array(itemFeatures).max(300).optional(),
+  features: features.optional(),
   id: uuid,
   name: title,
   address: textOf(240),

@@ -1,3 +1,4 @@
+import { options as featureOptions } from '@underlocal/contracts/fynway';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
@@ -883,6 +884,10 @@ function Comparison({ before, after }: { before: Form; after: Form }) {
       [w('Координати', 'Coordinates')]: point,
       [w('Опис', 'Description')]: text(d.description),
       [w('Тип', 'Type')]: text(d.kind),
+      [w('Особливості', 'Features')]: featureOptions
+        .filter((o) => d.features?.includes(o.key))
+        .map((o) => o[lang])
+        .join(', '),
       [w('Категорії', 'Categories')]: d.categoryKeys
         .map(
           (k) =>
@@ -928,6 +933,10 @@ function Comparison({ before, after }: { before: Form; after: Form }) {
                 [
                   text(i.name),
                   text(i.description),
+                  featureOptions
+                    .filter((o) => i.features?.includes(o.key))
+                    .map((o) => o[lang])
+                    .join(', '),
                   text(i.portion),
                   media(i.photo),
                   i.priceMinor === null ? t.noPrice : price(i.priceMinor),

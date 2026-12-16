@@ -307,9 +307,49 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
         </ol>
       ) : (
         <section className="saved-empty">
-          <div className="saved-art" aria-hidden="true">
-            <Heart fill="currentColor" />
-          </div>
+          <svg
+            className="saved-postcard"
+            viewBox="0 0 300 136"
+            aria-hidden="true"
+          >
+            <g
+              transform="rotate(-7 150 70)"
+              stroke="currentColor"
+              fill="none"
+              strokeWidth="2"
+            >
+              <rect x="47" y="20" width="202" height="104" rx="3" fill="#fff" />
+              <path
+                d="M46 95 98 64l42 39 40-45 59 55M58 23l34 34 64-34m-2 100 35-40 59-32M58 124l31-40 47 40"
+                stroke="#b6c7fc"
+                strokeWidth="6"
+              />
+              <path
+                d="M64 108c80 9 20-75 99-39s24 32 53-25"
+                strokeDasharray="4 5"
+              />
+              <circle cx="64" cy="108" r="4" fill="currentColor" />
+            </g>
+            <path
+              fill="currentColor"
+              d="M179 28c-12-32-62-19-50 17 6 19 35 36 48 48 16-12 51-39 48-60-2-21-32-30-46-5Z"
+            />
+            <g
+              stroke="currentColor"
+              fill="none"
+              strokeWidth="3"
+              strokeLinecap="round"
+            >
+              <path d="M26 72 10 65m17 20-15 3m247-71 15-9m-7 26 21-3" />
+            </g>
+            <path
+              d="M143 38q0-11 12-13"
+              fill="none"
+              stroke="white"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+          </svg>
           <h3>{t.savedEmpty}</h3>
           <p>{t.saveHint}</p>
           <button className="primary" onClick={browse}>

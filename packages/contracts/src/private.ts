@@ -1,3 +1,4 @@
+import { venueFeatures } from './features.js';
 // Server-only. Intentionally outside the package's public exports.
 import { z } from 'zod';
 import {
@@ -54,6 +55,7 @@ export const draft = detail
   })
   .partial()
   .extend({
+    features: venueFeatures.optional(),
     name: detail.shape.name,
     address: detail.shape.address.nullable().optional(),
     point: detail.shape.point.nullable().optional(),

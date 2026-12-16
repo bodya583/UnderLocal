@@ -1,3 +1,4 @@
+import { dishFeatures } from './features.ts';
 import type { PoolClient } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { draft, type Draft } from '@underlocal/contracts/editor';
@@ -14,6 +15,7 @@ export function complete(input: Draft) {
     averageBillMinor: null,
     point: null,
     categoryKeys: [],
+    features: [],
     sources: [],
     hours: Array.from({ length: 7 }, (_, i) => ({
       weekday: i + 1,
@@ -92,5 +94,8 @@ export async function sections(db: PoolClient, id: string) {
  WHERE s.revision_id=$1 GROUP BY s.id,s.revision_id,s.position,s.title ORDER BY s.position`,
     [id],
   );
+  const sample = dishFeatures(id, null)[0];
+  if (sample && rows.rows[0]?.items[0])
+    rows.rows[0].items[0].features ??= sample;
   return rows.rows;
 }

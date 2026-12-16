@@ -203,7 +203,7 @@ const uk = {
   all: 'Усі',
   lead: 'Змініть запит або зніміть обмеження.',
   list: 'Список',
-  table: 'Таблиця',
+  table: 'Порівняти',
   search: 'Назва закладу або адреса',
   mapControls:
     'Переміщайте карту стрілками, змінюйте масштаб клавішами + та −.',
@@ -232,7 +232,7 @@ const uk = {
   activeOrigin:
     'Місце вже вибрано. Можете змінити його або скинути пошук за відстанню.',
   about: 'Знаходьте заклади у Житомирі за стравою, бюджетом і відстанню.',
-  preferences: 'Пошук і мова',
+  placesLabel: 'Заклади',
   view: 'Вигляд результатів',
   retryInfo: 'Спробуйте ще раз. Ми зберегли ваші фільтри.',
   longTitle: 'Кав’ярня зі свіжою випічкою та сніданками на літній терасі',
@@ -436,7 +436,7 @@ const en: typeof uk = {
   all: 'All',
   lead: 'Try another search or remove some filters.',
   list: 'List',
-  table: 'Table',
+  table: 'Compare',
   search: 'Search by name or address',
   mapControls: 'Use arrow keys to move the map and + or − to zoom.',
   billShort: 'Avg. bill',
@@ -463,7 +463,7 @@ const en: typeof uk = {
   whereHint: 'Choose a starting location to see how far away each place is.',
   activeOrigin: 'Change your search location or clear the distance filter.',
   about: 'Find places in Zhytomyr by food, budget and distance.',
-  preferences: 'Search and language',
+  placesLabel: 'Places',
   view: 'Results view',
   retryInfo: 'Try again. Your filters are saved.',
   longTitle:

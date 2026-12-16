@@ -354,6 +354,7 @@ export default function Team() {
                             address: w('Адреса', 'Address'),
                             kind: w('Тип', 'Type'),
                             description: w('Опис', 'Description'),
+                            features: w('Особливості', 'Features'),
                             categoryKeys: w('Категорії', 'Categories'),
                             point: t.location,
                             averageBillMinor: t.bill,

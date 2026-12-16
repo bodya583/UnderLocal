@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   categories,
+  groups,
+  dishGroups,
+  options,
   parsePrice,
   type Text,
 } from '@underlocal/contracts/fynway';
@@ -25,6 +28,7 @@ export const blankDraft = (): Required<Draft> => ({
   averageBillMinor: null,
   temporaryClosed: false,
   categoryKeys: [],
+  features: [],
   photos: [],
   hours: Array.from({ length: 7 }, (_, i) => ({
     weekday: i + 1,
@@ -345,6 +349,42 @@ export function Fields({
               </div>
             ))}
           </fieldset>
+          <fieldset className="feature-editor">
+            <legend>{w('Особливості закладу', 'Place features')}</legend>
+            <p>
+              {w(
+                'Позначте лише підтверджені варіанти з меню та послуги.',
+                'Select only confirmed menu options and services.',
+              )}
+            </p>
+            {groups
+              .filter((g) => g.id !== 'ingredients')
+              .map((g) => (
+                <details key={g.id}>
+                  <summary>
+                    {g[lang]} ·{' '}
+                    {
+                      g.options.filter((o) => d.features?.includes(o.key))
+                        .length
+                    }
+                  </summary>
+                  {g.options.map((o) => (
+                    <div key={o.key}>
+                      {check(
+                        o[lang],
+                        d.features?.includes(o.key) ?? false,
+                        (yes) => {
+                          const keys = d.features ?? [];
+                          d.features = yes
+                            ? [...keys, o.key]
+                            : keys.filter((k) => k !== o.key);
+                        },
+                      )}
+                    </div>
+                  ))}
+                </details>
+              ))}
+          </fieldset>
           <Money
             label={t.bill}
             value={d.averageBillMinor}
@@ -523,6 +563,37 @@ export function Fields({
                     value={it.description}
                     set={(v) => save(() => (it.description = v))}
                   />
+                  <details className="feature-editor">
+                    <summary>
+                      {w('Склад і позначки страви', 'Ingredients & item tags')}{' '}
+                      · {it.features?.length ?? 0}
+                    </summary>
+                    <p>
+                      {w(
+                        'Позначайте лише підтверджений склад цього варіанта. Різні рецепти додавайте окремими позиціями.',
+                        'Tag only confirmed ingredients of this variant. Add different recipes as separate items.',
+                      )}
+                    </p>
+                    {dishGroups.map((g) => (
+                      <details key={g.id}>
+                        <summary>{g[lang]}</summary>
+                        {g.options.map((o) => (
+                          <div key={o.key}>
+                            {check(
+                              o[lang],
+                              it.features?.includes(o.key) ?? false,
+                              (yes) => {
+                                const keys = it.features ?? [];
+                                it.features = yes
+                                  ? [...keys, o.key]
+                                  : keys.filter((k) => k !== o.key);
+                              },
+                            )}
+                          </div>
+                        ))}
+                      </details>
+                    ))}
+                  </details>
                   <Money
                     label={w('Ціна', 'Price')}
                     value={it.priceMinor}
@@ -650,6 +721,12 @@ export function Fields({
           <h2>{d.name.original}</h2>
           <p>{d.address?.original}</p>
           <p>{d.description?.original}</p>
+          <p>
+            {options
+              .filter((o) => d.features?.includes(o.key))
+              .map((o) => o[lang])
+              .join(' · ')}
+          </p>
           <p>
             {d.averageBillMinor ? price(d.averageBillMinor) : t.unknownBill}
           </p>

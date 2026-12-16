@@ -1,3 +1,6 @@
+import { offers } from './searchChoices';
+import type { Filters } from './Controls';
+import { options, groups, type Feature } from '@underlocal/contracts/fynway';
 import { useRef, useEffect, useState, type KeyboardEvent } from 'react';
 import {
   ChevronRight,
@@ -222,6 +225,7 @@ export function SortingMenu({
 }
 
 export function Table({
+  criteria,
   places,
   select,
   long,
@@ -232,8 +236,20 @@ export function Table({
   origin,
   mobile,
 }: Listing &
-  Sorting & { point: () => void; origin: boolean; mobile: boolean }) {
+  Sorting & {
+    criteria: Filters;
+    point: () => void;
+    origin: boolean;
+    mobile: boolean;
+  }) {
   const { t, length, lang } = useCopy();
+  const [attribute, selectAttribute] = useState<Feature | 'distance'>(
+    origin ? 'distance' : 'wifi',
+  );
+  const highest = Math.max(1, ...places.map((p) => p.averageBillMinor ?? 0));
+  useEffect(() => selectAttribute(origin ? 'distance' : 'wifi'), [origin]);
+  const distance = attribute === 'distance' && origin;
+  const label = lang === 'uk' ? 'Ознака' : 'Feature';
   function head(field: Sort, title: string) {
     const selected = order.field === field;
     const Icon = selected
@@ -256,92 +272,172 @@ export function Table({
     );
   }
   return (
-    <table onKeyDown={move}>
-      <thead>
-        <tr>
-          {head('byName', t.place)}
-          {!mobile && (
-            <>
-              <th scope="col">{t.address}</th>
-              <th scope="col">{t.status}</th>
-            </>
-          )}
-          {head('byBill', mobile ? t.billShort : t.bill)}
-          {origin ? (
-            head('byRange', t.radius)
-          ) : (
-            <th scope="col">
-              <button aria-label={t.choose} onClick={point}>
-                <Navigation />
-                {!mobile && t.choose}
-              </button>
-            </th>
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {places.map((p, i) => {
-          const s = story(p, lang);
-          return (
-            <tr
-              key={p.id}
-              style={{ animationDelay: i * 38 + 'ms' }}
-              onClick={(e) => {
-                if (
-                  !(e.target as HTMLElement).closest('button') &&
-                  !window.getSelection()?.toString()
-                )
-                  select(p);
-              }}
-              aria-current={active === p.id || undefined}
-            >
-              <td>
-                <button data-place={p.id} onClick={() => select(p)}>
-                  {!mobile && <Photo tile={s.tile} />}
-                  <span>
-                    <strong>
-                      <Title p={p} long={long} />
-                    </strong>
-                    {mobile ? (
-                      <>
-                        <small>{s.address}</small>
-                        <Status p={p} />
-                      </>
-                    ) : (
-                      <small>
-                        <Utensils />
-                        {lang === 'uk' ? s.genre : s.en}
-                      </small>
-                    )}
-                  </span>
-                </button>
-                {mobile && <CopyAddress address={s.address} />}
-                <HeartButton id={p.id} name={s.title} />
-              </td>
-              {!mobile && (
-                <>
-                  <td>
-                    <div>
-                      {s.address}
+    <>
+      <div className="comparison-options">
+        <label>
+          {label}
+          <span>
+            {attribute === 'distance'
+              ? t.radius
+              : options.find((o) => o.key === attribute)?.[lang]}
+            <ChevronDown />
+          </span>
+          <select
+            aria-label={label}
+            value={attribute}
+            onChange={(e) => {
+              const v = e.target.value as Feature | 'distance';
+              if (v === 'distance' && !origin) {
+                point();
+                return;
+              }
+              selectAttribute(v);
+            }}
+          >
+            <option value="distance">{t.radius}</option>
+            {groups.map((g) => (
+              <optgroup key={g.id} label={g[lang]}>
+                {g.options.map((o) => (
+                  <option value={o.key} key={o.key}>
+                    {o[lang]}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {!origin && (
+          <button aria-label={t.choose} title={t.choose} onClick={point}>
+            <Navigation />
+            {t.radius}
+          </button>
+        )}
+      </div>
+      <table onKeyDown={move}>
+        <thead>
+          <tr>
+            {head('byName', t.place)}
+            {!mobile && (
+              <>
+                <th scope="col">{t.address}</th>
+                <th scope="col">{t.status}</th>
+              </>
+            )}
+            {head('byBill', mobile ? t.billShort : t.bill)}
+            {distance ? (
+              head('byRange', mobile ? t.km : t.radius)
+            ) : (
+              <th scope="col">{lang === 'uk' ? 'Є' : 'Listed'}</th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {places.map((p, i) => {
+            const s = story(p, lang);
+            return (
+              <tr
+                key={p.id}
+                style={{ animationDelay: i * 38 + 'ms' }}
+                onClick={(e) => {
+                  if (
+                    !(e.target as HTMLElement).closest('button') &&
+                    !window.getSelection()?.toString()
+                  )
+                    select(p);
+                }}
+                aria-current={active === p.id || undefined}
+              >
+                <td>
+                  <button data-place={p.id} onClick={() => select(p)}>
+                    {!mobile && <Photo tile={s.tile} />}
+                    <span>
+                      <strong>
+                        <Title p={p} long={long} />
+                      </strong>
+                      {mobile ? (
+                        p.temporaryClosed ? (
+                          <Status p={p} />
+                        ) : null
+                      ) : (
+                        <small>
+                          <Utensils />
+                          {lang === 'uk' ? s.genre : s.en}
+                        </small>
+                      )}
+                    </span>
+                  </button>
+                  {mobile && (
+                    <div className="compare-controls">
                       <CopyAddress address={s.address} />
+                      <HeartButton id={p.id} name={s.title} />
                     </div>
-                  </td>
-                  <td>
-                    <Status p={p} />
-                  </td>
-                </>
-              )}
-              <td>
-                <Bill p={p} />
-              </td>
-              <td>
-                {p.distanceMeters === null ? '—' : length(p.distanceMeters)}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+                  )}
+                  {!mobile && <HeartButton id={p.id} name={s.title} />}
+                </td>
+                {!mobile && (
+                  <>
+                    <td>
+                      <div>
+                        {s.address}
+                        <CopyAddress address={s.address} />
+                      </div>
+                    </td>
+                    <td>
+                      <Status p={p} />
+                    </td>
+                  </>
+                )}
+                <td>
+                  {mobile && p.averageBillMinor === null ? (
+                    <span aria-label={t.unknownBill}>—</span>
+                  ) : (
+                    <Bill p={p} />
+                  )}
+                  {p.averageBillMinor !== null && (
+                    <span className="price-bar">
+                      <i
+                        style={{
+                          transform:
+                            'scaleX(' + p.averageBillMinor / highest + ')',
+                        }}
+                      />
+                    </span>
+                  )}
+                </td>
+                <td>
+                  {distance ? (
+                    p.distanceMeters === null ? (
+                      '—'
+                    ) : (
+                      length(p.distanceMeters)
+                    )
+                  ) : attribute !== 'distance' &&
+                    offers(p, criteria, attribute) ? (
+                    <Check
+                      className="confirmed"
+                      aria-label={lang === 'uk' ? 'Є' : 'Available'}
+                    />
+                  ) : (
+                    <span
+                      aria-label={lang === 'uk' ? 'Немає даних' : 'Unconfirmed'}
+                    >
+                      —
+                    </span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {!distance && (
+        <p className="compare-note">
+          {lang === 'uk'
+            ? 'Галочка — є в описі або меню. Риска — даних немає.'
+            : 'A check means listed, a dash means unconfirmed.'}
+        </p>
+      )}
+    </>
   );
 }
 export function Loading() {

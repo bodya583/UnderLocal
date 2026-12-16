@@ -1,3 +1,4 @@
+import type { MapPreference } from './MapSettings';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Map as Renderer,
@@ -36,6 +37,7 @@ const city: [number, number] = [28.65, 50.26];
 let centeredOn: Point | null = null;
 let camera = { center: city, zoom: 13.35 };
 let autoFrame = true;
+let flatZoom: number | null = null;
 let lastRadius: number | null = null;
 // Leave space above the pins for their labels and the floating toolbar.
 function cityView(el: HTMLElement) {
@@ -57,6 +59,7 @@ export function mapCenter() {
   return fromMap(camera.center);
 }
 type Props = {
+  preference: MapPreference;
   places: PlaceSummary[];
   active?: string;
   focusPlace?: string;
@@ -74,7 +77,7 @@ export default function VectorMap(props: Props) {
   const [attempt, retry] = useState(0);
   return (
     <CityMap
-      key={lang + attempt}
+      key={lang + attempt + props.preference.theme + props.preference.labels}
       {...props}
       retry={() => retry((v) => v + 1)}
     />
@@ -96,14 +99,17 @@ function CityMap(props: Props & { retry: () => void }) {
       renderer = new Renderer({
         container: el,
         transformRequest: openFreeMap ? undefined : tileRequest,
-        style: openFreeMap ? '/positron.json' : cityStyle(lang),
+        style: openFreeMap
+          ? '/positron.json'
+          : cityStyle(lang, { ...props.preference, buildings: true }),
         ...(autoFrame ? cityView(el) : camera),
         bearing: 0,
         renderWorldCopies: false,
         hash: false,
         dragRotate: false,
         pitchWithRotate: false,
-        maxPitch: 0,
+        maxPitch: 55,
+        touchPitch: false,
         minZoom: 5,
         maxZoom: 19,
         attributionControl: false,
@@ -145,7 +151,61 @@ function CityMap(props: Props & { retry: () => void }) {
     el.addEventListener('pointerdown', stop);
     renderer.on('move', move);
     renderer.on('moveend', () => measure((v) => v + 1));
-    renderer.on('style.load', () => setReady((v) => v + 1));
+    renderer.on('style.load', () => {
+      if (openFreeMap) {
+        const layers = renderer.getStyle().layers;
+        for (const l of layers) {
+          if (l.type === 'symbol' && !props.preference.labels)
+            renderer.setLayoutProperty(l.id, 'visibility', 'none');
+          if (props.preference.theme === 'night') {
+            if (l.type === 'background')
+              renderer.setPaintProperty(l.id, 'background-color', '#111b2e');
+            if (l.type === 'fill')
+              renderer.setPaintProperty(
+                l.id,
+                'fill-color',
+                l['source-layer'] === 'water' ? '#0c4366' : '#203047',
+              );
+            if (l.type === 'line')
+              renderer.setPaintProperty(l.id, 'line-color', '#4a5d74');
+            if (l.type === 'symbol' && l.layout?.['text-field']) {
+              renderer.setPaintProperty(l.id, 'text-color', '#ecf2fe');
+              renderer.setPaintProperty(l.id, 'text-halo-color', '#142137');
+            }
+          }
+          if (
+            props.preference.theme === 'color' &&
+            l.type === 'fill' &&
+            l['source-layer'] === 'park'
+          )
+            renderer.setPaintProperty(l.id, 'fill-color', '#c5e3b0');
+        }
+        const building = layers.find(
+          (l) => l.type === 'fill' && l['source-layer'] === 'building',
+        );
+        if (building && 'source' in building)
+          renderer.addLayer(
+            {
+              id: 'fynway-3d',
+              type: 'fill-extrusion',
+              source: building.source,
+              'source-layer': 'building',
+              minzoom: 13,
+              paint: {
+                'fill-extrusion-color':
+                  props.preference.theme === 'night' ? '#546889' : '#e6ebf1',
+                'fill-extrusion-height': [
+                  'coalesce',
+                  ['get', 'render_height'],
+                  12,
+                ],
+              },
+            },
+            layers.find((l) => l.type === 'symbol')?.id,
+          );
+      }
+      setReady((v) => v + 1);
+    });
     renderer.on('error', (e) => {
       if ('tile' in e || ('sourceId' in e && e.sourceId === 'streets-osm'))
         problem(true);
@@ -174,6 +234,7 @@ function CityMap(props: Props & { retry: () => void }) {
     };
   }, []);
   const { places, origin, radius } = props;
+
   useLayoutEffect(() => {
     const renderer = map.current;
     if (!renderer || !ready || (centeredOn === origin && lastRadius === radius))
@@ -204,6 +265,34 @@ function CityMap(props: Props & { retry: () => void }) {
       });
     } else if (!origin) renderer.jumpTo(cityView(renderer.getContainer()));
   }, [ready, origin, radius]);
+  useLayoutEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    const enabled = props.preference.buildings;
+    if (m.getLayer('fynway-3d'))
+      m.setLayoutProperty(
+        'fynway-3d',
+        'visibility',
+        enabled ? 'visible' : 'none',
+      );
+    if (enabled || m.getPitch()) {
+      const z = m.getZoom();
+      if (enabled && flatZoom === null) flatZoom = z;
+      autoFrame = false;
+      m.easeTo({
+        pitch: enabled ? 49 : 0,
+        zoom: enabled
+          ? Math.max(z, 14.8)
+          : Math.abs(z - 14.8) < 0.001
+            ? (flatZoom ?? z)
+            : z,
+        duration: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 0
+          : 380,
+      });
+    }
+    if (!enabled) flatZoom = null;
+  }, [ready, props.preference.buildings]);
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
@@ -284,7 +373,12 @@ function CityMap(props: Props & { retry: () => void }) {
     );
   }
   return (
-    <section className="map vector" aria-label={t.map}>
+    <section
+      className="map vector"
+      data-theme={props.preference.theme}
+      data-buildings={props.preference.buildings}
+      aria-label={t.map}
+    >
       <div className="renderer" ref={canvas} />
       <div ref={pins} className="pins">
         {groups.map(({ rows }, index) => {

@@ -1,3 +1,4 @@
+import { profileFeatures } from './features.ts';
 import type { PoolClient } from 'pg';
 import type { Request } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -37,6 +38,7 @@ export async function load(db: PoolClient, id: string, published = false) {
       );
   const working = {
     ...row.profile,
+    features: profileFeatures(id, row.profile.features) ?? [],
     point: row.lat === null ? null : { lat: row.lat, lng: row.lng },
     averageBillMinor: row.bill,
     categoryKeys: row.keys,

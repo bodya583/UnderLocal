@@ -1,7 +1,14 @@
-import { menuChoice, menuKeys, type Category } from './searchChoices';
+import {
+  selectedDishes,
+  menuChoice,
+  menuKeys,
+  type Category,
+} from './searchChoices';
 import type { Filters } from './Controls';
 import { useState, useEffect, useRef } from 'react';
 import {
+  ingredientKeys,
+  matchesFeatures,
   limits,
   results,
   categoriesResponse,
@@ -47,7 +54,11 @@ export function useCategories() {
   }, [attempt]);
   return { catalog, retry: () => retry((n) => n + 1) };
 }
-export function useCatalogue(filters: Filters, enabled: boolean) {
+export function useCatalogue(
+  filters: Filters,
+  enabled: boolean,
+  collectAll = false,
+) {
   const [data, set] = useState<Results>();
   const [issue, error] = useState(false);
   const [loading, busy] = useState(false);
@@ -74,8 +85,16 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
         ceiling !== null && ceiling > limits.averageBillMaxMinor.max;
       if (extended) server.averageBillMaxMinor = null;
       const dishes = picks?.filter(menuChoice) ?? [];
+      const checkCategory =
+        !!(picks?.length || filters.category) &&
+        filters.include?.some((k) => ingredientKeys.has(k));
       const local =
-        extended || !!floor || dishes.length > 0 || (picks?.length ?? 0) > 1;
+        checkCategory ||
+        collectAll ||
+        extended ||
+        !!floor ||
+        dishes.length > 0 ||
+        (picks?.length ?? 0) > 1;
       const params = {
         ...server,
         radiusMeters: filters.origin ? filters.radiusMeters : null,
@@ -153,8 +172,14 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
         }
         const filtered = withinBudget.filter(
           (p) =>
-            matchesCategory(p) ||
-            dishes.some((key) => index.get(p.id)?.includes(key)),
+            (matchesCategory(p) ||
+              dishes.some((key) => index.get(p.id)?.includes(key))) &&
+            (!checkCategory ||
+              matchesFeatures(
+                p.features,
+                filters,
+                selectedDishes(p.dishFeatures, filters),
+              )),
         );
         next = {
           data: filtered,
@@ -194,7 +219,7 @@ export function useCatalogue(filters: Filters, enabled: boolean) {
       clearTimeout(timer.current);
       abort.current?.abort();
     };
-  }, [filters, enabled]);
+  }, [filters, enabled, collectAll]);
   return {
     data,
     issue,

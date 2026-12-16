@@ -94,7 +94,10 @@ async function testSizes() {
       await fit(p);
       await $('.tab-map').tap();
       await fit(p);
+      await $('.tab-list').click();
       await $('.tab-table').tap();
+      await p.waitForSelector('.comparison-options select');
+      await p.selectOption('.comparison-options select', 'lactoseFree');
       await fit(p);
       await $(width <= 820 ? '.tab-list' : '.tab-map').tap();
     }
@@ -364,7 +367,7 @@ async function runFlow() {
 
   await $('.search input').fill('xyz');
   await check('.message');
-  await $('.message button').click();
+  await $('.message button:not(.edit-criteria)').click();
   await check('.row');
   await p.route('**/places/search', (route) => route.abort(), { times: 1 });
   await $('.search input').fill('test');
@@ -428,6 +431,7 @@ async function desktop() {
   await $('.renderer canvas').press('+');
   await $('.renderer canvas').press('ArrowRight');
   await $('.renderer canvas').press('-');
+  await $('.tab-list').click();
   await $('.tab-table').click();
   await $('th button').nth(1).click();
   const first = async () =>

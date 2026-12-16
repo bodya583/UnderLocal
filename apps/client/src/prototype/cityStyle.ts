@@ -1,3 +1,4 @@
+import type { MapPreference } from './MapSettings';
 import type {
   StyleSpecification,
   LayerSpecification,
@@ -32,7 +33,10 @@ const ramp = (
   d,
 ];
 
-export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
+export function cityStyle(
+  lang: 'uk' | 'en',
+  preference: MapPreference,
+): StyleSpecification {
   const layers: LayerSpecification[] = [
     {
       id: 'paper',
@@ -305,18 +309,137 @@ export function cityStyle(lang: 'uk' | 'en'): StyleSpecification {
       paint: { ...label, 'text-color': '#283039', 'text-halo-width': 2 },
     },
   );
-  return {
-    version: 8,
-    sources: {
-      [source]: {
-        type: 'vector',
-        tiles: [publicTiles],
-        maxzoom: 14,
-        attribution: mapSources
-          .map(({ url, name }) => '<a href="' + url + '">' + name + '</a>')
-          .join(' · '),
+  return themed(
+    {
+      version: 8,
+      sources: {
+        [source]: {
+          type: 'vector',
+          tiles: [publicTiles],
+          maxzoom: 14,
+          attribution: mapSources
+            .map(({ url, name }) => '<a href="' + url + '">' + name + '</a>')
+            .join(' · '),
+        },
       },
+      layers,
     },
-    layers,
-  };
+    preference,
+  );
+}
+
+// Use the same tile data in all three palettes. Shortbread's local buildings
+// contain footprints only, so the extrusion is illustrative, not a height claim.
+export function themed(
+  style: StyleSpecification,
+  { theme, labels, buildings }: MapPreference,
+): StyleSpecification {
+  const night = theme === 'night';
+  const colors: Record<string, string> = night
+    ? {
+        paper: '#111b2e',
+        land: '#192537',
+        sites: '#243347',
+        water: '#0c4366',
+        sea: '#0c4366',
+        rivers: '#0c4366',
+        'foot-squares': '#2e3c50',
+        blocks: '#32425a',
+        rail: '#64748b',
+        paths: '#43536a',
+        local: '#35465f',
+        through: '#4a5d74',
+        main: '#697890',
+      }
+    : {
+        paper: '#f7f4e9',
+        land: '#f1ece1',
+        sites: '#f2e1db',
+        water: '#90ceef',
+        sea: '#90ceef',
+        rivers: '#90ceef',
+        blocks: '#dfd4c5',
+        main: '#ffda88',
+        through: '#fff9e8',
+        'main-edge': '#e5bf70',
+      };
+  const layers = style.layers;
+  for (const layer of layers) {
+    if (layer.type === 'symbol') {
+      if (!labels) layer.layout = { ...layer.layout, visibility: 'none' };
+      if (night)
+        layer.paint = {
+          ...layer.paint,
+          'text-color': '#ecf2fe',
+          'text-halo-color': '#142137',
+        };
+      continue;
+    }
+    if (theme === 'paper') continue;
+    const name = layer.id;
+    if (layer.type === 'background')
+      layer.paint = { 'background-color': colors.paper };
+    if (layer.type === 'fill') {
+      const color = colors[name];
+      if (name === 'land')
+        layer.paint = {
+          'fill-color': [
+            'case',
+            kind(
+              'park',
+              'garden',
+              'grass',
+              'recreation_ground',
+              'pitch',
+              'forest',
+              'wood',
+              'meadow',
+              'scrub',
+              'playground',
+            ),
+            night ? '#1e403d' : '#c5e3b0',
+            colors.land,
+          ],
+        };
+      else if (color)
+        layer.paint = {
+          ...layer.paint,
+          'fill-color': color,
+          'fill-outline-color': color,
+        };
+    }
+    if (layer.type === 'line' && (colors[name] || night))
+      layer.paint = { ...layer.paint, 'line-color': colors[name] ?? '#101b2b' };
+  }
+  if (buildings) {
+    const firstLabel = layers.findIndex((l) => l.type === 'symbol');
+    layers.splice(firstLabel, 0, {
+      id: 'fynway-3d',
+      source,
+      'source-layer': 'buildings',
+      minzoom: 13,
+      type: 'fill-extrusion',
+      paint: {
+        'fill-extrusion-color': night
+          ? '#546889'
+          : theme === 'color'
+            ? '#e6d5c0'
+            : '#e6ebf1',
+        'fill-extrusion-height': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          13,
+          0,
+          14.5,
+          12,
+          16,
+          15,
+        ],
+        'fill-extrusion-opacity': 0.96,
+        'fill-extrusion-vertical-gradient': true,
+      },
+    });
+  }
+  return style;
 }

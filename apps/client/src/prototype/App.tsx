@@ -32,7 +32,6 @@ import {
   chosen,
   withPicks,
   Choices,
-  Controls,
   budgetText,
   type Filters,
 } from './Controls';
@@ -52,6 +51,9 @@ import './welcome.css';
 import './explore.css';
 import './liquid.css';
 import './glass.css';
+import { FilterSheet, Tags, featureCount } from './FilterSheet';
+import { MapSettings, useMapSettings } from './MapSettings';
+import './discovery.css';
 import { GuestBar } from './GuestProfile';
 
 const VectorMap = lazy(() => import('./VectorMap'));
@@ -69,6 +71,7 @@ export default function Discovery() {
     setApplied((a) => ({ ...a, origin }));
   });
   const [mobile, setMobile] = useState(compact.matches);
+  const [mapStyle, changeMapStyle] = useMapSettings();
   const [view, setView] = useState<'map' | 'table' | 'list'>(
     () => initial.view,
   );
@@ -143,7 +146,8 @@ export default function Discovery() {
   const long = false;
   const limited =
     Number(!!(applied.averageBillMinMinor || applied.averageBillMaxMinor)) +
-    Number(!!applied.radiusMeters);
+    Number(!!applied.radiusMeters) +
+    featureCount(applied);
   const active = selected?.id || hover || spot;
   const mapVisible = view === 'map' || (!mobile && view === 'list');
   const keys = chosen(applied);
@@ -195,6 +199,7 @@ export default function Discovery() {
     open(screen);
   }
   function show(value: Filters) {
+    value = { ...value, include: [], exclude: [] };
     if (value.radiusMeters && !value.origin) {
       open('origin');
       return;
@@ -230,26 +235,25 @@ export default function Discovery() {
   const tabs = (
     <nav
       className="view-switch glass-rail"
-      data-view={fromSaved ? 'saved' : view}
+      data-view={fromSaved ? 'saved' : view === 'table' ? 'list' : view}
       aria-label={t.view}
     >
-      {(['map', 'list', 'table'] as const).map((mode) => {
-        const Icon = mode === 'map' ? MapIcon : mode === 'list' ? List : Table2;
+      {(['map', 'list'] as const).map((mode) => {
+        const Icon = mode === 'map' ? MapIcon : List;
         return (
           <button
             key={mode}
-            aria-label={t[mode]}
-            title={t[mode]}
-            aria-pressed={!fromSaved && view === mode}
-            className={'tab-' + mode}
-            onClick={() =>
-              setView(
-                mode === 'list' && !mobile && view === 'list' ? 'map' : mode,
-              )
+            aria-label={mode === 'list' ? t.placesLabel : t.map}
+            title={mode === 'list' ? t.placesLabel : t.map}
+            aria-pressed={
+              !fromSaved &&
+              (view === mode || (mode === 'list' && view === 'table'))
             }
+            className={'tab-' + mode}
+            onClick={() => setView(mode)}
           >
             <Icon />
-            <span>{t[mode]}</span>
+            <span>{mode === 'list' ? t.placesLabel : t.map}</span>
           </button>
         );
       })}
@@ -392,12 +396,31 @@ export default function Discovery() {
           >
             <div className="tools">
               <div className="headline">
+                {view !== 'map' && (
+                  <div className="view-choice">
+                    <button
+                      aria-pressed={view === 'list'}
+                      onClick={() => setView('list')}
+                    >
+                      <List />
+                      {t.list}
+                    </button>
+                    <button
+                      className="tab-table"
+                      aria-pressed={view === 'table'}
+                      onClick={() => setView('table')}
+                    >
+                      <Table2 />
+                      {t.table}
+                    </button>
+                  </div>
+                )}
                 <h1
+                  className="catalog-title"
                   id={view !== 'map' ? 'screen-start' : undefined}
                   tabIndex={-1}
                 >
-                  {t.title.slice(0, t.title.lastIndexOf(' '))}{' '}
-                  <em>{t.title.slice(t.title.lastIndexOf(' ') + 1)}</em>
+                  {view === 'table' ? t.table : t.list}
                 </h1>
                 {!mobile && view === 'list' && (
                   <button
@@ -416,6 +439,7 @@ export default function Discovery() {
               />
               {limited > 0 && (
                 <div className="limits">
+                  <Tags value={applied} update={apply} />
                   {(!!applied.averageBillMinMinor ||
                     applied.averageBillMaxMinor !== null) && (
                     <button
@@ -444,7 +468,7 @@ export default function Discovery() {
                     {busy ? t.loading : failed ? t.error : count(places.length)}
                   </span>
                 </span>
-                <SortingMenu {...sorting} />
+                {view !== 'table' && <SortingMenu {...sorting} />}
               </div>
             </div>
             <div
@@ -455,6 +479,8 @@ export default function Discovery() {
                 [
                   applied.q,
                   keys.join(','),
+                  applied.include?.join(','),
+                  applied.exclude?.join(','),
                   applied.averageBillMinMinor,
                   applied.averageBillMaxMinor,
                   applied.radiusMeters,
@@ -476,8 +502,17 @@ export default function Discovery() {
                         : t.retryInfo
                       : t.lead}
                   </p>
+                  {!failed && filterCount > 0 && (
+                    <button
+                      className="primary edit-criteria"
+                      onClick={() => start('filters')}
+                    >
+                      <SlidersHorizontal />
+                      {t.filters} · {filterCount}
+                    </button>
+                  )}
                   <button
-                    className="primary"
+                    className={failed || !filterCount ? 'primary' : 'secondary'}
                     onClick={
                       failed
                         ? () => {
@@ -492,6 +527,7 @@ export default function Discovery() {
                 </div>
               ) : view === 'table' ? (
                 <Table
+                  criteria={applied}
                   {...listing}
                   {...sorting}
                   point={point}
@@ -504,24 +540,26 @@ export default function Discovery() {
           </section>
           {mapVisible && (
             <div className="mapbox">
-              {view === 'map' && keys.length > 0 && (
-                <div className="selected-kinds">
-                  {searchChoices
-                    .filter((c) => keys.includes(c.key))
-                    .map((c) => (
-                      <button
-                        key={c.key}
-                        onClick={() =>
-                          apply(withPicks(keys.filter((k) => k !== c.key)))
-                        }
-                        aria-label={t.remove + ' · ' + c.label[lang]}
-                      >
-                        {c.label[lang]}
-                        <X />
-                      </button>
-                    ))}
-                </div>
-              )}
+              {view === 'map' &&
+                (keys.length > 0 || featureCount(applied) > 0) && (
+                  <div className="selected-kinds">
+                    <Tags value={applied} update={apply} />
+                    {searchChoices
+                      .filter((c) => keys.includes(c.key))
+                      .map((c) => (
+                        <button
+                          key={c.key}
+                          onClick={() =>
+                            apply(withPicks(keys.filter((k) => k !== c.key)))
+                          }
+                          aria-label={t.remove + ' · ' + c.label[lang]}
+                        >
+                          {c.label[lang]}
+                          <X />
+                        </button>
+                      ))}
+                  </div>
+                )}
               {view === 'map' && !message && !mapFailed && (
                 <Reel
                   {...listing}
@@ -557,6 +595,7 @@ export default function Discovery() {
               ) : view === 'map' && message ? null : (
                 <Suspense fallback={<Loading />}>
                   <VectorMap
+                    preference={mapStyle}
                     places={places}
                     active={active}
                     focusPlace={spot}
@@ -614,7 +653,6 @@ export default function Discovery() {
         {screen === 'saved' && <Saved open={open} browse={back} />}
         {screen === 'settings' && (
           <>
-            <h3 className="section-caption">{t.preferences}</h3>
             <div className="preference-group">
               <LanguageSetting />
               <button className="settings-row" onClick={() => open('origin')}>
@@ -626,6 +664,7 @@ export default function Discovery() {
                 <ArrowRight />
               </button>
             </div>
+            <MapSettings value={mapStyle} change={changeMapStyle} />
             <GuestBar />
             {catalog?.meta.mode === 'demo' && (
               <div className="preference-group">
@@ -674,38 +713,20 @@ export default function Discovery() {
           </>
         )}
         {screen === 'filters' && (
-          <>
-            <Choices
-              available={catalog?.data.map((c) => c.key)}
-              value={draft}
-              update={update}
-            />
-            <Controls
-              value={draft}
-              update={update}
-              point={() => open('origin')}
-            />
-            <div className="actions">
-              <button className="secondary" onClick={() => setDraft(blank)}>
-                <RotateCcw />
-                {t.reset}
-              </button>
-              <button
-                className="primary"
-                data-return="apply"
-                onClick={() => {
-                  if (pending) open('origin');
-                  else {
-                    apply(draft);
-                    back();
-                  }
-                }}
-              >
-                {t.apply}
-                <ArrowRight />
-              </button>
-            </div>
-          </>
+          <FilterSheet
+            returning={current.action === 'point' || !!current.panelOffset}
+            value={draft}
+            update={update}
+            available={catalog?.data.map((c) => c.key)}
+            point={() => open('origin')}
+            submit={() => {
+              if (pending) open('origin');
+              else {
+                apply(draft);
+                back();
+              }
+            }}
+          />
         )}
         {screen === 'origin' && (
           <>
@@ -756,6 +777,7 @@ export default function Discovery() {
                 <div className="choose-map">
                   <Suspense fallback={<Loading />}>
                     <PointMap
+                      preference={mapStyle}
                       choose={locate}
                       value={draft.origin}
                       fail={() => failPicker(true)}
