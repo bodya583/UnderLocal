@@ -11,13 +11,14 @@ try {
     p.setDefaultTimeout(4500);
     await p.goto(host + '/missing');
     for (const lang of ['en', 'uk']) {
+      await p.click('.preferences-button');
       await p
-        .locator('.switch button[lang=' + lang + ']')
+        .locator('.preferences-dialog .switch button[lang=' + lang + ']')
         .first()
         .click();
       await p.waitForSelector('html[lang=' + lang + ']');
       await p.reload();
-      await p.waitForSelector('html[lang=' + lang + '] .switch');
+      await p.waitForSelector('html[lang=' + lang + '] .preferences-button');
       assert.ok(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

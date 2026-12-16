@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { Brand, Loader } from '../Brand';
 import { useTitle } from '../Shell';
-import { Switch, useCopy } from '../prototype/locale';
+import { useCopy } from '../prototype/locale';
+import { PreferencesButton } from '../PreferencesButton';
 import { Photo } from '../prototype/art';
 import { Fields, type Form, useWords } from './fields';
 import { request, type Session, type Issue } from './request';
@@ -253,7 +254,7 @@ export default function Portal() {
           <Brand />
         </a>
 
-        <Switch />
+        <PreferencesButton />
         {session?.user && (
           <button
             className="icon"

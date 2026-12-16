@@ -35,7 +35,15 @@ export function GuestBar() {
         <span>{account ? <UserRound /> : <Cloud />}</span>
         <span>
           <strong>{account?.login ?? t.guestSync}</strong>
-          <small>{account ? t.syncProfile : t.guestExtra}</small>
+          <small role={offline ? 'status' : undefined}>
+            {offline
+              ? account
+                ? t.guestOffline
+                : t.guestUnavailable
+              : account
+                ? t.syncProfile
+                : t.guestExtra}
+          </small>
         </span>
         <ChevronRight />
       </button>
@@ -44,11 +52,6 @@ export function GuestBar() {
           {t.guestReview}
           <ArrowRight />
         </button>
-      )}
-      {offline && (
-        <small role="status">
-          {account ? t.guestOffline : t.guestUnavailable}
-        </small>
       )}
     </div>
   );

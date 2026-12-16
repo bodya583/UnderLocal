@@ -210,26 +210,6 @@
 .fyn .vector .map-retry {
   bottom: 65px;
 }
-.fyn .settings .setting-brand,
-.fyn .settings-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  justify-content: space-between;
-}
-.fyn .settings .setting-brand {
-  margin: 0 0 24px;
-}
-.fyn .settings-row {
-  min-height: 64px;
-  border-bottom: 1px solid var(--line);
-  width: 100%;
-  font-weight: 540;
-  font-size: 1rem;
-}
-.fyn .settings-row svg:first-child {
-  color: var(--blue);
-}
 .fyn .settings-row svg:last-child {
   margin-left: auto;
   width: 18px;
@@ -347,12 +327,6 @@
   gap: 0;
 }
 
-.fyn .settings .brand {
-  max-width: 145px;
-}
-.fyn .settings .guest-bar {
-  margin-bottom: 12px;
-}
 .fyn .mapbox .maplibregl-ctrl-bottom-left {
   pointer-events: auto;
 }

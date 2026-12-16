@@ -29,11 +29,15 @@ export async function ownerFlow(site, api, auth, place, revoke, team) {
     assert(!(await p.locator('[name=consent]').isChecked()));
     await p.locator('[name=consent]').focus();
     await p.keyboard.press('Space');
-    await p.click('.switch [lang=en]');
+    await p.click('.preferences-button');
+    await p.click('.preferences-dialog .switch [lang=en]');
+    await p.keyboard.press('Escape');
     assert(await p.locator('[name=consent]').isChecked());
     await p.click('.claim-sheet .primary');
     await p.waitForSelector('a.business');
-    await p.click('.switch [lang=uk]');
+    await p.click('.preferences-button');
+    await p.click('.preferences-dialog .switch [lang=uk]');
+    await p.keyboard.press('Escape');
     await p.click('a.business[href$="' + place + '"]');
     await p.waitForSelector('.workspace');
     assert.equal(await p.locator('[data-tab="3"]').count(), 0);

@@ -19,7 +19,7 @@
   border-bottom: 1px solid var(--line);
   padding: 12px var(--gutter);
 }
-.team .switch {
+.team .preferences-button {
   margin-left: auto;
 }
 .team-content {
@@ -271,9 +271,7 @@
     padding: 4px;
     font-size: 0.75rem;
   }
-  .team .switch button {
-    padding: 4px;
-  }
+
   .team .team-title {
     margin: 12px 0 20px;
   }

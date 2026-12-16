@@ -52,7 +52,6 @@ dialog[open]::backdrop {
   --pad: 28px;
 }
 .panel-bar,
-.panel footer,
 .labelrow,
 .control,
 .actions,
@@ -95,15 +94,7 @@ dialog[open]::backdrop {
     opacity: 1;
   }
 }
-.panel footer {
-  justify-content: space-between;
-  margin-top: 32px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.8125rem;
-  flex-wrap: wrap;
-}
+
 .panel-body > .photo {
   width: 100%;
   height: clamp(176px, 27vh, 260px);
@@ -231,21 +222,6 @@ dialog[open]::backdrop {
 }
 .scenarios button[aria-pressed='true'] {
   color: var(--blue);
-}
-.point-symbol {
-  display: grid;
-  place-items: center;
-  background: var(--accent-soft);
-  color: var(--blue);
-  height: 78px;
-  width: 78px;
-  border-radius: 50%;
-  margin-bottom: 28px;
-}
-.point-symbol svg {
-  width: 44px;
-  height: 44px;
-  stroke-width: 1.4;
 }
 .origin p {
   margin-bottom: 20px;
@@ -506,9 +482,7 @@ dialog[open]::backdrop {
       transform: translateY(15%);
     }
   }
-  .panel footer {
-    margin-top: 20px;
-  }
+
   .filters .actions button {
     padding-inline: 8px;
   }
@@ -666,8 +640,7 @@ dialog::backdrop {
 }
 .preview .route-action,
 .preview .facts,
-.preview .actions,
-.preview footer {
+.preview .actions {
   grid-column: 1/-1;
 }
 .preview .facts {
@@ -677,10 +650,7 @@ dialog::backdrop {
   padding-block: 8px;
   min-height: 54px;
 }
-.preview footer {
-  margin-top: 16px;
-  padding-top: 12px;
-}
+
 @media (max-width: 820px) {
   .bottom-sheet {
     inset: auto 0 0 0;

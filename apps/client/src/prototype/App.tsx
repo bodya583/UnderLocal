@@ -38,7 +38,7 @@ import {
 } from './Controls';
 import { QuickSearch } from './QuickSearch';
 import { searchChoices } from './searchChoices';
-import { useCopy } from './locale';
+import { LanguageSetting, useCopy } from './locale';
 import { RecordView } from './Record';
 import { Panel } from './Panels';
 import { Reel, Rows, Table, Loading, SortingMenu } from './Results';
@@ -334,7 +334,10 @@ export default function Discovery() {
 
           <button
             className="open-settings"
-            onClick={() => open('settings')}
+            onClick={() => {
+              setDraft(applied);
+              open('settings');
+            }}
             aria-label={t.settings}
             title={t.settings}
           >
@@ -611,18 +614,21 @@ export default function Discovery() {
         {screen === 'saved' && <Saved open={open} browse={back} />}
         {screen === 'settings' && (
           <>
-            <div className="setting-brand">
-              <Brand />
-              <strong>{t.city}</strong>
+            <h3 className="section-caption">{t.preferences}</h3>
+            <div className="preference-group">
+              <LanguageSetting />
+              <button className="settings-row" onClick={() => open('origin')}>
+                <LocateFixed />
+                <span>
+                  {t.locationRow}
+                  <small>{draft.origin ? t.chosen : t.city}</small>
+                </span>
+                <ArrowRight />
+              </button>
             </div>
             <GuestBar />
-            <button className="settings-row" onClick={() => open('origin')}>
-              <LocateFixed />
-              {draft.origin ? t.chosen : t.location}
-              <ArrowRight />
-            </button>
             {catalog?.meta.mode === 'demo' && (
-              <>
+              <div className="preference-group">
                 <button className="settings-row" onClick={() => open('lab')}>
                   <Info />
                   {t.lab}
@@ -633,7 +639,7 @@ export default function Discovery() {
                   {t.forPlace}
                   <ArrowUpRight />
                 </a>
-              </>
+              </div>
             )}
             <section className="map-sources">
               <h3>{t.mapSources}</h3>
@@ -653,6 +659,8 @@ export default function Discovery() {
         )}
         {screen === 'lab' && (
           <>
+            <Brand />
+            <h3>{t.about}</h3>
             <p>{t.previewMode}</p>
             <a className="primary" href="/owner/places">
               <Store />
@@ -701,10 +709,48 @@ export default function Discovery() {
         )}
         {screen === 'origin' && (
           <>
-            <div className="point-symbol">
-              <LocateFixed />
-            </div>
-            {pending && <p className="notice">{t.pending}</p>}
+            {(!pickOnMap || pickerFailed) && (
+              <div className="location-art" aria-hidden="true">
+                <svg viewBox="0 0 200 118" fill="none">
+                  <path
+                    d="m10 101 24-55 49-12 40 12 43-11 24 55-58 18-58-15Z"
+                    fill="#dee9ff"
+                  />
+                  <path d="m83 34 40 12 9 62-58-15Z" fill="#c0d4ff" />
+                  <path
+                    d="m26 64 50-10 50 15 49-12M57 41 40 97m110-58 17 58"
+                    stroke="white"
+                    strokeWidth="5"
+                  />
+                  <path
+                    d="M47 81q9-20 26-7t30-2"
+                    stroke="#325fff"
+                    strokeWidth="3"
+                    strokeDasharray="2 6"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="47" cy="81" r="5" fill="#0a3cff" />
+                  <ellipse
+                    cx="103"
+                    cy="72"
+                    rx="13"
+                    ry="5"
+                    fill="#0a3cff"
+                    opacity=".2"
+                  />
+                </svg>
+                <Brand variant="mark" />
+              </div>
+            )}
+            <p className={'location-lead' + (pending ? ' notice' : '')}>
+              {pickOnMap && !pickerFailed
+                ? t.mapHelp
+                : pending
+                  ? t.pending
+                  : draft.origin
+                    ? t.activeOrigin
+                    : t.whereHint}
+            </p>
             {!pickerFailed &&
               (pickOnMap ? (
                 <div className="choose-map">
@@ -718,7 +764,11 @@ export default function Discovery() {
                 </div>
               ) : (
                 <button
-                  className="secondary select-map"
+                  className={
+                    (window.isSecureContext && navigator.geolocation
+                      ? 'secondary'
+                      : 'primary') + ' select-map'
+                  }
                   onClick={() => {
                     gps.cancel();
                     picking(true);
@@ -736,7 +786,10 @@ export default function Discovery() {
               }}
             />
             {(draft.origin || draft.radiusMeters) && (
-              <button className="secondary" onClick={() => locate(null)}>
+              <button
+                className="secondary clear-location"
+                onClick={() => locate(null)}
+              >
                 {draft.origin ? t.clear : t.remove}
               </button>
             )}

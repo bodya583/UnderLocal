@@ -355,10 +355,10 @@ function CityMap(props: Props & { retry: () => void }) {
       <button
         className={'map-point' + (origin ? ' is-set' : '')}
         onClick={props.point}
-        aria-label={t.location}
+        aria-label={t.locationRow}
       >
         <LocateFixed />
-        <span>{origin ? t.chosen : t.location}</span>
+        <span>{origin ? t.chosen : t.locationRow}</span>
       </button>
       <div className="zoom">
         <Tool

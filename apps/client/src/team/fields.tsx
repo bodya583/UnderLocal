@@ -75,7 +75,7 @@ function Translation({
             set({ ...v, lang: e.target.value === 'uk' ? 'uk' : 'en' })
           }
         >
-          <option value="uk">UK</option>
+          <option value="uk">UA</option>
           <option value="en">EN</option>
         </select>
       </label>

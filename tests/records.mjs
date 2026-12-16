@@ -33,7 +33,9 @@ try {
   assert.equal(route.searchParams.get('destination'), '50.25,28.65');
   assert(!route.searchParams.has('origin'));
   await p.waitForSelector('.route-action small');
-  await p.click('.switch [lang=en]');
+  await p.click('.preferences-button');
+  await p.click('.preferences-dialog .switch [lang=en]');
+  await p.keyboard.press('Escape');
   await p.click('[data-return=menu]');
   await p.getByText('Avocado toast', { exact: false }).waitFor();
   await p.reload();

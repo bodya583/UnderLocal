@@ -56,8 +56,11 @@ export async function guestFlow(site, api) {
       () => document.querySelectorAll('.saved-place').length === 3,
     );
     const desktop = await device(1280);
+    await desktop.goto(site + '/explore?view=map');
+    await desktop.click('.open-settings');
+    await desktop.click('.settings .switch [lang=en]');
+    await desktop.keyboard.press('Escape');
     await desktop.goto(site + '/saved');
-    await desktop.click('.saved .switch [lang=en]');
     await desktop.click('.guest-open');
     await submit(desktop);
     await desktop.waitForFunction(

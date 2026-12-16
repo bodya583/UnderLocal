@@ -19,7 +19,12 @@ try {
   await p.waitForSelector('.origin [role=alert]');
   assert.equal(await p.evaluate(() => window.requests), 1);
   assert.equal(await p.locator('[name=lat],[name=lng]').count(), 0);
-  await p.click('dialog [lang=en]');
+  assert.equal(await p.locator('.origin .switch').count(), 0);
+  await p.keyboard.press('Escape');
+  await p.click('.open-settings');
+  await p.click('.settings [lang=en]');
+  await p.keyboard.press('Escape');
+  await p.click('.pending-point');
   await p.click('.select-map');
   await p.waitForSelector('.choose-map .primary:enabled');
   await p

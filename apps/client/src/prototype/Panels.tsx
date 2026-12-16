@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { SavedFeedback } from './Saved';
-import { Switch, useCopy } from './locale';
+import { useCopy } from './locale';
 type Props = {
   children: ReactNode;
   expand?: () => void;
@@ -70,7 +70,7 @@ export function Panel(props: Props) {
         if (e.target === dialog.current) close();
       }}
     >
-      <div className="panel">
+      <div className="panel" data-screen={screen}>
         <header className="panel-bar">
           {screen === 'preview' && (
             <button
@@ -119,10 +119,6 @@ export function Panel(props: Props) {
         </header>
         <div className={'panel-body ' + screen} key={screen}>
           {children}
-          <footer>
-            <span>Fynway</span>
-            <Switch />
-          </footer>
         </div>
         {visible && <SavedFeedback />}
       </div>

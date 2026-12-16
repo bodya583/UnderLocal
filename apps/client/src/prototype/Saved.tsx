@@ -275,7 +275,7 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
   }, [ids]);
   return (
     <>
-      <div className="saved-head">
+      <div className={ids.length || damaged ? 'saved-head' : 'sr-only'}>
         <h3 ref={heading} tabIndex={-1}>
           {count(ids.length)}
         </h3>
@@ -292,13 +292,6 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
           </button>
         )}
       </div>
-      <GuestBar />
-      {!account && (
-        <div className="saved-scope" role="note">
-          <Smartphone />
-          <span>{memory ? t.tempSaved : t.onlyHere}</span>
-        </div>
-      )}
       {damaged && (
         <p className="saved-warning" role="alert">
           {t.brokenSaved}
@@ -314,10 +307,7 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
         </ol>
       ) : (
         <section className="saved-empty">
-          <div className="saved-pile" aria-hidden="true">
-            <Photo tile={0} />
-            <Photo tile={2} />
-            <Photo tile={1} />
+          <div className="saved-art" aria-hidden="true">
             <Heart fill="currentColor" />
           </div>
           <h3>{t.savedEmpty}</h3>
@@ -327,6 +317,13 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
             {t.browseSaved}
           </button>
         </section>
+      )}
+      <GuestBar />
+      {!account && (
+        <div className="saved-scope" role="note">
+          <Smartphone />
+          <span>{memory ? t.tempSaved : t.onlyHere}</span>
+        </div>
       )}
       <dialog
         key={account?.member}

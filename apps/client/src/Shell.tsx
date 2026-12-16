@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { uuid } from '@underlocal/contracts/fynway';
 import { Brand, Loader } from './Brand';
-import { useCopy, Locale, Switch } from './prototype/locale';
+import { useCopy, Locale } from './prototype/locale';
+import { PreferencesButton } from './PreferencesButton';
 import { favouritesEnabled } from './prototype/favourites';
 import { MapPinOff } from 'lucide-react';
 import './shell.css';
@@ -10,6 +11,7 @@ const Team = lazy(() => import('./team/Team'));
 import './prototype/style.css';
 import './prototype/panels.css';
 import './prototype/welcome.css';
+import './prototype/sheets.css';
 const Direct = lazy(() => import('./prototype/Record'));
 const Discovery = lazy(() => import('./prototype/App'));
 if (location.pathname === '/prototype') history.replaceState(null, '', '/');
@@ -43,7 +45,7 @@ function Landing() {
     <main className="fallback">
       <header>
         <Brand />
-        <Switch />
+        <PreferencesButton />
       </header>
       <section>
         <MapPinOff />

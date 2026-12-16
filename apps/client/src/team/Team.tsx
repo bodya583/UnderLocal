@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { Brand, Loader } from '../Brand';
 import { useTitle, editor as route } from '../Shell';
-import { useCopy, Switch } from '../prototype/locale';
+import { useCopy } from '../prototype/locale';
+import { PreferencesButton } from '../PreferencesButton';
 import { Fields, useWords, blankDraft, type Form } from './fields';
 import './team.css';
 type Entry = {
@@ -299,7 +300,7 @@ export default function Team() {
           <Brand />
         </a>
         {demo && <span className="tag">{w('Зразок', 'Sample')}</span>}
-        <Switch />
+        <PreferencesButton />
         {authed && (
           <button
             aria-label={w('Вийти', 'Sign out')}

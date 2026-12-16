@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LocateFixed } from 'lucide-react';
+import { LocateFixed, LockKeyhole } from 'lucide-react';
 import { point, type Point } from '@underlocal/contracts/fynway';
 import { useCopy } from './locale';
 
@@ -81,7 +81,10 @@ export function PointPicker({
           {t[status]}
         </p>
       )}
-      <p>{t.privacy}</p>
+      <p className="location-privacy">
+        <LockKeyhole aria-hidden="true" />
+        {t.privacy}
+      </p>
     </>
   );
 }

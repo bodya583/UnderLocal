@@ -33,7 +33,8 @@ import { SavedLink, SavedFeedback, Saved, HeartButton } from './Saved';
 import { favouritesEnabled } from './favourites';
 import { Brand } from '../Brand';
 import { direct, useTitle } from '../Shell';
-import { Switch, useCopy } from './locale';
+import { useCopy } from './locale';
+import { PreferencesButton } from '../PreferencesButton';
 import { read } from './catalogue';
 import { Photo, CopyAddress } from './art';
 import { Bill, Loading } from './Results';
@@ -433,7 +434,7 @@ export default function Direct() {
         {favouritesEnabled && (
           <DirectSaved path={path + (menu ? '/menu' : '')} title={title} />
         )}
-        <Switch />
+        <PreferencesButton />
       </header>
       <article>
         <div className="direct-back">

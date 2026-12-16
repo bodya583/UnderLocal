@@ -40,7 +40,9 @@ try {
   assert.equal(r.status(), 200);
   assert.match(r.headers()['content-type'], /^application\/json/);
   assert.deepEqual(await r.json(), { data: { status: 'ok', mode: 'demo' } });
-  await page.getByText('Англійська').click();
+  await page.click('.preferences-button');
+  await page.click('.preferences-dialog .switch [lang=en]');
+  await page.keyboard.press('Escape');
   server.kill();
   await once(server, 'exit');
   await page.getByText('Retry').click();

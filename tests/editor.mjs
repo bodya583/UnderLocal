@@ -20,7 +20,9 @@ export async function editorFlow(site, api, login, secret) {
     await p.click('.team-title a');
     await p.waitForSelector('.workspace');
     await p.locator('.translation input').first().fill('Перевірка інтерфейсу');
-    await p.click('.switch [lang=en]');
+    await p.click('.preferences-button');
+    await p.click('.preferences-dialog .switch [lang=en]');
+    await p.keyboard.press('Escape');
     assert.equal(
       await p.locator('.translation input').first().inputValue(),
       'Перевірка інтерфейсу',
@@ -36,7 +38,9 @@ export async function editorFlow(site, api, login, secret) {
       );
     }
     await p.setViewportSize({ width: 1380, height: 920 });
-    await p.click('.switch [lang=uk]');
+    await p.click('.preferences-button');
+    await p.click('.preferences-dialog .switch [lang=uk]');
+    await p.keyboard.press('Escape');
     await p.click('.return');
     await p
       .locator('.directory a')

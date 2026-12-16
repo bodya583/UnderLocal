@@ -157,9 +157,7 @@
 dialog:has(.panel-body.saved) {
   width: min(100%, 536px);
 }
-.panel:has(.saved) .panel-bar h2 {
-  font: 800 1.42rem var(--display);
-}
+
 .saved-head,
 .clear-saved,
 .saved-scope,
@@ -217,13 +215,16 @@ dialog:has(.panel-body.saved) {
 .saved-list li {
   position: relative;
   animation: appear 0.26s var(--ease) backwards;
-  border-bottom: 1px solid var(--line);
-  padding: 16px 0 8px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 12px;
+  margin-bottom: 12px;
 }
 .saved-list .heart {
   position: absolute;
-  right: 0;
-  top: 10px;
+  right: 6px;
+  top: 6px;
 }
 .saved-list .saved-place {
   display: grid;
@@ -246,7 +247,7 @@ dialog:has(.panel-body.saved) {
 .saved-place strong,
 .saved-problem strong {
   font: 800 1.18rem/1.24 var(--display);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.012em;
 }
 .saved-place:hover strong {
   color: var(--blue);
@@ -277,7 +278,9 @@ dialog:has(.panel-body.saved) {
   justify-content: start;
   color: var(--deep);
   width: 100%;
-  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  margin-top: 12px;
   font-size: 0.875rem;
   gap: 8px;
 }
@@ -302,34 +305,6 @@ dialog:has(.panel-body.saved) {
   margin: 12px 0 20px;
   color: var(--sub);
 }
-.saved-pile {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 120px;
-  margin: 0 auto 24px;
-}
-.saved-pile .photo {
-  width: min(28vw, 106px);
-  aspect-ratio: 1;
-  border: 4px solid white;
-  border-radius: 24px;
-  box-shadow: var(--shadow);
-}
-.saved-pile .photo:first-child {
-  rotate: -16deg;
-  translate: 22px;
-}
-.saved-pile .photo:nth-child(2) {
-  rotate: 16deg;
-  translate: -22px;
-}
-.saved-pile .photo:nth-child(3) {
-  position: absolute;
-  translate: 0 -10px;
-}
-.saved-pile svg,
 .saved-confirm > svg {
   width: 44px;
   height: 44px;
@@ -338,11 +313,7 @@ dialog:has(.panel-body.saved) {
   background: var(--blue);
   color: white;
 }
-.saved-pile svg {
-  position: absolute;
-  bottom: 0;
-  box-shadow: var(--shadow);
-}
+
 .saved-problem {
   align-items: start;
   padding-right: 40px;
@@ -550,9 +521,6 @@ dialog.saved-confirm {
   }
 }
 @media (max-width: 365px) {
-  .fyn .top:has(.saved-link) .switch {
-    padding: 1px;
-  }
   .explore .top:has(.saved-link) .identity {
     gap: 2px;
   }

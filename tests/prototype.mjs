@@ -75,7 +75,8 @@ async function testSizes() {
     await $('.submit').tap();
     await p.waitForSelector('.layout');
     for (const language of ['English', 'Українська']) {
-      await $('.map-filters').tap();
+      await $('.open-settings').tap();
+      assert.equal(await $('.settings [lang=uk]').textContent(), 'UA');
       await $('dialog[open]').getByLabel(language).tap();
       await fit(p);
       await p.keyboard.press('Escape');
@@ -112,8 +113,17 @@ async function touchRegression() {
 
   await p.click('.next-step');
   await p.click('.next-step');
-  await p.waitForTimeout(430);
   const control = p.locator('.radar');
+  // Measure the dial only after the step's slide-in has settled.
+  await control.waitFor();
+  await p.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime < Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
   await control.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const a = await control.boundingBox();
   const cx = a.x + a.width / 2,
@@ -243,7 +253,7 @@ async function runFlow() {
   await p.context().setGeolocation({ latitude: 50.25, longitude: 28.65 });
   await p.context().grantPermissions(['geolocation']);
   await $('.origin .gps-request').click();
-  await check('.point:has-text("Точку обрано")');
+  await check('.point:has-text("Місце вибрано")');
   await $('.submit').dblclick();
   await check('.layout');
   assert.equal(await p.evaluate(() => history.state.step), 1);
@@ -301,10 +311,17 @@ async function runFlow() {
   await $('.preview [data-return=details]').tap();
   await $('.detail .primary').tap();
   await text('dialog .item', /123,45 грн/);
-  await $('dialog').getByLabel('English').tap();
-  await text('dialog .item', /UAH 123.45/);
+  assert.equal(await $('.menu .switch').count(), 0);
   await back('.detail .primary:focus');
   await back('.preview [data-return=details]:focus');
+  await back('.marker button:focus');
+  await $('.open-settings').tap();
+  await $('.settings').getByLabel('English').tap();
+  await p.keyboard.press('Escape');
+  await $('.marker button').tap();
+  await $('.preview .primary').tap();
+  await text('dialog .item', /UAH 123.45/);
+  await back('.preview');
   await back('.marker button:focus');
   await $('.map-filters').tap();
   await $('.budget .remove').tap();
@@ -359,7 +376,7 @@ async function runFlow() {
   await p.context().clearPermissions();
   await $('.tab-map').tap();
   await $('.map-point').click();
-  await $('dialog .primary').click();
+  await $('.gps-request').click();
   await check('dialog .warn');
   await p.keyboard.press('Escape');
   assert.doesNotMatch(
@@ -374,7 +391,8 @@ async function runFlow() {
   console.log('V5 failed, empty, denied, menu states and locale persistence');
   await p.close();
   const locked = await start(320, 568, true);
-  await locked.locator('.city-choice').click();
+  await locked.goto(host + '/explore?view=map');
+  await locked.locator('.open-settings').click();
   await locked.locator('dialog').getByLabel('English').click();
   await locked.waitForSelector('.storage');
   await locked.keyboard.press('Escape');

@@ -70,8 +70,11 @@ async function check() {
       '.guest-dialog[open], .saved-feedback[data-active=true]',
     );
     assert.deepEqual(await saved(), [id(2), id(1), id(3)]);
+    await p.goto(host + '/explore?view=map');
+    await p.click('.open-settings');
+    await p.click('.settings .switch [lang=en]');
+    await p.keyboard.press('Escape');
     await p.goto(host + '/saved');
-    await p.click('.saved .switch [lang=en]');
     await p.click('.clear-saved');
     await p.keyboard.press('Escape');
     assert.equal((await saved()).length, 3);

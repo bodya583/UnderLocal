@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Locale, useCopy } from '../prototype/locale';
+import { PreferencesButton } from '../PreferencesButton';
 import type { Health } from '@underlocal/contracts';
 
 const copy = {
@@ -22,7 +24,14 @@ const copy = {
   ],
 };
 export function Diagnostics() {
-  const [language, setLanguage] = useState<'uk' | 'en'>('uk');
+  return (
+    <Locale>
+      <ConnectionStatus />
+    </Locale>
+  );
+}
+function ConnectionStatus() {
+  const { lang: language } = useCopy();
   const [attempt, retry] = useState(0);
   const [status, setStatus] = useState<
     'checking' | 'failed' | Health['data']['mode']
@@ -48,9 +57,7 @@ export function Diagnostics() {
   }, [attempt]);
   return (
     <section className="check-api" lang={language}>
-      <button onClick={() => setLanguage(language === 'uk' ? 'en' : 'uk')}>
-        {language === 'uk' ? 'Англійська' : 'Українська'}
-      </button>
+      <PreferencesButton />
       <h1>{t[0]}</h1>
       <p role="status" data-status={status}>
         {status === 'checking'

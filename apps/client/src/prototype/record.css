@@ -3,7 +3,7 @@
   background: var(--surface);
   padding-bottom: 48px;
 }
-.direct header,
+.direct > header,
 .direct-back {
   display: flex;
   align-items: center;
@@ -106,55 +106,25 @@ dialog .photo {
   animation: appear 0.28s var(--ease);
 }
 
-/* Paper surfaces for details, saved places and preferences. */
 .direct,
 .fyn dialog {
-  --surface: #f6f5f2;
-  --line: #e6e5e1;
-  --border: #deded9;
   --shadow: none;
   --float: none;
-  --sub: #465268;
-  --muted: #536078;
-}
-.direct,
-.panel-body:is(.detail, .menu, .settings, .saved) {
-  background: var(--surface);
 }
 .direct article,
-.panel-body:is(.detail, .menu, .settings, .saved)
-  :is(.facts, .guest-bar, .settings-row, .saved-place),
 .panel-body.menu > section {
   background: white;
   border: 1px solid var(--line);
+  border-radius: 20px;
   box-shadow: none;
-  border-radius: 18px;
-}
-.panel-body.menu > section,
-.panel-body.detail .facts {
-  padding: 4px 14px;
 }
 .panel-body.menu > section {
-  padding-block: 14px;
   margin-block: 14px;
+  padding: 16px;
 }
-.panel-body.detail .facts > div:last-child {
-  border-bottom: 0;
-}
-.fyn .panel-body.settings .settings-row {
-  margin-block: 8px;
-  padding: 8px 14px;
-}
-.fyn .panel-body.settings .switch,
-.direct .switch {
-  background: #ebeae6;
-}
-.direct :is(.primary, .switch:before, .brand),
-.fyn .panel :is(.primary, .switch:before, .brand, .choices button) {
+.direct :is(.primary, .brand),
+.fyn .panel :is(.primary, .brand, .choices button) {
   box-shadow: none;
-}
-.fyn .panel .settings-row:hover {
-  border-color: #929aa9;
 }
 .route-action {
   margin-block: 16px;

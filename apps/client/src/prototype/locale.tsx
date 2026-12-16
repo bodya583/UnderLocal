@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Languages } from 'lucide-react';
 
 const uk = {
   cloudSaved: 'Збережено в профілі',
@@ -21,7 +22,7 @@ const uk = {
   guestTaken: 'Логін уже зайнятий. Виберіть інший.',
   guestWait: 'Забагато спроб. Спробуйте пізніше.',
   guestInvalid: 'Перевірте довжину пароля й формат логіна.',
-  guestUnavailable: 'Профіль тимчасово недоступний. Пошук працює без входу.',
+  guestUnavailable: 'Вхід тимчасово недоступний.',
   profileTitle: 'Профіль гостя',
   logGuest: 'Увійти',
   createGuest: 'Створити профіль',
@@ -86,8 +87,9 @@ const uk = {
   confirmInfo:
     'Усі заклади зникнуть з обраного в цьому браузері. Мова й налаштування пошуку залишаться.',
   keepSaved: 'Залишити',
-  savedEmpty: 'Куди хочеться повернутися?',
-  saveHint: 'Натисніть сердечко біля закладу, щоб швидко знайти його меню тут.',
+  savedEmpty: 'Куди повернемось?',
+  saveHint:
+    'Натисніть сердечко біля закладу, щоб зберегти його тут і швидко знайти меню.',
   browseSaved: 'Знайти заклади',
   removedVenue: 'Цього закладу вже немає в каталозі.',
   savedFailed: 'Не вдалося завантажити заклад',
@@ -122,16 +124,14 @@ const uk = {
   apiIssue: 'Не вдалося завантажити дані',
   offlineNet: 'Перевірте підключення до мережі.',
   dataFail: 'Дані тимчасово недоступні',
-  gpsUnavailable:
-    'Для геолокації потрібне захищене з’єднання. Виберіть точку на карті.',
+  gpsUnavailable: 'Для геолокації потрібне захищене з’єднання.',
   locate: 'Визначити моє місце',
   locating: 'Визначаємо місце…',
-  gpsError: 'Не вдалося визначити місце. Виберіть точку на карті.',
+  gpsError: 'Не вдалося визначити місце. Виберіть його на карті.',
   gpsTimeout: 'Час очікування вичерпано. Спробуйте ще раз.',
-  privacy:
-    'Точка потрібна для розрахунку відстаней. Ми не зберігаємо її після оновлення сторінки.',
-  chosen: 'Точку обрано',
-  inactive: 'Радіус поки не діє. Обрати точку',
+  privacy: 'Після оновлення сторінки вибір скинеться.',
+  chosen: 'Місце вибрано',
+  inactive: 'Щоб шукати за відстанню, виберіть місце',
   badFilter: 'Некоректні фільтри пропущено',
   missing: 'Такої сторінки немає',
   team: 'Для команди',
@@ -142,7 +142,7 @@ const uk = {
   quick: 'Швидкий пошук',
   shortSearch: 'Пошук закладів',
   onMap: 'Обрати на карті',
-  setPoint: 'Вибрати цю точку',
+  setPoint: 'Шукати тут',
 
   bill: 'Середній чек',
   limit: 'Без обмежень',
@@ -151,9 +151,10 @@ const uk = {
   radius: 'Відстань',
   straight: 'По прямій від вибраної точки',
   remove: 'Зняти обмеження',
-  pending: 'Для цього радіуса оберіть точку або зніміть обмеження.',
-  clear: 'Прибрати точку й радіус',
-  noGPS: 'Доступу до геолокації немає. Виберіть точку вручну.',
+  pending:
+    'Виберіть місце, навколо якого шукатимемо заклади в заданому радіусі.',
+  clear: 'Скинути місце й радіус',
+  noGPS: 'Немає доступу до геолокації. Виберіть місце на карті.',
   apply: 'Застосувати',
   reset: 'Скинути',
   close: 'Закрити',
@@ -224,12 +225,19 @@ const uk = {
   center: 'Показати всю карту',
   language: 'Мова',
   moreInfo: 'Про заклад',
-  location: 'Точка відліку',
+  location: 'Звідки шукаємо?',
+  locationRow: 'Місце пошуку',
+  mapHelp: 'Пересуньте карту так, щоб потрібне місце опинилося під прицілом.',
+  whereHint: 'Виберіть, звідки рахувати відстань до закладів.',
+  activeOrigin:
+    'Місце вже вибрано. Можете змінити його або скинути пошук за відстанню.',
+  about: 'Знаходьте заклади у Житомирі за стравою, бюджетом і відстанню.',
+  preferences: 'Пошук і мова',
   view: 'Вигляд результатів',
   retryInfo: 'Спробуйте ще раз. Ми зберегли ваші фільтри.',
   longTitle: 'Кав’ярня зі свіжою випічкою та сніданками на літній терасі',
   noMenuHelp: 'Заходьте пізніше, щоб переглянути страви й ціни.',
-  choose: 'Обрати точку',
+  choose: 'Обрати місце',
   none: 'Нічого не знайшли',
   place: 'Заклад',
   openMenu: 'Переглянути меню',
@@ -241,7 +249,7 @@ const en: typeof uk = {
   quick: 'Quick search',
   shortSearch: 'Find places',
   onMap: 'Pick on map',
-  setPoint: 'Use this point',
+  setPoint: 'Search here',
 
   cloudSaved: 'Saved to profile',
   mergedSaved: 'List updated',
@@ -257,8 +265,7 @@ const en: typeof uk = {
   guestTaken: 'Login taken. Choose a different one.',
   guestWait: 'Too many attempts. Try again later.',
   guestInvalid: 'Check your password length and login format.',
-  guestUnavailable:
-    'Profiles are temporarily unavailable. You can still browse.',
+  guestUnavailable: 'Sign-in is temporarily unavailable.',
   profileTitle: 'Guest profile',
   logGuest: 'Sign in',
   createGuest: 'Create profile',
@@ -363,10 +370,9 @@ const en: typeof uk = {
   locating: 'Locating…',
   gpsError: 'Location unavailable. Pick a point on the map.',
   gpsTimeout: 'Location timed out. Try again.',
-  privacy:
-    'Your starting point is used for distances and is not saved after a reload.',
-  chosen: 'Point set',
-  inactive: 'Radius paused. Choose a point',
+  privacy: 'Your location is cleared when you reload the page.',
+  chosen: 'Location set',
+  inactive: 'Radius paused. Choose a location',
   badFilter: 'Invalid filters skipped',
   missing: 'Page not found',
   team: 'Team workspace',
@@ -379,8 +385,8 @@ const en: typeof uk = {
   radius: 'Distance',
   straight: 'Straight line from your chosen point',
   remove: 'Remove limit',
-  pending: 'Choose a point for this radius or remove the limit.',
-  clear: 'Clear point and radius',
+  pending: 'Choose a location to search within this radius.',
+  clear: 'Clear location and radius',
   noGPS: 'Location access denied. Choose a point manually.',
   apply: 'Apply',
   reset: 'Reset',
@@ -451,7 +457,13 @@ const en: typeof uk = {
   center: 'Fit map',
   language: 'Language',
   moreInfo: 'About',
-  location: 'Starting point',
+  location: 'Where to look?',
+  locationRow: 'Search location',
+  mapHelp: 'Move the map until the crosshair is over the spot you want.',
+  whereHint: 'Choose a starting location to see how far away each place is.',
+  activeOrigin: 'Change your search location or clear the distance filter.',
+  about: 'Find places in Zhytomyr by food, budget and distance.',
+  preferences: 'Search and language',
   view: 'Results view',
   retryInfo: 'Try again. Your filters are saved.',
   longTitle:
@@ -542,21 +554,25 @@ export function useCopy() {
           )[new Intl.PluralRules('uk').select(n)] ?? 'закладу')),
   };
 }
-export function Switch() {
+export function LanguageSetting() {
   const { lang, change, t } = useCopy();
   return (
-    <div className="switch" role="group" aria-label={t.language}>
-      {(['uk', 'en'] as const).map((v) => (
-        <button
-          key={v}
-          lang={v}
-          aria-label={v === 'uk' ? 'Українська' : 'English'}
-          aria-pressed={v === lang}
-          onClick={() => change(v)}
-        >
-          {v.toUpperCase()}
-        </button>
-      ))}
+    <div className="language-setting">
+      <Languages aria-hidden="true" />
+      <span>{t.language}</span>
+      <div className="switch" role="group" aria-label={t.language}>
+        {(['uk', 'en'] as const).map((v) => (
+          <button
+            key={v}
+            lang={v}
+            aria-label={v === 'uk' ? 'Українська' : 'English'}
+            aria-pressed={v === lang}
+            onClick={() => change(v)}
+          >
+            {v === 'uk' ? 'UA' : 'EN'}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
