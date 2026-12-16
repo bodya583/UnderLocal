@@ -513,9 +513,10 @@ export function useCopy() {
     change,
     price: (n: number) =>
       lang === 'uk' ? money(n) + ' грн' : 'UAH ' + money(n),
+    // Drop partial tens of metres before formatting, e.g. 1449 m → 1.44 km.
     length: (n: number) =>
       n >= 1000
-        ? (n / 1000).toLocaleString(locale) + ' ' + t.km
+        ? (Math.trunc(n / 10) / 100).toFixed(2) + ' ' + t.km
         : n + ' ' + t.m,
     date: (s: string) =>
       new Date(s).toLocaleDateString(locale, {
