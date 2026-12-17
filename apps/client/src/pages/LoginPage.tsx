@@ -1,11 +1,14 @@
 import { routes, type Locale } from '@underlocal/contracts';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router';
-import { ApiError, isLoggedIn, login } from '../api';
+import { Link, Navigate, useNavigate } from 'react-router';
+import { isLoggedIn, login } from '../api';
+import { authCopy } from './authCopy';
+import { authError } from './authError';
 
 export function LoginPage({ locale }: { locale: Locale }) {
   const navigate = useNavigate();
+  const t = authCopy(locale);
   const home = locale === 'uk' ? routes.home : routes.catalog[locale];
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,13 +23,9 @@ export function LoginPage({ locale }: { locale: Locale }) {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate(home, { replace: true });
+      navigate(routes.verify[locale]);
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 401
-          ? 'Неправильний email або пароль'
-          : 'Не вдалося увійти. Спробуйте ще раз',
-      );
+      setError(authError(err, t, 'login'));
       setSubmitting(false);
     }
   }
@@ -34,11 +33,11 @@ export function LoginPage({ locale }: { locale: Locale }) {
   return (
     <section className="quiet signin">
       <LockKeyhole />
-      <h1>Вхід</h1>
-      <p>Увійдіть, щоб переглянути каталог закладів.</p>
+      <h1>{t.loginTitle}</h1>
+      <p>{t.loginLead}</p>
       <form onSubmit={handleSubmit} noValidate>
         <label>
-          Email
+          {t.email}
           <input
             type="email"
             name="email"
@@ -49,7 +48,7 @@ export function LoginPage({ locale }: { locale: Locale }) {
           />
         </label>
         <label>
-          Пароль
+          {t.password}
           <input
             type="password"
             name="password"
@@ -69,10 +68,13 @@ export function LoginPage({ locale }: { locale: Locale }) {
           type="submit"
           disabled={submitting || !email || !password}
         >
-          {submitting ? 'Входимо…' : 'Увійти'}
+          {submitting ? t.loggingIn : t.login}
           <ArrowRight />
         </button>
       </form>
+      <p className="signin-alt">
+        {t.noAccount} <Link to={routes.register[locale]}>{t.toRegister}</Link>
+      </p>
     </section>
   );
 }

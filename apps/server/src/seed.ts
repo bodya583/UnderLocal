@@ -10,8 +10,9 @@ const client = await db.connect();
 try {
   await client.query('BEGIN');
   await client.query(
-    `INSERT INTO users (email, password_hash) VALUES ($1, $2)
-     ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash`,
+    `INSERT INTO users (email, password_hash, email_verified_at) VALUES ($1, $2, now())
+     ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash,
+       email_verified_at = coalesce(users.email_verified_at, now())`,
     [email, await hashPassword(password)],
   );
   for (const venue of venues) {

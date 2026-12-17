@@ -51,3 +51,162 @@
 .site .catalog-state {
   margin-top: 32px;
 }
+/* Реєстрація і код із пошти: ті самі форма й токени, що у входу. */
+.site .signin > p {
+  display: block;
+}
+.site .signin > p strong {
+  color: var(--text);
+  font-weight: 590;
+  overflow-wrap: anywhere;
+}
+.site .signin .secondary {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.site .signin .secondary .lucide {
+  width: 17px;
+  height: 17px;
+}
+.site .signin button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.site .signin .form-notice {
+  margin: 0;
+  max-width: none;
+  justify-content: flex-start;
+  color: var(--green);
+  font-weight: 530;
+}
+.site .signin-alt {
+  margin: 28px auto 0;
+  font-size: 0.9375rem;
+}
+.site .signin-alt a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue);
+  font-weight: 550;
+}
+.site .signin-alt a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.site .signin-alt .lucide {
+  width: 16px;
+  height: 16px;
+}
+/* Оцінка надійності пароля: червоний, бурштиновий, синій, зелений. */
+.site .signin .field {
+  display: grid;
+  gap: 10px;
+}
+.site .strength {
+  --level: var(--red);
+  --fill: 0%;
+  display: grid;
+  gap: 8px;
+}
+.site .strength[data-score='0'] {
+  --fill: 25%;
+}
+.site .strength[data-score='1'] {
+  --level: #a85400;
+  --fill: 50%;
+}
+.site .strength[data-score='2'] {
+  --level: var(--blue);
+  --fill: 75%;
+}
+.site .strength[data-score='3'] {
+  --level: var(--green);
+  --fill: 100%;
+}
+.site .strength-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.875rem;
+  color: var(--sub);
+}
+.site .strength-row strong {
+  color: var(--level);
+  font-weight: 620;
+  text-align: right;
+}
+.site .strength-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.site .strength-bar span {
+  display: block;
+  height: 100%;
+  width: var(--fill);
+  border-radius: inherit;
+  background: var(--level);
+  transition:
+    width 260ms var(--spring),
+    background 175ms var(--ease);
+}
+.site .strength small {
+  line-height: 1.4;
+}
+/* Код із листа: шість окремих комірок. */
+.site .code-boxes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.site .code-boxes legend {
+  padding: 0;
+  margin-bottom: 7px;
+  font-size: 0.875rem;
+  font-weight: 530;
+  color: var(--sub);
+}
+.site .code-boxes div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.site .signin .code-boxes input {
+  margin: 0;
+  min-height: 62px;
+  padding: 0;
+  text-align: center;
+  font:
+    650 1.625rem 'Manrope Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--blue);
+  transition:
+    border-color 150ms var(--ease),
+    background 150ms var(--ease);
+}
+.site .signin .code-boxes input[data-filled],
+.site .signin .code-boxes input:focus {
+  border-color: var(--blue);
+}
+.site .signin .code-boxes input:focus {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 0;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+@media (max-width: 760px) {
+  .site .code-boxes div {
+    gap: 7px;
+  }
+  .site .signin .code-boxes input {
+    min-height: 54px;
+  }
+}

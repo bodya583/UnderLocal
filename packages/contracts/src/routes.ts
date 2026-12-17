@@ -8,6 +8,8 @@ export const routes = {
   venue: { uk: '/zaklady/:slug', en: '/venues/:slug' },
   favorites: { uk: '/obrane', en: '/favorites' },
   login: { uk: '/vkhid', en: '/login' },
+  register: { uk: '/reiestratsiia', en: '/sign-up' },
+  verify: { uk: '/pidtverdzhennia', en: '/verify' },
 } as const;
 
 export function venuePagePath(locale: Locale, slug: string) {
