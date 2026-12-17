@@ -1,8 +1,9 @@
 import { routes, type Locale } from '@underlocal/contracts';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router';
-import { ApiError, isLoggedIn, login } from '../api';
+import { Link, Navigate, useNavigate } from 'react-router';
+import { isLoggedIn, login } from '../api';
+import { authError } from './authError';
 
 export function LoginPage({ locale }: { locale: Locale }) {
   const navigate = useNavigate();
@@ -20,13 +21,9 @@ export function LoginPage({ locale }: { locale: Locale }) {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate(home, { replace: true });
+      navigate(routes.verify[locale]);
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 401
-          ? 'Неправильний email або пароль'
-          : 'Не вдалося увійти. Спробуйте ще раз',
-      );
+      setError(authError(err, 'Не вдалося увійти. Спробуйте ще раз'));
       setSubmitting(false);
     }
   }
@@ -35,7 +32,9 @@ export function LoginPage({ locale }: { locale: Locale }) {
     <section className="quiet signin">
       <LockKeyhole />
       <h1>Вхід</h1>
-      <p>Увійдіть, щоб переглянути каталог закладів.</p>
+      <p>
+        Увійдіть, щоб переглянути каталог закладів. Ми надішлемо код на пошту.
+      </p>
       <form onSubmit={handleSubmit} noValidate>
         <label>
           Email
@@ -73,6 +72,10 @@ export function LoginPage({ locale }: { locale: Locale }) {
           <ArrowRight />
         </button>
       </form>
+      <p className="signin-alt">
+        Немає облікового запису?{' '}
+        <Link to={routes.register[locale]}>Зареєструватися</Link>
+      </p>
     </section>
   );
 }

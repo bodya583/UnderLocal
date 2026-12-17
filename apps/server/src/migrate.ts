@@ -1,12 +1,15 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { db } from './db.ts';
 
+// Міграції ідемпотентні (IF NOT EXISTS), тож запускаємо всі файли по черзі.
+const dir = new URL('../migrations/', import.meta.url);
 try {
-  const migration = new URL(
-    '../migrations/001_users_venues.sql',
-    import.meta.url,
-  );
-  await db.query(await readFile(migration, 'utf8'));
+  for (const file of (await readdir(dir))
+    .filter((f) => f.endsWith('.sql'))
+    .sort()) {
+    await db.query(await readFile(new URL(file, dir), 'utf8'));
+    console.log('Applied %s', file);
+  }
 } finally {
   await db.end();
 }

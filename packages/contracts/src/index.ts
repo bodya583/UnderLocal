@@ -1,6 +1,18 @@
 export { endpoints, venuePath } from './endpoints.js';
 export { locales, routes, venuePagePath, type Locale } from './routes.js';
 
+/** Відповідь на вхід і реєстрацію: код надіслано на пошту. */
+export interface EmailChallenge {
+  challengeId: string;
+  email: string;
+  /** Скільки секунд чекати до повторного надсилання коду. */
+  resendIn: number;
+}
+
+/** Довжина коду з листа і мінімальна довжина пароля. */
+export const codeLength = 6;
+export const minPasswordLength = 8;
+
 export interface Venue {
   slug: string;
   name: string;

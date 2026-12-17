@@ -51,3 +51,70 @@
 .site .catalog-state {
   margin-top: 32px;
 }
+/* Реєстрація і код із пошти: ті самі форма й токени, що у входу. */
+.site .signin > p {
+  display: block;
+}
+.site .signin > p strong {
+  color: var(--text);
+  font-weight: 590;
+  overflow-wrap: anywhere;
+}
+.site .signin label small {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+}
+.site .signin .secondary {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.site .signin .secondary .lucide {
+  width: 17px;
+  height: 17px;
+}
+.site .signin button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.site .signin .form-notice {
+  margin: 0;
+  max-width: none;
+  justify-content: flex-start;
+  color: var(--green);
+  font-weight: 530;
+}
+.site .signin .code-input {
+  text-align: center;
+  font:
+    600 1.75rem 'Manrope Variable',
+    sans-serif;
+  letter-spacing: 0.4em;
+  padding-left: calc(12px + 0.4em);
+  min-height: 60px;
+  font-variant-numeric: tabular-nums;
+}
+.site .signin-alt {
+  margin: 28px auto 0;
+  font-size: 0.9375rem;
+}
+.site .signin-alt a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue);
+  font-weight: 550;
+}
+.site .signin-alt a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.site .signin-alt .lucide {
+  width: 16px;
+  height: 16px;
+}

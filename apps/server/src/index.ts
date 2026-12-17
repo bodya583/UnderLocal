@@ -1,6 +1,6 @@
 import { endpoints } from '@underlocal/contracts';
 import express from 'express';
-import { login } from './controllers/auth.ts';
+import { login, register, resendCode, verifyCode } from './controllers/auth.ts';
 import { getVenue, listVenues } from './controllers/venues.ts';
 
 const app = express();
@@ -12,6 +12,9 @@ app.get(endpoints.health, (_req, res) => {
 });
 
 app.post(endpoints.login, login);
+app.post(endpoints.register, register);
+app.post(endpoints.verifyCode, verifyCode);
+app.post(endpoints.resendCode, resendCode);
 app.get(endpoints.venues, listVenues);
 app.get(endpoints.venueBySlug, getVenue);
 
