@@ -55,7 +55,10 @@ Vite пересилає запити `/api` до локального серве
 Для HTTP-запитів використовуйте `endpoints` і `venuePath(slug)` з [endpoints.ts](packages/contracts/src/endpoints.ts).
 
 Приклад сторінки закладу — [/venues/ranok](http://localhost:5173/venues/ranok).
-Вхід та обране поки що мають лише заголовки.
+Каталог доступний після входу: форма входу надсилає `POST /auth/login`, а каталог
+показує заклади з `GET /venues` із фільтром за тегом. Оформлення взято з дизайну
+Fynway (гілка `codex/fynway-mvp`). Обране поки що порожнє.
+Тести клієнта: `pnpm --filter @underlocal/client test`.
 
 ## Спільні дані
 

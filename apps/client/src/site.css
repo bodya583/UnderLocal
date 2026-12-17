@@ -1,0 +1,194 @@
+.site {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+.site header,
+.site footer,
+.site nav,
+.site p,
+.site li a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.site header,
+.site footer {
+  justify-content: space-between;
+  padding: 16px var(--gutter);
+  flex-wrap: wrap;
+}
+.site header {
+  border-bottom: 1px solid var(--line);
+}
+.site footer {
+  border-top: 1px solid var(--line);
+  color: var(--sub);
+  font-size: 0.875rem;
+}
+.site footer a,
+.site nav a {
+  min-height: 44px;
+}
+.site footer a:last-child {
+  margin-left: auto;
+}
+.site nav {
+  gap: 8px;
+}
+.site nav a,
+.site .primary,
+.check-api button {
+  border-radius: 10px;
+  padding: 0 14px;
+}
+.site nav .active,
+.site nav a:hover,
+.check-api button:first-child {
+  background: var(--surface);
+  color: var(--blue);
+}
+.site main {
+  width: min(100%, 1130px);
+  padding: clamp(48px, 10vh, 140px) var(--gutter);
+  margin: 0 auto;
+  flex: 1;
+}
+.site main section {
+  animation: appear 0.28s var(--ease);
+}
+.site .district-name {
+  color: var(--blue);
+  margin-bottom: 14px;
+}
+.venues {
+  list-style: none;
+  padding: 0;
+  margin-top: 40px;
+}
+.venues li {
+  border-top: 1px solid var(--line);
+  animation: appear 0.3s var(--ease) backwards;
+}
+.venues li a {
+  display: grid;
+  grid-template-columns: 60px 2fr 1fr 140px 28px;
+  padding: 24px 8px;
+  color: var(--sub);
+  gap: 18px;
+}
+.venues li a:hover,
+.site footer a:hover {
+  color: var(--blue);
+}
+.venues strong,
+.venues small {
+  display: block;
+}
+.venues strong {
+  font-size: 1.25rem;
+  color: var(--text);
+  font-weight: 590;
+  letter-spacing: -0.035em;
+}
+.venues small {
+  margin-top: 5px;
+}
+.venues a > svg:first-child,
+.site .quiet > svg {
+  padding: 16px;
+  background: var(--accent-soft);
+  width: 58px;
+  height: 58px;
+  color: var(--blue);
+  border-radius: 50%;
+}
+.venues a span:nth-last-child(2) {
+  justify-self: end;
+  font-weight: 550;
+  color: var(--text);
+}
+.venue,
+.quiet,
+.check-api {
+  max-width: 540px;
+  margin: auto;
+}
+.site .venue > a,
+.site .venue svg {
+  color: var(--blue);
+}
+.site .venue h1,
+.site .quiet h1 {
+  margin: 24px 0;
+}
+.site .venue p {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.site .quiet,
+.check-api {
+  text-align: center;
+}
+.site .quiet p,
+.check-api p {
+  margin: 24px auto;
+  max-width: 360px;
+  justify-content: center;
+}
+.check-api button {
+  min-height: 44px;
+  margin-bottom: 28px;
+  background: var(--blue);
+  color: var(--on-accent);
+}
+.check-api [data-status='failed'] {
+  color: var(--red);
+}
+.check-api [data-status='checking'] {
+  animation: breathe 0.65s var(--ease) infinite alternate;
+}
+.check-api [data-status='demo'],
+.check-api [data-status='live'] {
+  color: var(--green);
+}
+@media (max-width: 760px) {
+  .site header {
+    gap: 8px;
+  }
+  .site nav {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .site nav a {
+    font-size: 0.875rem;
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .site .lucide {
+    width: 16px;
+  }
+  .venues li a {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 18px 0;
+  }
+  .venues li a > svg:first-child,
+  .venues li a span:nth-child(3) {
+    display: none;
+  }
+  .venues li a > svg:last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .venues a span:nth-last-child(2) {
+    justify-self: start;
+  }
+  .site main,
+  .site header,
+  .site footer {
+    padding-inline: 16px;
+  }
+}
