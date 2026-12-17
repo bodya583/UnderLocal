@@ -29,6 +29,10 @@ export async function request<T>(
   return response.status === 204 ? (undefined as T) : response.json();
 }
 
+export function isLoggedIn() {
+  return sessionStorage.getItem(tokenKey) !== null;
+}
+
 export function logout() {
   sessionStorage.removeItem(tokenKey);
 }

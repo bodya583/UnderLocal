@@ -1,0 +1,53 @@
+/* Доповнення до site.css з Fynway: форма входу та фільтр за тегом.
+   Використовують ті самі токени, що й решта дизайну. */
+.site .signin form {
+  display: grid;
+  gap: 18px;
+  margin-top: 8px;
+  text-align: left;
+}
+.site .signin label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 530;
+  color: var(--sub);
+}
+.site .signin input {
+  display: block;
+  margin-top: 7px;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #b8c9e2;
+  background: var(--paper);
+  font:
+    400 1rem 'Golos Text Variable',
+    sans-serif;
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.site .signin .primary {
+  width: 100%;
+  min-height: 48px;
+}
+.site .signin .form-error,
+.site .form-error {
+  margin: 0;
+  max-width: none;
+  justify-content: flex-start;
+  color: var(--red);
+  font-weight: 530;
+}
+.site nav button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-weight: 400;
+}
+.site nav button:hover {
+  background: var(--surface);
+  color: var(--blue);
+}
+.site .catalog-state {
+  margin-top: 32px;
+}

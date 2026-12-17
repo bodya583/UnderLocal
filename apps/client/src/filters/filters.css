@@ -1,0 +1,408 @@
+/* Панель фільтрів. Значення взято з discovery.css, glass.css і mobile.css
+   гілки codex/fynway-mvp. */
+.filter-sheet {
+  --pad: 24px;
+  position: fixed;
+  inset: 12px 12px 12px auto;
+  margin: 0;
+  width: min(486px, calc(100vw - 24px));
+  height: auto;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: var(--float);
+  animation: appear 0.28s var(--ease);
+}
+.filter-sheet::backdrop {
+  background: #0c285443;
+  animation: fade 0.2s var(--ease);
+}
+.filter-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: calc(100dvh - 24px);
+}
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px calc(var(--pad) - 6px) 18px var(--pad);
+}
+.filter-bar h2 {
+  margin-right: auto;
+  font-size: clamp(1.5rem, 7.7vw, 2.06rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.filter-bar .close {
+  background: #efefea;
+  border-radius: 50%;
+}
+.filter-index {
+  display: flex;
+  gap: 10px;
+  margin: 0 var(--pad);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.filter-index label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 12px;
+  background: #eeefec;
+  border-radius: 12px;
+  color: var(--sub);
+}
+.filter-index input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  font-size: 0.95rem;
+}
+.filter-index input::-webkit-search-cancel-button {
+  display: none;
+}
+.filter-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--pad);
+  scrollbar-width: thin;
+}
+.filter-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0 16px;
+}
+.filter-choices button {
+  min-width: 0;
+  min-height: 44px;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 520;
+}
+.filter-choices button svg {
+  color: var(--blue);
+  width: 19px;
+  height: 19px;
+}
+.filter-choices button[aria-pressed='true'] {
+  color: var(--blue);
+  background: #e9efff;
+  border-color: #acbfff;
+}
+.filter-choices button:first-child[aria-pressed='true'] {
+  color: var(--on-accent);
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.filter-choices button:first-child[aria-pressed='true'] svg {
+  color: inherit;
+}
+.facet {
+  border-top: 1px solid var(--line);
+}
+.facet-title {
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 57px;
+  padding: 10px 0;
+  border-radius: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+}
+.facet-title:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.facet-title svg {
+  width: 20px;
+  color: var(--sub);
+  flex: none;
+}
+.facet-title small {
+  margin-left: auto;
+  color: var(--blue);
+  font-weight: 650;
+}
+.facet-title .lucide-chevron-down {
+  width: 17px;
+  transition: transform 0.24s var(--ease);
+}
+.facet-title[aria-expanded='true'] .lucide-chevron-down {
+  transform: rotate(180deg);
+}
+.choice-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 7px;
+  padding-bottom: 16px;
+  animation: appear 0.2s var(--ease);
+}
+.choice-pills button {
+  min-height: 39px;
+  padding: 6px 12px;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 540;
+  background: var(--paper);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.choice-pills button[aria-pressed='true'] {
+  color: var(--deep);
+  background: var(--accent-soft);
+  border-color: currentColor;
+}
+.choice-pills button svg {
+  width: 15px;
+  height: 15px;
+}
+.filter-note {
+  padding: 24px 0;
+}
+.filter-actions {
+  display: flex;
+  gap: 10px;
+  padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.filter-actions button {
+  flex: 1;
+  min-height: 48px;
+}
+.filter-actions .primary {
+  flex: 1.5;
+}
+
+/* Панель над каталогом. */
+.catalog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 32px;
+}
+.catalog-tools .filters-open {
+  border-radius: 14px;
+}
+.catalog-tools .filters-open b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+}
+.catalog-tools .active-tag {
+  min-height: 39px;
+  padding: 6px 10px 6px 12px;
+  gap: 6px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--deep);
+  background: var(--accent-soft);
+  font-size: 0.875rem;
+  font-weight: 540;
+}
+.catalog-tools .active-tag svg {
+  width: 15px;
+  height: 15px;
+}
+.catalog-tools .reset-all {
+  min-height: 39px;
+  padding: 0 10px;
+  color: var(--blue);
+  font-size: 0.875rem;
+}
+.catalog-tools + .venues {
+  margin-top: 24px;
+}
+
+@media (max-width: 600px) {
+  .filter-sheet {
+    --pad: 18px;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+  }
+  .filter-panel {
+    max-height: 92dvh;
+  }
+}
+
+/* Розділи Fynway: бюджет, «Хочу / Виключити», підказки й активні плашки. */
+.filter-choices .food-art {
+  display: inline-grid;
+  width: 19px;
+  height: 19px;
+  color: var(--blue);
+  flex: none;
+}
+.filter-choices .food-art svg {
+  width: 100%;
+  height: 100%;
+}
+.filter-choices button[aria-pressed='true'] .food-art {
+  color: inherit;
+}
+.range-fold {
+  border-top: 1px solid var(--line);
+}
+.range-fold summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 57px;
+  padding: 10px 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.range-fold summary::-webkit-details-marker {
+  display: none;
+}
+.range-fold summary > svg {
+  width: 20px;
+  color: var(--sub);
+  flex: none;
+}
+.range-fold summary small {
+  margin-left: auto;
+  color: var(--blue);
+  font-weight: 650;
+}
+.range-fold summary > svg:last-child {
+  width: 17px;
+  transition: transform 0.24s var(--ease);
+}
+.range-fold[open] summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.range-body,
+.facet-options {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+  animation: appear 0.2s var(--ease);
+}
+.range-body p,
+.facet-options p {
+  font-size: 0.875rem;
+}
+.filter-hint {
+  color: var(--muted);
+}
+.facet-options .ingredient-help {
+  padding: 0 0 0 10px;
+  border-left: 2px solid var(--blue);
+}
+.facet-options .choice-pills {
+  padding-bottom: 0;
+}
+.polarity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  background: #eeefec;
+  border-radius: 12px;
+}
+.polarity button {
+  flex: 1;
+  min-height: 38px;
+  gap: 6px;
+  border-radius: 9px;
+  font-size: 0.875rem;
+  color: var(--sub);
+}
+.polarity button svg {
+  width: 16px;
+  height: 16px;
+}
+.polarity button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: 0 1px 3px #0f204618;
+}
+.polarity button:last-child[aria-pressed='true'] {
+  color: var(--red);
+}
+.choice-pills button small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.choice-pills button[aria-pressed='true'] small {
+  color: inherit;
+}
+.choice-pills button[data-state='exclude'] {
+  color: var(--red);
+  background: #fdecef;
+  border-color: currentColor;
+}
+.filter-index .clear {
+  background: #eeefec;
+  border-radius: 12px;
+}
+.active-tags,
+.catalog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.active-tags {
+  padding: 14px 0 2px;
+}
+.active-tags button,
+.catalog-tools .tag-include,
+.catalog-tools .tag-exclude {
+  min-height: 36px;
+  padding: 4px 10px;
+  gap: 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 540;
+}
+.tag-include {
+  color: var(--deep);
+  background: var(--accent-soft);
+}
+.tag-exclude {
+  color: var(--red);
+  background: #fdecef;
+}
+.active-tags svg,
+.catalog-tools .tag-include svg,
+.catalog-tools .tag-exclude svg {
+  width: 14px;
+  height: 14px;
+}
