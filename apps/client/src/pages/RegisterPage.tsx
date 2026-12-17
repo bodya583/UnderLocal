@@ -3,10 +3,13 @@ import { ArrowRight, UserRoundPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { isLoggedIn, register } from '../api';
+import { PasswordStrength } from '../components/PasswordStrength';
+import { authCopy } from './authCopy';
 import { authError } from './authError';
 
 export function RegisterPage({ locale }: { locale: Locale }) {
   const navigate = useNavigate();
+  const t = authCopy(locale);
   const home = locale === 'uk' ? routes.home : routes.catalog[locale];
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,11 +22,11 @@ export function RegisterPage({ locale }: { locale: Locale }) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (password.length < minPasswordLength) {
-      setError(`Пароль має містити щонайменше ${minPasswordLength} символів`);
+      setError(t.shortPassword);
       return;
     }
     if (password !== repeat) {
-      setError('Паролі не збігаються');
+      setError(t.mismatch);
       return;
     }
     setError(null);
@@ -32,7 +35,7 @@ export function RegisterPage({ locale }: { locale: Locale }) {
       await register(email, password);
       navigate(routes.verify[locale]);
     } catch (err) {
-      setError(authError(err, 'Не вдалося зареєструватися. Спробуйте ще раз'));
+      setError(authError(err, t, 'register'));
       setSubmitting(false);
     }
   }
@@ -40,11 +43,11 @@ export function RegisterPage({ locale }: { locale: Locale }) {
   return (
     <section className="quiet signin">
       <UserRoundPlus />
-      <h1>Реєстрація</h1>
-      <p>Створіть обліковий запис. Код підтвердження прийде на вашу пошту.</p>
+      <h1>{t.registerTitle}</h1>
+      <p>{t.registerLead}</p>
       <form onSubmit={handleSubmit} noValidate>
         <label>
-          Email
+          {t.email}
           <input
             type="email"
             name="email"
@@ -54,24 +57,24 @@ export function RegisterPage({ locale }: { locale: Locale }) {
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
+        <div className="field">
+          <label>
+            {t.password}
+            <input
+              type="password"
+              name="password"
+              autoComplete="new-password"
+              required
+              minLength={minPasswordLength}
+              aria-describedby="password-strength"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          <PasswordStrength password={password} t={t} id="password-strength" />
+        </div>
         <label>
-          Пароль
-          <input
-            type="password"
-            name="password"
-            autoComplete="new-password"
-            required
-            minLength={minPasswordLength}
-            aria-describedby="password-hint"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <small id="password-hint">
-            Щонайменше {minPasswordLength} символів
-          </small>
-        </label>
-        <label>
-          Повторіть пароль
+          {t.repeat}
           <input
             type="password"
             name="password-repeat"
@@ -91,12 +94,12 @@ export function RegisterPage({ locale }: { locale: Locale }) {
           type="submit"
           disabled={submitting || !email || !password || !repeat}
         >
-          {submitting ? 'Надсилаємо код…' : 'Зареєструватися'}
+          {submitting ? t.sendingCode : t.register}
           <ArrowRight />
         </button>
       </form>
       <p className="signin-alt">
-        Уже маєте обліковий запис? <Link to={routes.login[locale]}>Увійти</Link>
+        {t.haveAccount} <Link to={routes.login[locale]}>{t.login}</Link>
       </p>
     </section>
   );

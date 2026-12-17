@@ -3,10 +3,13 @@ import { ArrowLeft, ArrowRight, MailCheck, RotateCw } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { isLoggedIn, pendingChallenge, resendCode, verifyCode } from '../api';
+import { CodeInput } from '../components/CodeInput';
+import { authCopy } from './authCopy';
 import { authError } from './authError';
 
 export function VerifyPage({ locale }: { locale: Locale }) {
   const navigate = useNavigate();
+  const t = authCopy(locale);
   const home = locale === 'uk' ? routes.home : routes.catalog[locale];
   const [challenge, setChallenge] = useState(pendingChallenge);
   const [code, setCode] = useState('');
@@ -21,6 +24,8 @@ export function VerifyPage({ locale }: { locale: Locale }) {
     return () => clearTimeout(timer);
   }, [wait]);
 
+  const complete = new RegExp(`^\\d{${codeLength}}$`).test(code);
+
   if (isLoggedIn()) return <Navigate to={home} replace />;
   if (!challenge) return <Navigate to={routes.login[locale]} replace />;
 
@@ -33,7 +38,7 @@ export function VerifyPage({ locale }: { locale: Locale }) {
       await verifyCode(code);
       navigate(home, { replace: true });
     } catch (err) {
-      setError(authError(err, 'Не вдалося перевірити код. Спробуйте ще раз'));
+      setError(authError(err, t, 'verify'));
       setSubmitting(false);
     }
   }
@@ -46,38 +51,21 @@ export function VerifyPage({ locale }: { locale: Locale }) {
       setChallenge(next);
       setWait(next.resendIn);
       setCode('');
-      setNotice('Новий код надіслано');
+      setNotice(t.resent);
     } catch (err) {
-      setError(authError(err, 'Не вдалося надіслати код. Спробуйте ще раз'));
+      setError(authError(err, t, 'resend'));
     }
   }
 
   return (
     <section className="quiet signin verify">
       <MailCheck />
-      <h1>Код із пошти</h1>
+      <h1>{t.codeTitle}</h1>
       <p>
-        Ми надіслали {codeLength}-значний код на{' '}
-        <strong>{challenge.email}</strong>. Він дійсний 10 хвилин.
+        {t.codeSent} <strong>{challenge.email}</strong>. {t.codeValid}
       </p>
       <form onSubmit={handleSubmit} noValidate>
-        <label>
-          Код підтвердження
-          <input
-            className="code-input"
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]*"
-            maxLength={codeLength}
-            required
-            autoFocus
-            value={code}
-            onChange={(e) =>
-              setCode(e.target.value.replace(/\D/g, '').slice(0, codeLength))
-            }
-          />
-        </label>
+        <CodeInput value={code} onChange={setCode} t={t} />
         {error && (
           <p className="form-error" role="alert">
             {error}
@@ -91,9 +79,9 @@ export function VerifyPage({ locale }: { locale: Locale }) {
         <button
           className="primary"
           type="submit"
-          disabled={submitting || code.length !== codeLength}
+          disabled={submitting || !complete}
         >
-          {submitting ? 'Перевіряємо…' : 'Підтвердити'}
+          {submitting ? t.checking : t.confirm}
           <ArrowRight />
         </button>
         <button
@@ -103,15 +91,13 @@ export function VerifyPage({ locale }: { locale: Locale }) {
           disabled={wait > 0}
         >
           <RotateCw />
-          {wait > 0
-            ? `Надіслати ще раз через ${wait} с`
-            : 'Надіслати код ще раз'}
+          {wait > 0 ? t.resendIn(wait) : t.resend}
         </button>
       </form>
       <p className="signin-alt">
         <Link to={routes.login[locale]}>
           <ArrowLeft />
-          Змінити email
+          {t.changeEmail}
         </Link>
       </p>
     </section>

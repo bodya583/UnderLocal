@@ -1,25 +1,31 @@
 import { ApiError } from '../api';
+import type { AuthCopy } from './authCopy';
 
-const seconds = (n: unknown) =>
-  typeof n === 'number' && n > 0 ? ` через ${n} с` : ' трохи згодом';
-
-/** Повідомлення українською для помилок входу, реєстрації та коду. */
-export function authError(err: unknown, fallback: string) {
-  if (!(err instanceof ApiError)) return fallback;
+/** Повідомлення для помилок входу, реєстрації та коду. */
+export function authError(
+  err: unknown,
+  t: AuthCopy,
+  fallback: keyof Pick<
+    AuthCopy['errors'],
+    'login' | 'register' | 'verify' | 'resend'
+  >,
+) {
+  const e = t.errors;
+  if (!(err instanceof ApiError)) return e[fallback];
   const { status, body } = err;
-  if (status === 401) return 'Неправильний email або пароль';
-  if (status === 409) return 'Цей email уже зареєстровано. Увійдіть';
-  if (status === 410) return 'Код застарів. Надішліть новий';
+  if (status === 401) return e.credentials;
+  if (status === 409) return e.taken;
+  if (status === 410) return e.expired;
   if (status === 429 && 'resendIn' in body)
-    return 'Код уже надіслано. Спробуйте ще раз' + seconds(body.resendIn);
-  if (status === 429) return 'Забагато спроб. Надішліть новий код';
-  if (status === 502) return 'Не вдалося надіслати лист. Спробуйте пізніше';
-  if (status === 400 && body.attemptsLeft === 0)
-    return 'Неправильний код. Спроби вичерпано, надішліть новий код';
+    return e.wait(
+      typeof body.resendIn === 'number' ? body.resendIn : undefined,
+    );
+  if (status === 429) return e.locked;
+  if (status === 502) return e.mail;
+  if (status === 400 && body.attemptsLeft === 0) return e.noAttempts;
   if (status === 400 && typeof body.attemptsLeft === 'number')
-    return `Неправильний код. Залишилось спроб: ${body.attemptsLeft}`;
-  if (status === 400 && body.error === 'Invalid email')
-    return 'Перевірте адресу пошти';
-  if (status === 400) return 'Перевірте введені дані';
-  return fallback;
+    return e.wrongCode(body.attemptsLeft);
+  if (status === 400 && body.error === 'Invalid email') return e.badEmail;
+  if (status === 400) return e.invalid;
+  return e[fallback];
 }

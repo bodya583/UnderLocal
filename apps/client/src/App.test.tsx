@@ -54,6 +54,7 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => {
@@ -81,7 +82,7 @@ async function enterCode(
   user: ReturnType<typeof userEvent.setup>,
   code: string,
 ) {
-  await user.type(await screen.findByLabelText('Код підтвердження'), code);
+  await user.type(await screen.findByLabelText('Цифра 1 з 6'), code);
   await user.click(screen.getByRole('button', { name: 'Підтвердити' }));
 }
 
@@ -179,7 +180,7 @@ test('реєстрація надсилає код і після підтвер�
   renderAt(routes.register.uk);
   const user = userEvent.setup();
   await user.type(screen.getByLabelText('Email'), 'new@underlocal.test');
-  await user.type(screen.getByLabelText(/^Пароль/), 'new-password');
+  await user.type(screen.getByLabelText('Пароль'), 'new-password');
   await user.type(screen.getByLabelText('Повторіть пароль'), 'new-password');
   await user.click(screen.getByRole('button', { name: 'Зареєструватися' }));
   expect(await screen.findByText('new@underlocal.test')).toBeInTheDocument();
@@ -191,7 +192,7 @@ test('реєстрація перевіряє паролі і зайнятий e
   renderAt(routes.register.uk);
   const user = userEvent.setup();
   await user.type(screen.getByLabelText('Email'), EMAIL);
-  await user.type(screen.getByLabelText(/^Пароль/), 'new-password');
+  await user.type(screen.getByLabelText('Пароль'), 'new-password');
   await user.type(screen.getByLabelText('Повторіть пароль'), 'other-password');
   const submit = screen.getByRole('button', { name: 'Зареєструватися' });
   await user.click(submit);
@@ -207,4 +208,49 @@ test('реєстрація перевіряє паролі і зайнятий e
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Цей email уже зареєстровано',
   );
+});
+
+test('оцінка пароля росте від слабкого до дуже надійного', async () => {
+  renderAt(routes.register.uk);
+  const user = userEvent.setup();
+  const input = screen.getByLabelText('Пароль');
+  const level = () => screen.getByRole('meter').getAttribute('aria-valuetext');
+  await user.type(input, 'abc');
+  expect(level()).toBe('Слабкий (потрібно щонайменше 8 символів)');
+  await user.clear(input);
+  await user.type(input, 'abcdefgh');
+  expect(level()).toBe('Слабкий');
+  await user.type(input, 'A1');
+  expect(level()).toBe('Середній');
+  await user.type(input, '!');
+  expect(level()).toBe('Надійний');
+  await user.type(input, 'Long#9');
+  expect(level()).toBe('Дуже надійний');
+});
+
+test('код вводиться в шість комірок, вставка заповнює всі', async () => {
+  renderAt(routes.login.uk);
+  const user = await submitCredentials(PASSWORD);
+  const first = await screen.findByLabelText('Цифра 1 з 6');
+  await user.type(first, '12');
+  expect(screen.getByLabelText('Цифра 2 з 6')).toHaveValue('2');
+  expect(screen.getByLabelText('Цифра 3 з 6')).toHaveFocus();
+  await user.keyboard('{Backspace}');
+  expect(screen.getByLabelText('Цифра 2 з 6')).toHaveValue('');
+  await user.click(first);
+  await user.paste('654321');
+  expect(
+    [1, 2, 3, 4, 5, 6].map(
+      (n) =>
+        (screen.getByLabelText(`Цифра ${n} з 6`) as HTMLInputElement).value,
+    ),
+  ).toEqual(['6', '5', '4', '3', '2', '1']);
+  expect(screen.getByRole('button', { name: 'Підтвердити' })).toBeEnabled();
+});
+
+test('англійська мова з налаштувань Fynway перекладає реєстрацію', () => {
+  localStorage.setItem('fynway.locale.v1', 'en');
+  renderAt(routes.register.uk);
+  expect(screen.getByRole('heading', { name: 'Sign up' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Repeat password')).toBeInTheDocument();
 });
