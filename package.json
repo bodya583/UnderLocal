@@ -32,7 +32,8 @@
     "typecheck": "pnpm --filter @underlocal/contracts build && pnpm -r exec tsc --noEmit",
     "test": "pnpm --filter @underlocal/contracts build && pnpm --filter @underlocal/server build && pnpm -r test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "release:source": "node scripts/source-zip.mjs"
   },
   "devDependencies": {
     "playwright": "1.66.0",

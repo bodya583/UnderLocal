@@ -29,6 +29,31 @@ pnpm dev
 | /catalog, /venues/:slug, /favorites, /login | Київський приклад лише в demo. У live відкривається Fynway                            |
 | /diagnostics                                | Перевірка API                                                                         |
 
+## Передача вихідного коду
+
+Для відтворення збірки в чистому клоні після встановлення залежностей виконайте
+
+```powershell
+pnpm format:check
+pnpm build
+pnpm -r test
+pnpm release:source
+```
+
+Остання команда працює з кореня чистого репозиторію Git. У `dist` з’являться `Fynway-<12 символів коміту>-source.zip` та контрольна сума `.zip.sha256`. Архів містить код конкретного коміту, міграції, карту, документацію, тести й шаблон `.env.example`. Робоча база, паролі, встановлені залежності та зібрані файли до нього не входять.
+
+Щоб перевірити отриманий ZIP, відкрийте PowerShell у папці з однією парою файлів.
+
+```powershell
+$archive = Get-Item -Path .\Fynway-*-source.zip
+if (@($archive).Count -ne 1) { throw 'Виберіть один архів' }
+$expected = (Get-Content -LiteralPath ($archive.FullName + '.sha256') -Raw).Split(' ')[0]
+if ((Get-FileHash -LiteralPath $archive.FullName -Algorithm SHA256).Hash -ne $expected) { throw 'Архів пошкоджено' }
+Expand-Archive -LiteralPath $archive.FullName -DestinationPath .\Fynway-source
+```
+
+У розпакованому каталозі `Fynway-source\Fynway` виконайте кроки із запуску на Windows вище. Для повторного пакування потрібен Git-клон. Встановлення залежностей може вимагати інтернету. Для публічного запуску діє [окремий порядок](docs/fynway/LIVE.md). [Результати перевірки F5](docs/fynway/progress/F5.md).
+
 ## Перевірки
 
 Виконайте `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm format:check`. Після запуску на чистому демонаборі перевірте у другому вікні PowerShell
