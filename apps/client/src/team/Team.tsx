@@ -1,5 +1,20 @@
-import { useState, useRef, useEffect, type FormEvent } from 'react';
+import { samplePlace, sampleRevision } from '@underlocal/contracts/promotion';
+import { promotionsEnabled } from '../promotion';
+import { PromotionEditor } from './PromotionEditor';
+import { reviewsEnabled } from '../reviewsEnabled';
+import { waitEnabled } from '../wait';
+import { WaitEditor } from './WaitEditor';
 import {
+  lazy,
+  Suspense,
+  useState,
+  useRef,
+  useEffect,
+  type FormEvent,
+} from 'react';
+import {
+  Footprints,
+  FlaskConical,
   ArrowLeft,
   ArrowRight,
   Plus,
@@ -16,25 +31,56 @@ import { Brand, Loader } from '../Brand';
 import { useTitle, editor as route } from '../Shell';
 import { useCopy } from '../prototype/locale';
 import { PreferencesButton } from '../PreferencesButton';
+import { multiCity } from '../city';
+import {
+  cities,
+  type CityId,
+  withinCity,
+  type OrderDestination,
+} from '@underlocal/contracts/fynway';
 import { Fields, useWords, blankDraft, type Form } from './fields';
 import './team.css';
 import { Inbox } from './Inbox';
 import { useSuggestions } from '../Suggestions';
 type Entry = {
+  cityId?: CityId | null;
+  stationFood?: true;
   id: string;
   visibility: 'draft' | 'published' | 'unpublished';
   version: number;
   working: Form;
+  orderOptions?: OrderDestination[];
   name: Form['name'];
   hasPendingChanges: boolean;
+  publishedRevisionId?: string | null;
 };
+import { Intake } from './Intake';
 import { request, type Session, type Issue } from './request';
+import { trailsEnabled, trailTitle } from '../trails';
+const TrailEditor = lazy(() => import('./TrailEditor'));
+const SubscriptionLab = lazy(() => import('./SubscriptionLab'));
+const simulationEnabled = !!document.querySelector(
+  'meta[name="fynway-subscription-simulator"][content="1"]',
+);
+const Queue = lazy(() => import('./ReviewQueue'));
 const root = '/team/places';
 const key = route?.[2];
 export default function Team() {
-  const { t } = useCopy(),
+  const { t, lang } = useCopy(),
     w = useWords();
   const suggestions = useSuggestions();
+  const showTrails =
+    trailsEnabled &&
+    !key &&
+    new URLSearchParams(location.search).get('trails') === '1';
+  const showSimulation =
+    simulationEnabled &&
+    !key &&
+    new URLSearchParams(location.search).get('subscription') === '1';
+  const showReviews =
+    reviewsEnabled &&
+    !key &&
+    new URLSearchParams(location.search).get('reviews') === '1';
   const showInbox =
     suggestions &&
     !key &&
@@ -45,9 +91,23 @@ export default function Team() {
   const [total, count] = useState(0);
   const [record, setRecord] = useState<Entry>();
   const [value, change] = useState<Form>(blankDraft);
+  const [area, chooseArea] = useState<CityId | ''>('');
+  const outside = !!(
+    multiCity &&
+    area &&
+    value.point &&
+    !withinCity(area, value.point)
+  );
+  const needsCity = multiCity && (!area || outside);
+  const cityHelp = w('Виберіть місто', 'Choose a city');
+  const cityRange = w(
+    'Точка за межами міста. Звірте координати й місто з джерелом.',
+    'Point outside city limits. Check the city and coordinates against the source.',
+  );
   const [dirty, mark] = useState(false);
   const [busy, wait] = useState(true);
-  const [demo, setDemo] = useState(false);
+  const [mode, setMode] = useState<'demo' | 'live'>();
+  const demo = mode === 'demo';
   const [issue, error] = useState<Issue>();
   const [other, conflict] = useState<Entry>();
   const [status, notify] = useState('');
@@ -61,11 +121,17 @@ export default function Team() {
     unpublished: w('Знято з публікації', 'Unpublished'),
   };
   const add = w('Новий заклад', 'New place');
-  const title = showInbox
-    ? w('Звернення гостей', 'Guest reports')
-    : key
-      ? (record?.working.name.original ?? add)
-      : w('Заклади', 'Places');
+  const title = showTrails
+    ? trailTitle[lang]
+    : showSimulation
+      ? w('Симулятор підписки', 'Subscription simulator')
+      : showReviews
+        ? w('Відгуки', 'Reviews')
+        : showInbox
+          ? w('Звернення гостей', 'Guest reports')
+          : key
+            ? (record?.working.name.original ?? add)
+            : w('Заклади', 'Places');
   const save = w('Зберегти чернетку', 'Save draft');
   const publish = w('Опублікувати', 'Publish');
   const hide = w('Зняти з публікації', 'Unpublish');
@@ -97,6 +163,7 @@ export default function Team() {
   }, []);
   function accept(entry: Entry) {
     setRecord(entry);
+    chooseArea(entry.cityId ?? '');
     change(entry.working);
     mark(false);
     conflict(undefined);
@@ -119,6 +186,7 @@ export default function Team() {
       location.replace(root);
       return;
     }
+    if (showSimulation || showTrails) return;
     if (!key) {
       const response = await request<Entry[]>(
         'places?page=' + page + '&pageSize=25',
@@ -178,9 +246,9 @@ export default function Team() {
         select(
           path.startsWith('sources')
             ? 3
-            : path.startsWith('menu')
+            : path.startsWith('menu') || path.startsWith('orderLinks')
               ? 2
-              : path.startsWith('hours')
+              : path.startsWith('hours') || path.startsWith('calendar')
                 ? 1
                 : 0,
         );
@@ -202,7 +270,7 @@ export default function Team() {
     void execute(boot);
     void fetch('/api/health')
       .then((r) => r.json())
-      .then((r) => setDemo(r.data.mode === 'demo'))
+      .then((r) => setMode(r.data.mode))
       .catch(() => {});
   }, [page]);
   function sign(e: FormEvent<HTMLFormElement>) {
@@ -231,7 +299,11 @@ export default function Team() {
           ? await request<Entry>(
               path,
               session,
-              { expectedVersion, draft: value },
+              {
+                expectedVersion,
+                draft: value,
+                ...(multiCity ? { cityId: area } : {}),
+              },
               record ? 'PUT' : 'POST',
             )
           : await request<Entry>(path + '/' + action, session, {
@@ -333,9 +405,36 @@ export default function Team() {
       <div className="team-content" aria-busy={busy}>
         {issue && (
           <div className="problem" ref={alert} tabIndex={-1} role="alert">
-            {errors[issue.fields?.[0]?.code ?? ''] ??
-              errors[issue.code] ??
-              t.apiIssue}
+            {issue.fields?.[0]?.path === 'stationFood'
+              ? issue.fields[0].code === 'DUPLICATE'
+                ? w(
+                    'Цю точку на АЗС уже додано. Перевірте назву й адресу.',
+                    'This counter is already listed. Check its name and address.',
+                  )
+                : issue.fields[0].code === 'RANGE'
+                  ? w(
+                      'Назва, адреса й координати мають збігатися з перевіреною точкою на АЗС.',
+                      'The name, address and coordinates must match the approved counter.',
+                    )
+                  : w(
+                      'Перевірте години кухні та підтвердьте в профілі, що тут готують їжу або каву.',
+                      'Check the food service hours and confirm food or coffee availability in the profile evidence.',
+                    )
+              : issue.fields?.[0]?.path === 'cityId'
+                ? issue.fields[0].code === 'RANGE'
+                  ? cityRange
+                  : issue.fields[0].code === 'DUPLICATE'
+                    ? w(
+                        'У цьому місті вже є заклад із такою назвою за цією адресою.',
+                        'A place with this name and address already exists in this city.',
+                      )
+                    : w(
+                        'Перевірте місто в профілі закладу.',
+                        'Check the city in the place profile.',
+                      )
+                : (errors[issue.fields?.[0]?.code ?? ''] ??
+                  errors[issue.code] ??
+                  t.apiIssue)}
             {issue.fields && <span> · {tabs[tab]}</span>}
             {issue.code === 'UNCERTAIN' && (
               <a href={root} target="_blank" rel="noreferrer">
@@ -363,12 +462,19 @@ export default function Team() {
                             address: w('Адреса', 'Address'),
                             kind: w('Тип', 'Type'),
                             description: w('Опис', 'Description'),
+                            amenities: w(
+                              'Зручності й оплата',
+                              'Amenities & payment',
+                            ),
                             features: w('Особливості', 'Features'),
                             categoryKeys: w('Категорії', 'Categories'),
                             point: t.location,
                             averageBillMinor: t.bill,
                             temporaryClosed: t.temporary,
                             photos: w('Зображення', 'Images'),
+                            calendar: w('Графік та події', 'Hours and events'),
+                            orderLinks: w('Замовлення', 'Ordering'),
+                            photoIds: w('Схвалені фото', 'Approved photos'),
                             publicPhone: w('Телефон', 'Phone'),
                             website: t.siteLink,
                             hours: t.schedule,
@@ -408,14 +514,16 @@ export default function Team() {
         )}
         {!authed ? (
           <form className="signin" onSubmit={sign}>
-            <ShieldCheck />
-            <h1>{t.team}</h1>
-            <p>
-              {w(
-                'Увійдіть, щоб редагувати заклади й меню.',
-                'Sign in to edit places and menus.',
-              )}
-            </p>
+            <div className="signin-head">
+              <ShieldCheck aria-hidden="true" />
+              <h1>{t.team}</h1>
+              <p>
+                {w(
+                  'Увійдіть, щоб редагувати заклади й меню.',
+                  'Sign in to edit places and menus.',
+                )}
+              </p>
+            </div>
             <label>
               {w('Логін', 'Login')}
               <input name="login" required autoComplete="username" />
@@ -434,6 +542,18 @@ export default function Team() {
               <ArrowRight />
             </button>
           </form>
+        ) : showTrails && session ? (
+          <Suspense fallback={<Loader />}>
+            <TrailEditor key={session.user?.id} session={session} mark={mark} />
+          </Suspense>
+        ) : showSimulation && session ? (
+          <Suspense fallback={<Loader />}>
+            <SubscriptionLab key={session.user?.id} session={session} />
+          </Suspense>
+        ) : showReviews && session ? (
+          <Suspense fallback={<Loader />}>
+            <Queue session={session} />
+          </Suspense>
         ) : showInbox && session ? (
           <Inbox session={session} />
         ) : !key ? (
@@ -446,6 +566,18 @@ export default function Team() {
                 <Plus />
                 {add}
               </a>
+              {trailsEnabled && (
+                <a className="secondary team-trails" href={root + '?trails=1'}>
+                  <Footprints />
+                  {trailTitle[lang]}
+                </a>
+              )}
+              {reviewsEnabled && (
+                <a className="secondary" href={root + '?reviews=1'}>
+                  <ShieldCheck />
+                  {w('Відгуки', 'Reviews')}
+                </a>
+              )}
               {suggestions && (
                 <a className="secondary" href={root + '?inbox=1'}>
                   <Check />
@@ -459,11 +591,36 @@ export default function Team() {
                 </a>
               )}
             </div>
+            {simulationEnabled && (
+              <a
+                className="secondary"
+                style={{ marginBottom: 16 }}
+                href={root + '?subscription=1'}
+              >
+                <FlaskConical aria-hidden="true" />
+                {w('Симулятор підписки', 'Subscription simulator')}
+              </a>
+            )}
+            {mode === 'live' && session && (
+              <Intake
+                key={session.user?.id}
+                execute={execute}
+                session={session}
+                busy={busy}
+              />
+            )}
             <section className="directory">
               {rows.map((r) => (
                 <a href={root + '/' + r.id} key={r.id}>
                   <strong>{r.name.original}</strong>
                   <span>
+                    {multiCity &&
+                      (r.cityId
+                        ? cities[r.cityId].names[lang]
+                        : w('Місто не підтверджено', 'City unconfirmed')) +
+                        ' · '}
+                    {r.stationFood &&
+                      w('Їжа на АЗС · ', 'Petrol station food · ')}
                     {labels[r.visibility]}
                     {r.hasPendingChanges && r.visibility === 'published'
                       ? ' · ' + labels.draft
@@ -507,6 +664,37 @@ export default function Team() {
                         : ''}
                   </span>
                 </div>
+                {record?.stationFood && (
+                  <p className="team-counter" role="note">
+                    <strong>{w('Їжа на АЗС', 'Petrol station food')}</strong>
+                    {' · '}
+                    {w(
+                      'Вказуйте графік, чек і меню цієї точки. У джерелах профілю підтвердьте, що тут готують їжу або каву. Назва, адреса й координати закріплені за точкою.',
+                      'Use this counter’s hours, bill and menu. Confirm food or coffee service in the profile evidence. The name, address and pin are fixed for this counter.',
+                    )}
+                  </p>
+                )}
+                {promotionsEnabled &&
+                  record?.visibility === 'published' &&
+                  session?.user &&
+                  samplePlace.test(record.id) &&
+                  sampleRevision.test(record.publishedRevisionId ?? '') && (
+                    <PromotionEditor
+                      key={record.id + '-' + record.version}
+                      place={record.id}
+                      session={session}
+                    />
+                  )}
+                {waitEnabled &&
+                  record?.visibility === 'published' &&
+                  session?.user && (
+                    <WaitEditor
+                      key={record.id}
+                      place={record.id}
+                      session={session}
+                      role="team"
+                    />
+                  )}
                 <form
                   className="workspace"
                   onInvalidCapture={(e) => {
@@ -517,6 +705,10 @@ export default function Team() {
                   }}
                   onSubmit={(e) => {
                     e.preventDefault();
+                    if (needsCity) {
+                      select(0);
+                      return;
+                    }
                     if (!blocked) persist('save');
                   }}
                 >
@@ -537,10 +729,58 @@ export default function Team() {
                     })}
                   </nav>
                   <fieldset className="editing" disabled={busy}>
+                    {multiCity && (
+                      <div
+                        className="team-city"
+                        data-tab="0"
+                        hidden={tab !== 0}
+                      >
+                        <label>
+                          {w('Місто', 'City')}
+                          <select
+                            name="cityId"
+                            required
+                            value={area}
+                            disabled={!!record?.cityId}
+                            aria-describedby="city-rule"
+                            onChange={(e) => {
+                              chooseArea(e.target.value as CityId | '');
+                              mark(true);
+                              notify('');
+                              if (issue?.fields?.[0]?.path === 'cityId')
+                                error(undefined);
+                            }}
+                          >
+                            <option value="">{cityHelp}</option>
+                            {Object.values(cities).map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.names[lang]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <small id="city-rule" role="status">
+                          {outside
+                            ? cityRange
+                            : record?.cityId
+                              ? w(
+                                  'Місто закріплено за закладом.',
+                                  'The city is fixed for this place.',
+                                )
+                              : w(
+                                  'Перевірте місто до збереження. Змінити його після цього не можна.',
+                                  'Check the city before saving. It cannot be changed later.',
+                                )}
+                        </small>
+                      </div>
+                    )}
                     <Fields
                       key={record?.version ?? 0}
                       value={value}
                       demo={demo}
+                      session={session}
+                      placeId={record?.id}
+                      orderOptions={record?.orderOptions}
                       onChange={(v) => {
                         mark(true);
                         change(v);
@@ -549,14 +789,29 @@ export default function Team() {
                       tab={tab}
                     />
                     <div className="commit">
-                      <button className="primary" disabled={blocked || !dirty}>
+                      {needsCity && tab !== 0 && (
+                        <button type="button" onClick={() => select(0)}>
+                          {outside
+                            ? w('Звірте координати', 'Check coordinates')
+                            : cityHelp}
+                        </button>
+                      )}
+                      <button
+                        className="primary"
+                        disabled={blocked || !dirty || needsCity}
+                      >
                         {busy ? t.loading : save}
                       </button>
                       {record && record.hasPendingChanges && (
                         <button
                           type="button"
                           className="secondary"
-                          disabled={blocked || dirty}
+                          disabled={
+                            blocked ||
+                            dirty ||
+                            needsCity ||
+                            (multiCity && !record.cityId)
+                          }
                           onClick={() => persist('publish')}
                         >
                           {publish}

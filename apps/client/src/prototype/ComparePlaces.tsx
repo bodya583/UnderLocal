@@ -83,7 +83,7 @@ export function ComparePlaces({
           <p>{t.missingPin}</p>
         ) : (
           <Table
-            places={ordered(selected, order)}
+            places={ordered(selected, order, lang)}
             long={false}
             criteria={blank}
             select={(p) => details(p.id)}
@@ -105,7 +105,11 @@ export function ComparePlaces({
   return (
     <>
       <div className="anchor-place">
-        <Photo tile={first.tile} />
+        <Photo
+          tile={first.tile}
+          fallback={first.fallback}
+          media={selected[0].cover}
+        />
         <span>
           <small>{ua ? 'Порівняти з' : 'Compare with'}</small>
           <strong>{first.title}</strong>
@@ -136,7 +140,7 @@ export function ComparePlaces({
                 change(on ? ids.filter((k) => k !== p.id) : [...ids, p.id])
               }
             >
-              <Photo tile={s.tile} />
+              <Photo tile={s.tile} fallback={s.fallback} media={p.cover} />
               <span>
                 <strong>{s.title}</strong>
                 <small>{s.address}</small>

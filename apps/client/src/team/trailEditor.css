@@ -1,0 +1,187 @@
+.trail-editor {
+  max-width: 1000px;
+  margin: auto;
+  line-height: 1.45;
+}
+.trail-editor > a,
+.trail-editor h2,
+.trail-editor .trail-approval,
+.trail-edit-switch,
+.trail-add,
+.trail-work li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.trail-editor > a {
+  width: fit-content;
+  color: var(--deep);
+  text-decoration: none;
+  min-height: 44px;
+}
+.trail-editor h1 {
+  margin: 12px 0 24px;
+}
+.trail-editor fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.trail-editor .trail-edit-switch,
+.trail-add {
+  align-items: end;
+}
+.trail-editor .trail-edit-switch label,
+.trail-add label {
+  flex: 1;
+  min-width: 0;
+}
+.trail-editor select {
+  width: 100%;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+  padding: 10px 28px 10px 12px;
+}
+.trail-edit-switch select,
+.trail-add select,
+.trail-edit-switch button,
+.trail-add button {
+  height: 48px;
+  min-height: 48px;
+}
+.trail-work {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+  margin-top: 22px;
+  align-items: start;
+}
+.trail-work article {
+  min-width: 0;
+  background: var(--paper);
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.trail-work h2 {
+  font: 750 1.23rem var(--display);
+  margin: 0 0 20px;
+}
+.trail-work h3 {
+  color: var(--deep);
+  font: 800 1.4rem var(--display);
+  margin: 0 0 8px;
+}
+.trail-work p,
+.trail-work small {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--sub);
+  margin-top: 0;
+  display: block;
+}
+.trail-work ol {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+}
+.trail-work li {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+  gap: 3px;
+}
+.trail-work li span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.trail-work li button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--deep);
+}
+.trail-work li button:enabled:hover {
+  background: var(--accent-soft);
+}
+.trail-work li strong,
+.trail-editor [role='alert'] {
+  color: var(--red);
+}
+.trail-editor .trail-success {
+  font-weight: 600;
+  color: var(--green);
+}
+.trail-work svg {
+  width: 19px;
+  height: 19px;
+}
+.trail-review li {
+  align-items: baseline;
+  gap: 9px;
+}
+.trail-review label.trail-approval {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  margin: 16px 0 20px;
+  font-weight: 500;
+}
+.trail-approval input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--blue);
+}
+.trail-editor .primary,
+.trail-unpublish {
+  width: 100%;
+}
+.trail-editor button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.trail-unpublish,
+.trail-add {
+  margin-top: 16px;
+}
+@media (max-width: 780px) {
+  .trail-work {
+    grid-template-columns: 1fr;
+  }
+  .trail-edit-switch .secondary {
+    padding: 0 12px;
+    min-width: 0;
+    font-size: 0.86rem;
+  }
+  .trail-work li {
+    font-size: 0.95rem;
+  }
+  .trail-work li button {
+    flex: none;
+  }
+  .trail-editor h1 {
+    font-size: clamp(1.48rem, 6vw, 2rem);
+  }
+}
+
+.trail-editor .trail-state {
+  margin: 10px 0 0;
+  font-size: 0.94rem;
+  color: var(--sub);
+}
+@media (max-width: 520px) {
+  .trail-editor .trail-edit-switch button.secondary {
+    width: 48px;
+    flex: none;
+    padding: 0;
+    justify-content: center;
+  }
+  .trail-edit-switch button span {
+    display: none;
+  }
+}

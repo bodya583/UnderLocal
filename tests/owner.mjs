@@ -54,7 +54,22 @@ export async function ownerFlow(site, api, auth, place, revoke, team) {
       }
     }
     await p.locator('.workspace nav button').first().click();
-    await p.locator('.translation input').first().fill('Власна версія');
+    const draftName = p.locator('.translation input').first();
+    await draftName.fill('Власна версія');
+    await p.route(
+      '**/api/owner/session',
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: 'UNAVAILABLE' } },
+        }),
+      { times: 1 },
+    );
+    await p.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+    await p.waitForSelector('.portal-screen:disabled');
+    await p.click('[role=alert] button');
+    await p.waitForSelector('.portal-screen:enabled');
+    assert.equal(await draftName.inputValue(), 'Власна версія');
     await p.click('.commit .primary');
     await p.waitForSelector('.claim-sheet > .secondary');
     const [name, value] = team.cookie.split('=');

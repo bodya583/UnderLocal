@@ -1,0 +1,324 @@
+.loyalty {
+  margin-block: 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  min-width: 0;
+  text-align: left;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  --lp: clamp(12px, 3vw, 20px);
+}
+.loyalty b {
+  font-weight: 660;
+}
+.loyalty button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 12px;
+  line-height: 1.3;
+  font-weight: 620;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  white-space: normal;
+}
+.loyalty button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.loyalty button:focus-visible,
+.loyalty input:focus-visible {
+  outline: 3px solid var(--deep);
+  outline-offset: 2px;
+}
+.loyalty svg {
+  height: 18px;
+  width: 18px;
+  flex: none;
+}
+.loyalty .ly-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  padding: var(--lp);
+  color: var(--text);
+  font-size: 1rem;
+}
+.ly-toggle > svg:first-child {
+  color: var(--deep);
+  width: 24px;
+  height: 24px;
+}
+.ly-toggle > svg:last-child {
+  margin-left: auto;
+  transition: transform 0.18s var(--ease);
+}
+.ly-toggle[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.loyalty small,
+.ly-when span {
+  display: block;
+  color: var(--sub);
+  font-size: 0.82rem;
+  font-weight: 430;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+.ly-body,
+.ly-note,
+.ly-log {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.ly-body {
+  padding: var(--lp);
+  border-top: 1px solid var(--line);
+}
+.portal .ly-body:not([data-has-card='true']) {
+  max-width: 580px;
+}
+@media (min-width: 990px) {
+  .portal .ly-body[data-has-card='true'] {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    gap: 12px 36px;
+    align-content: start;
+  }
+  .portal .ly-body[data-has-card='true'] > * {
+    grid-column: 1;
+  }
+  .portal .ly-body[data-has-card='true'] > .ly-log {
+    grid-column: 2;
+    grid-row: 1 / span 9;
+    align-content: start;
+    max-height: 560px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 5px 10px;
+    border-left: 1px solid var(--line);
+    padding-left: 24px;
+  }
+}
+.loyalty .ly-body p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--sub);
+  line-height: 1.5;
+}
+.loyalty .ly-agree {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  min-height: 44px;
+  text-align: left;
+}
+.loyalty input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--blue);
+  margin: 0;
+}
+.loyalty .ly-action,
+.loyalty .ly-light {
+  border: none;
+  min-height: 46px;
+}
+.loyalty .ly-action {
+  background: #0a3cff;
+  color: #fff;
+}
+.loyalty .ly-light {
+  background: var(--accent-soft);
+  color: var(--deep);
+}
+.loyalty .ly-text {
+  color: var(--deep);
+  padding-inline: 4px;
+  font-size: 0.86rem;
+}
+.loyalty .ly-text:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.loyalty .ly-action:hover:not(:disabled) {
+  background: #002bd3;
+}
+.loyalty .ly-leave,
+.ly-status[data-error='true'] {
+  color: var(--red);
+}
+.ly-buttons,
+.ly-controls,
+.ly-find,
+.ly-pending {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ly-buttons button {
+  flex: 1 1 110px;
+}
+.ly-body .ly-find {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.ly-find label {
+  flex: 1 1 140px;
+  font-weight: 640;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.loyalty .ly-find input:not([type='checkbox']) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  min-width: 0;
+  padding: 8px 10px;
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--text);
+  font-size: 1rem;
+}
+.ly-status {
+  color: var(--green);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.ly-status:empty {
+  display: none;
+}
+.ly-note {
+  padding: 14px;
+  background: var(--surface);
+  border-radius: 14px;
+  scroll-margin: 18px;
+}
+.ly-ticket {
+  background: #0a3cff;
+  color: #fff;
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.ly-ticket > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ly-ticket > div:first-child strong {
+  font: 800 2rem/1 var(--display);
+  color: white;
+}
+.ly-ticket .ly-stamps {
+  gap: 6px;
+  justify-content: space-between;
+}
+.ly-stamps i {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  flex: 1;
+  max-width: 54px;
+  border-radius: 50%;
+  border: 1px dashed #b4ccff;
+  color: #f0f4ff;
+  font-size: 0.84rem;
+  font-style: normal;
+}
+.ly-stamps i[data-filled='true'] {
+  background: white;
+  border-color: white;
+}
+.ly-stamps i img {
+  width: 66%;
+  height: auto;
+  max-width: 34px;
+  object-fit: contain;
+}
+.ly-ticket .ly-cut {
+  border-top: 1px dashed #ffffff85;
+  padding-top: 5px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+.loyalty .ly-code {
+  background: transparent;
+  padding: 0;
+  color: #fff;
+  letter-spacing: 0.04em;
+  user-select: text;
+}
+.loyalty .ly-code:focus-visible {
+  outline-color: #fff;
+}
+.loyalty .ly-code strong {
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 580;
+  color: white;
+  font-size: 0.95rem;
+}
+.ly-log {
+  gap: 8px;
+}
+.ly-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.89rem;
+}
+.ly-row small {
+  font-size: 0.8rem;
+}
+.ly-controls {
+  gap: 2px 12px;
+}
+.ly-body > .ly-refresh {
+  justify-self: start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ly-body {
+    animation: ly-enter 180ms var(--ease);
+  }
+  .ly-stamps i[data-filled='true'] {
+    animation: ly-stamp 0.22s var(--spring);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ly-toggle > svg:last-child {
+    transition: none;
+  }
+}
+@keyframes ly-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes ly-stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}

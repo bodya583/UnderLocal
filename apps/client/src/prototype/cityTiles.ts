@@ -16,8 +16,26 @@ export function tileRequest(url: string) {
   return { url };
 }
 
-addProtocol('fynway-city', async ({ url }, { signal }) => {
-  const key = url.slice(protocol.length);
+// Routing never asks a third-party tile server for the start area.
+const privateProtocol = 'fynway-local://';
+export function privateTileRequest(url: string) {
+  return {
+    url: url.startsWith(prefix)
+      ? privateProtocol + url.slice(prefix.length, -4)
+      : url,
+  };
+}
+addProtocol('fynway-local', ({ url }, { signal }) =>
+  loadTile(url.slice(privateProtocol.length), signal, false),
+);
+addProtocol('fynway-city', ({ url }, { signal }) =>
+  loadTile(url.slice(protocol.length), signal, true),
+);
+async function loadTile(
+  key: string,
+  signal: AbortSignal,
+  allowExternal: boolean,
+) {
   if (!Object.hasOwn(ranges, key)) throw Error('Unknown city tile');
   const [offset, size] = ranges[key];
   const end = offset + size - 1;
@@ -34,10 +52,10 @@ addProtocol('fynway-city', async ({ url }, { signal }) => {
     const data = await new Response(stream).arrayBuffer();
     return { data };
   } catch (error) {
-    if (signal.aborted) throw error;
+    if (!allowExternal || signal.aborted) throw error;
     // Fall back only for a visible tile if the local asset is unavailable.
     const result = await fetch(prefix + key + '.mvt', { signal });
     if (!result.ok) throw Error('City tile unavailable');
     return { data: await result.arrayBuffer() };
   }
-});
+}

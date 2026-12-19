@@ -9,20 +9,24 @@ main.fallback {
   justify-content: space-between;
 }
 .fallback section {
-  margin: 15vh auto;
+  margin: clamp(24px, 12vh, 140px) auto;
+  padding: clamp(20px, 5vw, 52px) var(--gutter);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 24px;
   max-width: 36rem;
   text-align: center;
   display: grid;
   justify-items: center;
   gap: 24px;
 }
-.fallback .lucide {
+.fallback section > .lucide {
   width: 48px;
   height: 48px;
   color: var(--blue);
 }
 .fallback h1 {
-  font: 800 clamp(1.75rem, 4vw, 3rem)/1.1 var(--display);
+  font: 800 clamp(1.6rem, 4vw, 2.375rem)/1.1 var(--display);
   overflow-wrap: anywhere;
 }
 .fallback .primary {

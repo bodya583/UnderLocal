@@ -71,21 +71,6 @@
 .maplibregl-map canvas:focus-visible {
   outline: 3px solid var(--blue);
 }
-.paging {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  background: var(--paper);
-  padding: 4px 12px;
-  z-index: 3;
-}
-.paging button {
-  color: var(--deep);
-}
-.paging span {
-  font-size: 0.875rem;
-}
 @media (max-width: 820px) {
   .vector .zoom {
     bottom: 48px;

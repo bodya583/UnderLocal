@@ -16,8 +16,8 @@
   max-width: 620px;
   margin: 32px auto;
   border-radius: 24px;
-  overflow: hidden;
-  background: white;
+  overflow: clip;
+  background: var(--paper);
   box-shadow: var(--shadow);
   --pad: clamp(18px, 4vw, 32px);
 }
@@ -53,7 +53,7 @@
 }
 .jump {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .jump a,
@@ -72,7 +72,7 @@
     box-shadow: none;
   }
   .direct {
-    background: white;
+    background: var(--paper);
   }
 }
 .gallery {
@@ -111,9 +111,13 @@ dialog .photo {
   --shadow: none;
   --float: none;
 }
-.direct article,
+@media (min-width: 641px) {
+  .direct article {
+    border: 1px solid var(--line);
+  }
+}
 .panel-body.menu > section {
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 20px;
   box-shadow: none;
@@ -137,7 +141,7 @@ dialog .photo {
   padding: 10px 12px;
   width: 100%;
   min-height: 48px;
-  background: #fff;
+  background: var(--paper);
   color: var(--deep);
   border: 1px solid #c7d5f9;
   gap: 10px;
@@ -152,4 +156,119 @@ dialog .photo {
   text-align: center;
   line-height: 1.35;
   font-size: 0.8rem;
+}
+
+/* Keep the venue recognizable while giving the menu the first screen. */
+.menu-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.menu-identity > .photo {
+  flex: none;
+  width: clamp(54px, 17vw, 76px);
+  aspect-ratio: 1;
+  border-radius: 15px;
+}
+.menu-identity .record-name {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.menu-identity .record-name > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.menu-identity .record-name .heart {
+  align-self: center;
+}
+.panel-body.menu .menu-identity .record-name h3 {
+  font-size: clamp(1.18rem, 5vw, 1.55rem);
+  line-height: 1.23;
+  letter-spacing: -0.012em;
+}
+body :is(dialog .panel, .direct) .panel-body.menu > section {
+  margin: 24px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+}
+body :is(dialog .panel, .direct) .menu .jump a {
+  background: var(--wash);
+  border: 0;
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+body :is(dialog .panel, .direct) .menu .jump a:hover {
+  background: var(--accent-soft);
+}
+body :is(dialog .panel, .direct) .menu > section h4 {
+  scroll-margin-top: 12px;
+  font-size: 1.22rem;
+  letter-spacing: -0.008em;
+}
+body :is(dialog .panel, .direct) .menu .item {
+  padding-block: 16px;
+  align-items: start;
+  font-weight: 530;
+  line-height: 1.4;
+}
+body :is(dialog .panel, .direct) .menu .item strong {
+  font-size: 0.96rem;
+  font-weight: 660;
+  text-align: right;
+}
+.menu .item > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.menu .item small {
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.facts > div:has(.weekly) > svg {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.weekly > div[aria-current='date'] {
+  margin-inline: -8px;
+  padding: 6px 8px;
+  color: var(--deep);
+  background: var(--accent-soft);
+  border-radius: 8px;
+  font-weight: 650;
+}
+body :is(dialog .panel, .direct) .panel-body.detail > .photo {
+  height: clamp(140px, 23dvh, 224px);
+  margin-bottom: 18px;
+}
+body dialog .panel .panel-body:is(.preview, .detail) .facts,
+body .direct .facts {
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+}
+body dialog .panel .panel-body.detail {
+  scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+body :is(dialog .panel, .direct) .panel-body.detail > .actions {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom));
+  margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  background: var(--paper);
+}
+body dialog .panel .panel-body.detail > .actions {
+  bottom: calc(-1 * var(--pad));
+}
+@media (max-height: 440px) {
+  body :is(dialog .panel, .direct) .panel-body.detail > .actions {
+    position: static;
+  }
 }

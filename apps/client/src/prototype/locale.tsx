@@ -480,10 +480,12 @@ const en: typeof uk = {
 type Language = 'uk' | 'en';
 const key = 'fynway.locale.v1';
 function read(): Language {
+  const fallback = document.documentElement.lang === 'en' ? 'en' : 'uk';
   try {
-    return localStorage.getItem(key) === 'en' ? 'en' : 'uk';
+    const saved = localStorage.getItem(key);
+    return saved === 'uk' || saved === 'en' ? saved : fallback;
   } catch {
-    return 'uk';
+    return fallback;
   }
 }
 document.documentElement.lang = read();
@@ -514,15 +516,31 @@ export function Locale({ children }: { children: ReactNode }) {
     </Lang.Provider>
   );
 }
+// List, map and reel share the same few formatters, even on large result sets.
+function formats(locale: string) {
+  const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const withCents = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const date = new Intl.DateTimeFormat(locale, {
+    timeZone: 'Europe/Kyiv',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return {
+    money: (n: number) => (n % 100 ? withCents : amount).format(n / 100),
+    date: (s: string) => date.format(new Date(s)),
+  };
+}
+const numberFormats = { uk: formats('uk-UA'), en: formats('en-GB') };
+const ukrainianPlural = new Intl.PluralRules('uk');
+
 export function useCopy() {
   const { lang, change } = useContext(Lang);
   const t = lang === 'uk' ? uk : en;
-  const locale = lang === 'uk' ? 'uk-UA' : 'en-GB';
-  const money = (n: number) =>
-    new Intl.NumberFormat(locale, {
-      minimumFractionDigits: n % 100 ? 2 : 0,
-      maximumFractionDigits: 2,
-    }).format(n / 100);
+  const { money, date } = numberFormats[lang];
   return {
     t,
     lang,
@@ -534,13 +552,7 @@ export function useCopy() {
       n >= 1000
         ? (Math.trunc(n / 10) / 100).toFixed(2) + ' ' + t.km
         : n + ' ' + t.m,
-    date: (s: string) =>
-      new Date(s).toLocaleDateString(locale, {
-        timeZone: 'Europe/Kyiv',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }),
+    date,
     count: (n: number) =>
       n +
       ' ' +
@@ -553,7 +565,7 @@ export function useCopy() {
               string,
               string
             >
-          )[new Intl.PluralRules('uk').select(n)] ?? 'закладу')),
+          )[ukrainianPlural.select(n)] ?? 'закладу')),
   };
 }
 export function LanguageSetting() {

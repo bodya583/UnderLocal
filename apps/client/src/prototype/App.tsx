@@ -1,5 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Footprints,
+  Bell,
   Settings,
   Info,
   ArrowUpRight,
@@ -18,6 +28,16 @@ import {
   RotateCcw,
   MapPinOff,
 } from 'lucide-react';
+import { trailsEnabled, trailTitle, type TrailMemory } from '../trails';
+import { promotionsEnabled } from '../promotion';
+import { Promotion } from './Promotion';
+import {
+  discoveryEnabled,
+  drawCopy,
+  Surprise,
+  SurpriseButton,
+  useSurprise,
+} from './Surprise';
 import { mapSources } from './mapSources';
 import { useLocationRequest, PointPicker } from './PointPicker';
 import { Saved, SavedFeedback, SavedLink } from './Saved';
@@ -37,7 +57,7 @@ import {
 import { QuickSearch } from './QuickSearch';
 import { searchChoices } from './searchChoices';
 import { LanguageSetting, useCopy } from './locale';
-import { RecordView } from './Record';
+
 import { Panel } from './Panels';
 import { staffPortals } from '../Suggestions';
 import { Report } from './Report';
@@ -45,7 +65,7 @@ import { ComparePlaces } from './ComparePlaces';
 import { Reel, Rows, Loading, SortingMenu } from './Results';
 import { useCatalogue, useCategories } from './catalogue';
 import { ordered, type Sort, type Order } from './guide';
-import { initial, useScreens } from './history';
+import { initial, initialComparison, useScreens } from './history';
 import './style.css';
 import './map.css';
 import './panels.css';
@@ -54,22 +74,60 @@ import './explore.css';
 import './liquid.css';
 import './glass.css';
 import { FilterSheet, Tags, featureCount } from './FilterSheet';
+import { noticesOffered, useNotices } from '../notices';
 import { Install } from '../offline/Controls';
 import { MapSettings, useMapSettings } from './MapSettings';
 import './discovery.css';
 import './mobile.css';
+import { dishesEnabled, dishLabels } from '../dishLabels';
+import { SearchScope } from './DishFilters';
+import { searchesMenu } from '@underlocal/contracts/fynway';
+import './dishes.css';
+import { multiCity, selectedCity } from '../city';
+import { CityPicker } from './CityPicker';
+import { ActivityChoice } from '../activity';
 import { GuestBar } from './GuestProfile';
 
+function UnavailableRecord({ id }: { id: string }) {
+  const { lang, t } = useCopy();
+  return (
+    <div className="message" role="alert">
+      <p>
+        {lang === 'uk'
+          ? 'Не вдалося відкрити картку закладу.'
+          : 'Could not load the place card.'}
+      </p>
+      <a className="primary" href={'/places/' + id}>
+        {t.details}
+      </a>
+    </div>
+  );
+}
+// The menu, opening hours, reviews and directions can wait for the first visit.
+const RecordView = lazy(() =>
+  import('./Record').then(
+    ({ RecordView }) => ({ default: RecordView }),
+    () => ({ default: UnavailableRecord }),
+  ),
+);
 const VectorMap = lazy(() => import('./VectorMap'));
+const Trails = lazy(() => import('./Trails'));
+const Notices = lazy(() => import('./Notices'));
 const PointMap = lazy(() => import('./PointMap'));
 const compact = matchMedia('(max-width: 820px)');
 const original: Order = { field: 'standard', descending: false };
 export default function Discovery() {
   const copy = useCopy();
   const { t, count, length, lang } = copy;
+  const cityName = selectedCity.names[lang];
+  const cityLabel = lang === 'uk' ? 'Місто' : 'City';
+  const changeCity = lang === 'uk' ? 'Змінити місто' : 'Change city';
 
   const [draft, setDraft] = useState<Filters>(initial.filters);
   const [applied, setApplied] = useState<Filters>(initial.filters);
+  const [inMenu, setMenuSearch] = useState(false);
+  const dish = inMenu && dishesEnabled;
+  const query = dish ? (applied.dishQuery ?? '') : applied.q;
   const gps = useLocationRequest((origin) => {
     setDraft((d) => ({ ...d, origin }));
     setApplied((a) => ({ ...a, origin }));
@@ -77,12 +135,12 @@ export default function Discovery() {
   const [mobile, setMobile] = useState(compact.matches);
   const [mapStyle, changeMapStyle] = useMapSettings();
   const [view, setView] = useState<'map' | 'list'>(() => initial.view);
+  const [comparison, compare] = useState(initialComparison);
   const { current, open, back, frames, close, home } = useScreens(
     applied,
     view,
-  );
-  const [comparison, compare] = useState<string[]>(
-    initial.selected ? [initial.selected] : [],
+    '/',
+    comparison,
   );
   const [invalid, dismiss] = useState(!!initial.invalid.length);
   const paused = !!applied.radiusMeters && !applied.origin;
@@ -110,6 +168,13 @@ export default function Discovery() {
 
   const input = useRef<HTMLInputElement>(null);
   const screen = current.screen;
+  const notifications = useNotices(lang, screen === 'notices');
+  const hasTrails = trailsEnabled && selectedCity.id === 'zhytomyr';
+  const [trailMemory] = useState<TrailMemory>(() => ({
+    visited: new Map(),
+    map: false,
+  }));
+  const fromTrail = frames.some((f) => f.screen === 'trails');
   const fromSaved = frames.some((f) => f.screen === 'saved');
   const results = frames.some((f) => f.screen === 'results');
   const take = useHandoff(screen);
@@ -138,26 +203,43 @@ export default function Discovery() {
     if (screen === 'results') setDraft(applied);
   }, [screen, applied]);
   const { catalog, retry: retryCats } = useCategories();
-  const live = useCatalogue(applied, results);
+  // The default order is paginated on the server. For a local sort we need one complete snapshot.
+  const live = useCatalogue(applied, results, order.field !== 'standard');
   const [mapFailed, flagMap] = useState(false);
   const [groupIds, setGroup] = useState<string[]>([]);
   const busy = live.loading && !live.data;
   const failed = live.issue && !live.data;
   const places = useMemo(
-    () => ordered(live.data?.data ?? [], order),
-    [live.data, order],
+    () => ordered(live.data?.data ?? [], order, lang),
+    [live.data, order, lang],
   );
+  const matchCount = live.data?.meta.total ?? places.length;
   const comparing = frames.some((f) => f.screen === 'pick');
   const scope = useMemo(
     () => ({ ...blank, origin: applied.origin }),
     [applied.origin],
   );
   const all = useCatalogue(scope, comparing, true);
-  const selected = (comparing ? all.data?.data : places)?.find(
-    (p) => p.id === current.id,
+  const fromDraw =
+    discoveryEnabled && frames.some((f) => f.screen === 'surprise');
+  const draw = useSurprise(
+    applied,
+    fromDraw && !paused,
+    (id) => open('detail', id),
+    live.retry,
   );
+  const selected =
+    fromDraw && !comparing
+      ? draw.result?.choices.find((c) => c.place.id === current.id)?.place
+      : (comparing ? all.data?.data : places)?.find((p) => p.id === current.id);
+  const drawButton =
+    discoveryEnabled && !paused ? (
+      <SurpriseButton start={() => open('surprise')} />
+    ) : null;
   const long = false;
+  const hiddenPlace = dish && !!applied.q.trim();
   const limited =
+    Number(hiddenPlace) +
     Number(!!(applied.averageBillMinMinor || applied.averageBillMaxMinor)) +
     Number(!!applied.radiusMeters) +
     featureCount(applied);
@@ -208,12 +290,29 @@ export default function Discovery() {
   function update(changes: Partial<Filters>) {
     setDraft((d) => ({ ...d, ...changes }));
   }
-  function start(screen: 'filters' | 'origin') {
-    setDraft(applied);
-    open(screen);
-  }
+  const start = useCallback(
+    (screen: 'filters' | 'origin') => {
+      setDraft(applied);
+      open(screen);
+    },
+    [applied, open],
+  );
   function show(value: Filters) {
-    value = { ...value, include: [], exclude: [] };
+    value = {
+      ...value,
+      include: [],
+      exclude: [],
+      dishQuery: undefined,
+      dishRequirements: undefined,
+      amenities: undefined,
+      lateOpen: undefined,
+      stationFood: undefined,
+      itemPriceMaxMinor: undefined,
+    };
+    if (dishesEnabled) {
+      value.q = '';
+      setMenuSearch(false);
+    }
     if (value.radiusMeters && !value.origin) {
       open('origin');
       return;
@@ -231,21 +330,41 @@ export default function Discovery() {
     else apply(change);
     back();
   }
-  function select(p: PlaceSummary) {
-    take(
-      '[data-place="' + p.id + '"]:focus .photo, .reel button:focus .photo',
-      'dialog[open] .preview .photo',
-    );
-    open('preview', p.id);
-  }
+  const select = useCallback(
+    (p: PlaceSummary) => {
+      take(
+        '[data-place="' + p.id + '"]:focus .photo, .reel button:focus .photo',
+        'dialog[open] .preview .photo',
+      );
+      open('preview', p.id);
+    },
+    [take, open],
+  );
+  const expandPlace = useCallback(
+    (p: PlaceSummary) => open('detail', p.id),
+    [open],
+  );
+  const focusSpot = useCallback((id: string) => {
+    highlight('');
+    setSpot(id);
+  }, []);
   function reset() {
+    setMenuSearch(false);
     apply(blank);
     setOrder(original);
   }
   const listing = { places, select, long, active };
   const sorting = { order, sort, origin: !!applied.origin };
-  const point = () => start('origin');
+  const point = useCallback(() => start('origin'), [start]);
   const message = busy || failed || places.length === 0;
+  const awaitingPlaces =
+    !failed &&
+    !busy &&
+    live.data?.meta.mode === 'live' &&
+    matchCount === 0 &&
+    !filterCount &&
+    !query.trim() &&
+    !searchesMenu(applied);
   const listOnly = mobile && view === 'list';
   // Keep an initialized map alive across list visits and filtering. On a
   // direct list visit there is no reason to load WebGL until the map opens.
@@ -291,7 +410,11 @@ export default function Discovery() {
       <SavedLink show={() => open('saved')} />
     </nav>
   );
+  const noticeTitle = lang === 'uk' ? 'Сповіщення' : 'Notifications';
   const title = {
+    trails: trailTitle[lang],
+    chooseCity: cityLabel,
+    surprise: drawCopy[lang].title,
     pick: lang === 'uk' ? 'Вибір закладів' : 'Choose places',
     comparison: lang === 'uk' ? 'Порівняння' : 'Comparison',
     home: '',
@@ -305,6 +428,7 @@ export default function Discovery() {
     group: t.nearbyGroup,
     saved: t.saved,
     settings: t.settings,
+    notices: noticeTitle,
   }[screen];
   useTitle(title || (results ? t.title : t.home));
   return (
@@ -322,9 +446,13 @@ export default function Discovery() {
       {!results && <FoodRain />}
       {results ? (
         <header className="floating-bar">
+          {view === 'map' && (
+            <h1 tabIndex={-1} id="screen-start" className="map-heading">
+              {t.map} · {cityName}
+            </h1>
+          )}
           <button
             className={listOnly ? 'return-map tab-map' : 'go-home'}
-            id={view === 'map' ? 'screen-start' : undefined}
             aria-label={listOnly ? t.map : t.quick}
             title={listOnly ? t.map : t.quick}
             onClick={listOnly ? () => setView('map') : home}
@@ -332,24 +460,46 @@ export default function Discovery() {
             {listOnly ? <MapIcon /> : <Brand variant="mark" />}
           </button>
           <div className="search">
-            <Search />
+            {dishesEnabled ? (
+              <SearchScope
+                dish={dish}
+                change={(v) => {
+                  setMenuSearch(v);
+                  input.current?.focus();
+                }}
+              />
+            ) : (
+              <Search />
+            )}
             <input
               ref={input}
               type="search"
-              aria-label={t.search}
-              placeholder={mobile || view === 'list' ? t.shortSearch : t.search}
+              aria-label={dish ? dishLabels[lang].name : t.search}
+              placeholder={
+                dish
+                  ? dishLabels[lang].name
+                  : mobile || view === 'list'
+                    ? t.shortSearch
+                    : t.search
+              }
               maxLength={80}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') live.retry();
               }}
-              value={applied.q}
-              onChange={(e) => apply({ q: e.target.value })}
+              value={query}
+              onChange={(e) =>
+                apply(
+                  dish ? { dishQuery: e.target.value } : { q: e.target.value },
+                )
+              }
             />
-            {applied.q ? (
+            {query ? (
               <button
-                aria-label={t.reset + ' · ' + t.query}
+                aria-label={
+                  t.reset + ' · ' + (dish ? dishLabels[lang].name : t.query)
+                }
                 onClick={() => {
-                  apply({ q: '' });
+                  apply(dish ? { dishQuery: undefined } : { q: '' });
                   input.current?.focus();
                 }}
               >
@@ -384,9 +534,12 @@ export default function Discovery() {
       ) : (
         <header className="welcome-head">
           <Brand variant="white" />
-          <button className="city-choice" onClick={() => open('origin')}>
+          <button
+            className="city-choice"
+            onClick={() => open(multiCity ? 'chooseCity' : 'origin')}
+          >
             <MapPin />
-            {t.city}
+            {cityName}
           </button>
         </header>
       )}
@@ -434,8 +587,36 @@ export default function Discovery() {
                   id={view !== 'map' ? 'screen-start' : undefined}
                   tabIndex={-1}
                 >
-                  {t.placesLabel}
+                  {multiCity ? (
+                    <button
+                      className="city-list"
+                      onClick={() => open('chooseCity')}
+                      aria-label={changeCity + ' · ' + cityName}
+                    >
+                      <MapPin aria-hidden="true" />
+                      {cityName}
+                    </button>
+                  ) : (
+                    <span className="catalog-location">
+                      <MapPin aria-hidden="true" />
+                      {cityName}
+                    </span>
+                  )}
                 </h1>
+                {hasTrails && (view === 'list' || message) && (
+                  <button
+                    type="button"
+                    className="trail-launch"
+                    data-return="trails"
+                    aria-label={lang === 'uk' ? 'Маршрути' : trailTitle[lang]}
+                    title={trailTitle[lang]}
+                    onClick={() => open('trails')}
+                  >
+                    <Footprints aria-hidden="true" />
+                    <span>{lang === 'uk' ? 'Маршрути' : 'Food trails'}</span>
+                  </button>
+                )}
+                {(view === 'list' || message) && drawButton}
                 {!mobile && view === 'list' && (
                   <button
                     className="icon"
@@ -453,7 +634,7 @@ export default function Discovery() {
               />
               {limited > 0 && (
                 <div className="limits">
-                  <Tags value={applied} update={apply} />
+                  <Tags value={applied} update={apply} showPlace={dish} />
                   {(!!applied.averageBillMinMinor ||
                     applied.averageBillMaxMinor !== null) && (
                     <button
@@ -478,8 +659,8 @@ export default function Discovery() {
               )}
               <div className="summary">
                 <span aria-live="polite">
-                  <span key={busy ? 'busy' : failed ? 'fail' : places.length}>
-                    {busy ? t.loading : failed ? t.error : count(places.length)}
+                  <span key={busy ? 'busy' : failed ? 'fail' : matchCount}>
+                    {busy ? t.loading : failed ? t.error : count(matchCount)}
                   </span>
                 </span>
                 <SortingMenu {...sorting} />
@@ -492,7 +673,13 @@ export default function Discovery() {
                 '-' +
                 [
                   applied.q,
+                  applied.dishQuery,
+                  applied.dishRequirements?.join(','),
+                  applied.itemPriceMaxMinor,
                   keys.join(','),
+                  JSON.stringify(applied.amenities),
+                  applied.lateOpen,
+                  applied.stationFood,
                   applied.include?.join(','),
                   applied.exclude?.join(','),
                   applied.averageBillMinMinor,
@@ -508,14 +695,35 @@ export default function Discovery() {
               ) : message ? (
                 <div className="message">
                   {failed ? <CloudOff /> : <SearchX />}
-                  <h3>{failed ? t.failed : t.none}</h3>
+                  <h3>
+                    {failed
+                      ? t.failed
+                      : awaitingPlaces
+                        ? cityName
+                        : multiCity
+                          ? cityName + ' · ' + t.none
+                          : t.none}
+                  </h3>
                   <p>
                     {failed
                       ? !navigator.onLine
                         ? t.offlineNet
                         : t.retryInfo
-                      : t.lead}
+                      : searchesMenu(applied)
+                        ? dishLabels[lang].noResults
+                        : awaitingPlaces ||
+                            (multiCity && !filterCount && !query)
+                          ? lang === 'uk'
+                            ? 'У цьому місті поки немає опублікованих закладів.'
+                            : 'No places have been published in this city yet.'
+                          : t.lead}
                   </p>
+                  {awaitingPlaces && (
+                    <button className="primary" onClick={live.retry}>
+                      <RefreshCw />
+                      {lang === 'uk' ? 'Оновити список' : 'Refresh list'}
+                    </button>
+                  )}
                   {!failed && filterCount > 0 && (
                     <button
                       className="primary edit-criteria"
@@ -525,23 +733,61 @@ export default function Discovery() {
                       {t.filters} · {filterCount}
                     </button>
                   )}
-                  <button
-                    className={failed || !filterCount ? 'primary' : 'secondary'}
-                    onClick={
-                      failed
-                        ? () => {
-                            live.retry();
-                          }
-                        : reset
-                    }
-                  >
-                    {failed ? <RefreshCw /> : <RotateCcw />}
-                    {failed ? t.retry : t.resetAll}
-                  </button>
-                  {!failed && <Report />}
+                  {!awaitingPlaces &&
+                    (!multiCity || failed || !!query || filterCount > 0) && (
+                      <button
+                        className={
+                          failed || !filterCount ? 'primary' : 'secondary'
+                        }
+                        onClick={
+                          failed
+                            ? () => {
+                                live.retry();
+                              }
+                            : reset
+                        }
+                      >
+                        {failed ? <RefreshCw /> : <RotateCcw />}
+                        {failed ? t.retry : t.resetAll}
+                      </button>
+                    )}
+                  {multiCity && (
+                    <button
+                      className={
+                        (!failed && !query && !filterCount
+                          ? 'primary'
+                          : 'secondary') + ' city-empty'
+                      }
+                      onClick={() => open('chooseCity')}
+                    >
+                      <MapPin aria-hidden="true" />
+                      {changeCity}
+                    </button>
+                  )}
+                  {!failed &&
+                    (!multiCity || selectedCity.id === 'zhytomyr') && (
+                      <Report />
+                    )}
                 </div>
               ) : (
-                <Rows {...listing} highlight={highlight} />
+                <>
+                  {promotionsEnabled &&
+                    view === 'list' &&
+                    live.data &&
+                    !live.loading &&
+                    !live.issue && (
+                      <Promotion
+                        places={places}
+                        catalogVersion={live.data.meta.catalogVersion}
+                        open={open}
+                      />
+                    )}
+                  {/* Map mode already renders every result in the reel. The
+                      list has its own view and shares the same search data. */}
+                  {view === 'list' && (
+                    <Rows {...listing} highlight={highlight} />
+                  )}
+                </>
               )}
             </div>
           </section>
@@ -553,9 +799,13 @@ export default function Discovery() {
               style={showMap ? undefined : { visibility: 'hidden' }}
             >
               {view === 'map' &&
-                (keys.length > 0 || featureCount(applied) > 0) && (
+                ((!message && !!drawButton) ||
+                  keys.length > 0 ||
+                  hiddenPlace ||
+                  featureCount(applied) > 0) && (
                   <div className="selected-kinds">
-                    <Tags value={applied} update={apply} />
+                    {!message && drawButton}
+                    <Tags value={applied} update={apply} showPlace={dish} />
                     {searchChoices
                       .filter((c) => keys.includes(c.key))
                       .map((c) => (
@@ -577,11 +827,8 @@ export default function Discovery() {
                   {...listing}
                   current={spot}
                   point={point}
-                  expand={(p) => open('detail', p.id)}
-                  highlight={(id) => {
-                    highlight('');
-                    setSpot(id);
-                  }}
+                  expand={expandPlace}
+                  highlight={focusSpot}
                 />
               )}
               {mapFailed ? (
@@ -659,6 +906,20 @@ export default function Discovery() {
             : undefined
         }
       >
+        {screen === 'trails' && hasTrails && (
+          <Suspense fallback={<p role="status">{t.loading}</p>}>
+            <Trails memory={trailMemory} preference={mapStyle} open={open} />
+          </Suspense>
+        )}
+        {screen === 'surprise' && (
+          <Surprise
+            draw={draw}
+            reset={() => {
+              reset();
+              back();
+            }}
+          />
+        )}
         {(screen === 'pick' || screen === 'comparison') && current.id && (
           <ComparePlaces
             key={screen}
@@ -676,22 +937,89 @@ export default function Discovery() {
           />
         )}
         {screen === 'saved' && <Saved open={open} browse={back} />}
+        {screen === 'notices' && noticesOffered && (
+          <Suspense fallback={<p role="status">{t.loading}</p>}>
+            <Notices state={notifications} />
+          </Suspense>
+        )}
+        {multiCity && screen === 'chooseCity' && (
+          <CityPicker
+            results={results}
+            review={
+              !!(
+                draft.origin ||
+                draft.radiusMeters ||
+                comparison.length ||
+                spot
+              )
+            }
+            cancel={back}
+          />
+        )}
         {screen === 'settings' && (
           <>
             <div className="preference-group">
               <LanguageSetting />
+              {hasTrails && (
+                <button
+                  className="settings-row"
+                  data-return="food-trails"
+                  onClick={() => open('trails')}
+                >
+                  <Footprints />
+                  <span>{trailTitle[lang]}</span>
+                  <ArrowRight />
+                </button>
+              )}
+              {multiCity && (
+                <button
+                  className="settings-row open-city"
+                  data-return="city"
+                  onClick={() => open('chooseCity')}
+                >
+                  <MapPin aria-hidden="true" />
+                  <span>
+                    {cityLabel}
+                    <small>{cityName}</small>
+                  </span>
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              )}
               <button className="settings-row" onClick={() => open('origin')}>
                 <LocateFixed />
                 <span>
                   {t.locationRow}
-                  <small>{draft.origin ? t.chosen : t.city}</small>
+                  <small>{draft.origin ? t.chosen : cityName}</small>
                 </span>
                 <ArrowRight />
               </button>
+              {noticesOffered && (
+                <button
+                  className="settings-row open-notices"
+                  data-return="notices"
+                  onClick={() => open('notices')}
+                >
+                  <Bell aria-hidden="true" />
+                  <span>
+                    {noticeTitle}
+                    <small>
+                      {notifications.device.status === 'active'
+                        ? lang === 'uk'
+                          ? 'Увімкнено на цьому пристрої'
+                          : 'On for this device'
+                        : lang === 'uk'
+                          ? 'Оновлення каталогу'
+                          : 'Catalogue updates'}
+                    </small>
+                  </span>
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              )}
             </div>
             <Install />
             <MapSettings value={mapStyle} change={changeMapStyle} />
             <GuestBar />
+            <ActivityChoice />
             {catalog?.meta.mode === 'demo' && (
               <div className="preference-group">
                 <button className="settings-row" onClick={() => open('lab')}>
@@ -699,7 +1027,7 @@ export default function Discovery() {
                   {t.lab}
                   <ArrowRight />
                 </button>
-                <Report />
+                {(!multiCity || selectedCity.id === 'zhytomyr') && <Report />}
                 {staffPortals && (
                   <a className="settings-row" href="/owner/places">
                     <Store />
@@ -728,7 +1056,13 @@ export default function Discovery() {
         {screen === 'lab' && (
           <>
             <Brand />
-            <h3>{t.about}</h3>
+            <h3>
+              {multiCity
+                ? lang === 'uk'
+                  ? 'Шукайте заклади за стравою, бюджетом і відстанню.'
+                  : 'Find places by food, budget and distance.'
+                : t.about}
+            </h3>
             <p>{t.previewMode}</p>
             {staffPortals && (
               <>
@@ -755,6 +1089,7 @@ export default function Discovery() {
             submit={() => {
               if (pending) open('origin');
               else {
+                if (draft.dishQuery?.trim()) setMenuSearch(true);
                 apply(draft);
                 back();
               }
@@ -836,7 +1171,7 @@ export default function Discovery() {
             {pickerFailed && <p role="status">{t.mapFail}</p>}
             <PointPicker
               status={gps.status}
-              cityCenter={() => locate({ lat: 50.25465, lng: 28.65867 })}
+              cityCenter={() => locate(selectedCity.viewport.center)}
               locate={() => {
                 cancelRetry.current = gps.request(locate);
               }}
@@ -871,32 +1206,40 @@ export default function Discovery() {
           />
         )}
         {current.id &&
-          (selected || fromSaved || comparing) &&
+          (selected || fromSaved || comparing || fromDraw || fromTrail) &&
           (screen === 'preview' ||
             screen === 'detail' ||
             screen === 'menu') && (
-            <RecordView
-              key={current.id + screen}
-              id={current.id}
-              view={screen}
-              compare={
-                comparing
-                  ? undefined
-                  : () => {
-                      compare([current.id!]);
-                      open('pick', current.id);
-                    }
-              }
-              distance={fromSaved ? null : selected?.distanceMeters}
-              details={() => {
-                take('.preview .photo', '.detail .photo');
-                open('detail', current.id);
-              }}
-              menu={() => {
-                take('.preview .photo', '.menu .photo');
-                open('menu', current.id);
-              }}
-            />
+            <Suspense fallback={<Loading />}>
+              <RecordView
+                key={current.id + screen}
+                searchOrigin={applied.origin}
+                id={current.id}
+                view={screen}
+                onMissing={fromDraw && !comparing ? draw.withdrawn : undefined}
+                matches={selected?.matchedDishes}
+                target={current.target}
+                compare={
+                  comparing
+                    ? undefined
+                    : () => {
+                        compare([current.id!]);
+                        open('pick', current.id);
+                      }
+                }
+                distance={
+                  fromSaved || fromTrail ? null : selected?.distanceMeters
+                }
+                details={() => {
+                  take('.preview .photo', '.detail .photo');
+                  open('detail', current.id);
+                }}
+                menu={(target) => {
+                  take('.preview .photo', '.menu .photo');
+                  open('menu', current.id, target);
+                }}
+              />
+            </Suspense>
           )}
       </Panel>
     </main>

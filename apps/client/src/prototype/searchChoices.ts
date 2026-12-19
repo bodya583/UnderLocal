@@ -1,4 +1,5 @@
 import {
+  kinds,
   matchesFeatures,
   classifyMenu,
   fromMenu,
@@ -26,24 +27,6 @@ export function menuKeys(menu: Menu): Category[] {
 
 // When a user narrows a venue category by ingredients, only consider
 // dishes from that category. Never derive an ingredient from the name.
-const kinds: Record<Category, Feature[]> = {
-  coffee: ['coffeeDrink', 'specialty', 'filter', 'decaf'],
-  dessert: ['cake', 'iceCream', 'bakery'],
-  lunch: [
-    'pasta',
-    'pizza',
-    'soups',
-    'salads',
-    'sandwich',
-    'burgers',
-    'grill',
-    'sushi',
-    'meat',
-    'fish',
-  ],
-  breakfast: ['allDay', 'sandwich', 'bakery'],
-  fastfood: ['sandwich', 'pizza', 'burgers'],
-};
 type Criteria = Selection & { picks?: Category[]; category: Category | null };
 export function selectedDishes(
   items: Feature[][] | undefined,

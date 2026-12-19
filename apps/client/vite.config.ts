@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
     throw new Error('Invalid PORT');
   return {
     build: {
+      manifest: true,
       rollupOptions: {
         input: { index: 'index.html', offline: 'offline.html' },
       },

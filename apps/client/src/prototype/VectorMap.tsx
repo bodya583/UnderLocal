@@ -1,11 +1,6 @@
 import type { MapPreference } from './MapSettings';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  Map as Renderer,
-  setWorkerUrl,
-  type GeoJSONSource,
-  AttributionControl,
-} from 'maplibre-gl';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Map as Renderer, setWorkerUrl, AttributionControl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   Plus,
@@ -22,6 +17,8 @@ import {
   type PlaceSummary,
   type Point,
 } from '@underlocal/contracts/fynway';
+import { multiCity, selectedCity } from '../city';
+import { withinCity } from '@underlocal/contracts/fynway';
 import { story } from './guide';
 import { Photo, Tool } from './art';
 import { addMapCredits } from './mapCredits';
@@ -32,10 +29,17 @@ import './vector.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 setWorkerUrl(workerUrl);
 
+const phone = matchMedia('(pointer:coarse), (max-width:820px)');
+const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
 const openFreeMap = import.meta.env.VITE_OPENFREEMAP === '1';
-const city: [number, number] = [28.65, 50.26];
+const city: [number, number] = multiCity
+  ? toMap(selectedCity.viewport.center)
+  : [28.65, 50.26];
 let centeredOn: Point | null = null;
-let camera = { center: city, zoom: 13.35 };
+let camera = {
+  center: city,
+  zoom: multiCity ? selectedCity.viewport.zoom : 13.35,
+};
 let autoFrame = true;
 let flatZoom: number | null = null;
 let lastRadius: number | null = null;
@@ -45,7 +49,7 @@ function cityView(el: HTMLElement) {
   const inset = el.closest('.mapbox')?.querySelector('.reel') ? 155 : 0;
   const usable = Math.max(64, h - 218 - inset);
   const zoom = Math.min(
-    13.55,
+    multiCity ? selectedCity.viewport.zoom : 13.55,
     Math.log2(
       (usable * 360 * Math.cos((city[1] * Math.PI) / 180)) / (512 * 0.02),
     ),
@@ -66,6 +70,7 @@ function overview(m: Renderer, places: PlaceSummary[], origin: Point | null) {
   const points = places.map((p) => toMap(p.point));
   if (
     origin &&
+    (!multiCity || withinCity(selectedCity.id, origin)) &&
     Math.abs(origin.lat - city[1]) < 0.06 &&
     Math.abs(origin.lng - city[0]) < 0.08
   )
@@ -124,14 +129,33 @@ export default function VectorMap(props: Props) {
     />
   );
 }
+type Pin = { node: HTMLElement; point: [number, number]; outside?: boolean };
+
+function positionPins(renderer: Renderer, pins: Pin[]) {
+  // The drawing buffer gives us the viewport without a layout read on each move.
+  const canvas = renderer.getCanvas();
+  const ratio = renderer.getPixelRatio();
+  const width = canvas.width / ratio,
+    height = canvas.height / ratio;
+  for (const pin of pins) {
+    const { x, y } = renderer.project(pin.point);
+    // Leave room for labels reaching into the viewport. Park distant pins once,
+    // keeping the DOM and focus targets stable while the camera is moving.
+    const outside = x < -210 || x > width + 210 || y < -160 || y > height + 160;
+    if (outside && pin.outside) continue;
+    pin.outside = outside;
+    pin.node.style.transform = outside
+      ? 'translate3d(-512px,-512px,0)'
+      : 'translate3d(' + x + 'px,' + y + 'px,0)';
+  }
+}
+
 function CityMap(props: Props & { retry: () => void }) {
   const { t, price, count, lang } = useCopy();
   const canvas = useRef<HTMLDivElement>(null);
   const pins = useRef<HTMLDivElement>(null);
   const map = useRef<Renderer | null>(null);
-  const projected = useRef<{ node: HTMLElement; point: [number, number] }[]>(
-    [],
-  );
+  const projected = useRef<Pin[]>([]);
   const [ready, setReady] = useState(0);
   const [tiles, problem] = useState(false);
   const [picking, pick] = useState(false);
@@ -141,11 +165,17 @@ function CityMap(props: Props & { retry: () => void }) {
     const el = canvas.current!;
     let renderer: Renderer;
     try {
+      const memory = (navigator as Navigator & { deviceMemory?: number })
+        .deviceMemory;
+      const modest =
+        navigator.hardwareConcurrency <= 4 ||
+        (memory !== undefined && memory <= 4);
       renderer = new Renderer({
         container: el,
-        pixelRatio: matchMedia('(pointer:coarse), (max-width:820px)').matches
-          ? Math.min(devicePixelRatio, 1.75)
+        pixelRatio: phone.matches
+          ? Math.min(devicePixelRatio, modest ? 1.5 : 1.75)
           : undefined,
+        fadeDuration: reducedMotion.matches ? 0 : phone.matches ? 120 : 300,
         transformRequest: openFreeMap ? undefined : tileRequest,
         style: openFreeMap
           ? '/positron.json'
@@ -184,17 +214,16 @@ function CityMap(props: Props & { retry: () => void }) {
     function move() {
       const mid = renderer.getCenter();
       camera = { center: [mid.lng, mid.lat], zoom: renderer.getZoom() };
-      for (const { node, point } of projected.current) {
-        const xy = renderer.project(point);
-        node.style.transform = 'translate3d(' + xy.x + 'px,' + xy.y + 'px,0)';
-      }
+      positionPins(renderer, projected.current);
     }
     const stop = () => renderer.stop();
     window.addEventListener('popstate', stop);
     el.addEventListener('pointerdown', stop);
     renderer.on('move', move);
     renderer.on('moveend', () => measure((v) => v + 1));
+    let styleReady = false;
     renderer.on('style.load', () => {
+      styleReady = true;
       if (openFreeMap) {
         const layers = renderer.getStyle().layers;
         for (const l of layers) {
@@ -263,8 +292,7 @@ function CityMap(props: Props & { retry: () => void }) {
     });
     observer.observe(el);
     const timer = setTimeout(() => {
-      if (!renderer.isStyleLoaded() && !renderer.getSource('places'))
-        props.fail();
+      if (!styleReady && !renderer.isStyleLoaded()) props.fail();
     }, 12000);
     return () => {
       clearTimeout(timer);
@@ -296,7 +324,11 @@ function CityMap(props: Props & { retry: () => void }) {
     if (leavingFocus || (changed && !props.preference.buildings))
       autoFrame = true;
     if (!autoFrame || props.focusPlace || !places.length) return;
-    if (origin && radius) {
+    if (
+      origin &&
+      radius &&
+      (!multiCity || withinCity(selectedCity.id, origin))
+    ) {
       const el = renderer.getContainer();
       const size = Math.max(
         180,
@@ -359,44 +391,46 @@ function CityMap(props: Props & { retry: () => void }) {
   }, [ready, props.preference.buildings]);
   useEffect(() => {
     const m = map.current;
-    if (!m || !ready) return;
-    const features = places.map((p) => ({
-      type: 'Feature' as const,
-      id: p.id,
-      properties: { id: p.id },
-      geometry: { type: 'Point' as const, coordinates: toMap(p.point) },
-    }));
-    const source = m.getSource<GeoJSONSource>('places');
-    const collection = { type: 'FeatureCollection' as const, features };
-    if (source) void source.setData(collection);
-    else m.addSource('places', { type: 'geojson', data: collection });
-  }, [ready, places]);
-  useEffect(() => {
-    const m = map.current;
     const place = places.find((p) => p.id === props.focusPlace);
     if (!m || !ready || !place) return;
     autoFrame = false;
+    const target = toMap(place.point);
+    const zoom = Math.max(m.getZoom(), 16);
+    // A city-wide flight at street zoom fetches tiles for entire neighbourhoods
+    // the user skips. Keep the glide for nearby cards and focus distant ones directly.
+    const distance = m.project(target).dist(m.project(m.getCenter()));
+    const far =
+      zoom - m.getZoom() >= 3 ||
+      distance > m.getCanvas().width / m.getPixelRatio();
+    const instant = reducedMotion.matches || (phone.matches && far);
     m.easeTo({
-      center: toMap(place.point),
-      zoom: Math.max(m.getZoom(), 16),
+      center: target,
+      zoom,
       offset: [-12, -16],
-      duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 380,
+      duration: instant ? 0 : phone.matches ? 240 : 380,
     });
   }, [ready, props.focusPlace, places]);
-  const groups: { x: number; y: number; rows: PlaceSummary[] }[] = [];
   const m = map.current;
-  const compact = !!m && m.getZoom() < 13 && places.length > 1;
-  const gapX = compact ? 44 : 178;
-  const gapY = compact ? 43 : 58;
-  if (m && ready)
-    for (const p of places) {
-      const { x, y } = m.project(toMap(p.point));
-      const existing = groups.find(
-        (g) => Math.abs(x - g.x) < gapX && Math.abs(y - g.y) < gapY,
-      );
-      if (existing) existing.rows.push(p);
-      else groups.push({ x, y, rows: [p] });
-    }
+  // Pan frames only move the existing DOM pins. Regroup after camera changes,
+  // not when hover, selection or an unrelated panel changes.
+  const { groups, compact } = useMemo(() => {
+    const groups: { x: number; y: number; rows: PlaceSummary[] }[] = [];
+
+    const compact = !!m && m.getZoom() < 13 && places.length > 1;
+    const gapX = compact ? 44 : 178;
+    const gapY = compact ? 43 : 58;
+    if (m && ready)
+      for (const p of places) {
+        const { x, y } = m.project(toMap(p.point));
+        const existing = groups.find(
+          (g) => Math.abs(x - g.x) < gapX && Math.abs(y - g.y) < gapY,
+        );
+        if (existing) existing.rows.push(p);
+        else groups.push({ x, y, rows: [p] });
+      }
+
+    return { groups, compact };
+  }, [m, ready, places, scale]);
   useLayoutEffect(() => {
     if (!ready || !pins.current) return;
     projected.current = Array.from(
@@ -406,8 +440,8 @@ function CityMap(props: Props & { retry: () => void }) {
         point: [Number(node.dataset.lng), Number(node.dataset.lat)],
       }),
     );
-    map.current?.fire('move');
-  }, [ready, scale, places, origin, props.focusPlace]);
+    if (m) positionPins(m, projected.current);
+  }, [m, ready, groups, origin, props.focusPlace]);
   function fit() {
     if (!m) return;
     autoFrame = true;
@@ -435,9 +469,14 @@ function CityMap(props: Props & { retry: () => void }) {
           const p = rows[0],
             multiple = rows.length > 1;
           const mini = compact;
-          const displayName = story(p, lang).title;
-          const bill =
-            p.averageBillMinor === null
+          const outlet = story(p, lang);
+          const displayName = outlet.title;
+          const first = p.matchedDishes?.[0];
+          const bill = first
+            ? first.priceMinor === null
+              ? t.noPrice
+              : price(first.priceMinor)
+            : p.averageBillMinor === null
               ? t.pinBillUnknown
               : price(p.averageBillMinor);
           return (
@@ -459,7 +498,18 @@ function CityMap(props: Props & { retry: () => void }) {
                 aria-label={
                   multiple
                     ? t.nearbyGroup + ' · ' + count(rows.length)
-                    : displayName + ' · ' + bill
+                    : (p.counter
+                        ? (lang === 'uk' ? outlet.genre : outlet.en) + ' · '
+                        : '') +
+                      displayName +
+                      ' · ' +
+                      (first
+                        ? (first.name.lang === lang
+                            ? first.name.original
+                            : (first.name.translation ?? first.name.original)) +
+                          ' · '
+                        : '') +
+                      bill
                 }
                 onMouseEnter={() => props.highlight(p.id)}
                 onMouseLeave={() => props.highlight('')}
@@ -469,11 +519,17 @@ function CityMap(props: Props & { retry: () => void }) {
                 style={{ animationDelay: Math.min(index, 6) * 35 + 'ms' }}
               >
                 <span className="pin-tag">
-                  {[p, ...rows.filter((item) => item !== p)]
-                    .slice(0, mini ? 1 : 3)
-                    .map((item) => (
-                      <Photo key={item.id} tile={story(item, lang).tile} />
-                    ))}
+                  {rows.slice(0, mini ? 1 : 3).map((item) => {
+                    const { tile, fallback } = story(item, lang);
+                    return (
+                      <Photo
+                        key={item.id}
+                        media={item.cover}
+                        tile={tile}
+                        fallback={fallback}
+                      />
+                    );
+                  })}
                   {multiple ? (
                     <strong>{rows.length}</strong>
                   ) : mini ? null : (

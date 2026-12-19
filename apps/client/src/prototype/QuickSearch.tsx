@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect } from 'react';
+import { useEffect, useState, useRef, useLayoutEffect } from 'react';
 import { ArrowLeft, ArrowRight, Map as MapIcon, Search, X } from 'lucide-react';
 import {
   quickMax,
@@ -36,6 +36,18 @@ export function QuickSearch({
   }, [value, update]);
   const { t } = useCopy();
   const [step, go] = useState(0);
+  useEffect(() => {
+    // Fetch only the local renderer while the user chooses a budget, without mounting a map or requesting tiles.
+    if (step !== 1 || !navigator.onLine) return;
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (!connection?.saveData && !connection?.effectiveType?.includes('2g')) {
+      void import('./VectorMap').catch(() => {});
+    }
+  }, [step]);
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });

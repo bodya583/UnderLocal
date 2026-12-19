@@ -104,6 +104,7 @@ async function request<T>(
   if (!response.ok) throw new Error(result.error?.code ?? 'UNAVAILABLE');
   return result.data;
 }
+export { request as guestRequest };
 async function sync() {
   if (!enabled || state.busy || document.hidden) return;
   const seq = ++generation;

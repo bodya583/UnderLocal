@@ -1,3 +1,4 @@
+import { multiCity } from '../city';
 import { AttributionControl, type Map as Renderer } from 'maplibre-gl';
 
 // Show local source attribution on first use. Its links remain in Settings.
@@ -6,6 +7,7 @@ export function addMapCredits(map: Renderer) {
   if (presented) return;
   const credits = new AttributionControl({ compact: false });
   map.addControl(credits, 'bottom-left');
+  if (multiCity) return;
   let timer: number | undefined;
   function cleanup() {
     clearTimeout(timer);

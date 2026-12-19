@@ -428,3 +428,20 @@
     gap: 20px;
   }
 }
+
+.paging {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  padding: 4px 12px max(4px, env(safe-area-inset-bottom));
+  z-index: 3;
+}
+.paging button {
+  min-height: 44px;
+  color: var(--deep);
+}
+.paging span {
+  font-size: 0.875rem;
+}

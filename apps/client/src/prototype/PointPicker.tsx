@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { LocateFixed, LockKeyhole, Landmark } from 'lucide-react';
 import { point, type Point } from '@underlocal/contracts/fynway';
+import { multiCity, explicitCity } from '../city';
 import { useCopy } from './locale';
 
 type Status =
   'locating' | 'noGPS' | 'gpsTimeout' | 'gpsError' | 'gpsUnavailable' | null;
-export function useLocationRequest(onEntry: (p: Point) => void) {
+export function useLocationRequest(onEntry?: (p: Point) => void) {
   const [status, set] = useState<Status>(null);
   const version = useRef(0);
   function cancel() {
@@ -46,6 +47,10 @@ export function useLocationRequest(onEntry: (p: Point) => void) {
     };
   }
   useEffect(() => {
+    if (!onEntry || explicitCity)
+      return () => {
+        version.current++;
+      };
     // Defer to the end of mounting so StrictMode cannot prompt twice.
     const timer = setTimeout(() => request(onEntry), 0);
     return () => {
@@ -65,7 +70,7 @@ export function PointPicker({
   cityCenter: () => void;
   locate: () => void;
 }) {
-  const { t } = useCopy();
+  const { t, lang } = useCopy();
   return (
     <>
       {window.isSecureContext && navigator.geolocation && (
@@ -78,10 +83,14 @@ export function PointPicker({
           {status === 'locating' ? t.locating : t.locate}
         </button>
       )}
-      {status && status !== 'locating' && (
+      {(multiCity || (status && status !== 'locating')) && (
         <button className="secondary city-center" onClick={cityCenter}>
           <Landmark />
-          {t.cityCenter}
+          {multiCity
+            ? lang === 'uk'
+              ? 'Шукати від центру міста'
+              : 'Search from the city centre'
+            : t.cityCenter}
         </button>
       )}
       {status && status !== 'locating' && (

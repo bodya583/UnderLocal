@@ -1,3 +1,4 @@
+import { counterLabels } from './counterLabels';
 import type { PlaceSummary } from '@underlocal/contracts/fynway';
 const art: Record<string, [number, string, string]> = {
   '1': [0, 'Бістро', 'Bistro'],
@@ -47,19 +48,33 @@ export function story(p: PlaceSummary, lang = 'uk') {
   return {
     title: local(p.name),
     address: local(p.address),
-    genre: s?.[1] ?? 'Заклад',
-    en: s?.[2] ?? 'Food & drink',
+    genre: p.counter ? counterLabels.uk.kind : (s?.[1] ?? 'Заклад'),
+    en: p.counter ? counterLabels.en.kind : (s?.[2] ?? 'Food & drink'),
     tile: s?.[0] ?? null,
+    fallback:
+      !s || p.counter
+        ? (['lunch', 'dessert', 'coffee'] as const).find((key) =>
+            p.categoryKeys.includes(key),
+          )
+        : undefined,
   };
 }
 export type Sort = 'standard' | 'byName' | 'byBill' | 'byRange';
 export type Order = { field: Sort; descending: boolean };
-export function ordered(places: PlaceSummary[], { field, descending }: Order) {
+export function ordered(
+  places: PlaceSummary[],
+  { field, descending }: Order,
+  lang: 'uk' | 'en',
+) {
   if (field === 'standard') return places;
   const direction = descending ? -1 : 1;
+  const names =
+    field === 'byName' ? new Intl.Collator(lang, { numeric: true }) : null;
   return [...places].sort((a, b) => {
-    if (field === 'byName')
-      return direction * story(a).title.localeCompare(story(b).title, 'uk');
+    if (names)
+      return (
+        direction * names.compare(story(a, lang).title, story(b, lang).title)
+      );
     const key = field === 'byBill' ? 'averageBillMinor' : 'distanceMeters';
     const x = a[key],
       y = b[key];

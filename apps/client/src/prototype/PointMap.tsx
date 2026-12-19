@@ -1,22 +1,25 @@
 import type { MapPreference } from './MapSettings';
 import { useEffect, useRef, useState } from 'react';
-import { Map as Renderer, setWorkerUrl } from 'maplibre-gl';
+import { AttributionControl, Map as Renderer, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Crosshair, Check } from 'lucide-react';
 import { fromMap, toMap, type Point } from '@underlocal/contracts/fynway';
 import { useCopy } from './locale';
+import { multiCity, selectedCity } from '../city';
 import { cityStyle } from './cityStyle';
 import { addMapCredits } from './mapCredits';
-import { tileRequest } from './cityTiles';
+import { privateTileRequest, tileRequest } from './cityTiles';
 setWorkerUrl(workerUrl);
 
 export default function PointMap({
   value,
+  localOnly = false,
   preference,
   choose,
   fail,
 }: {
+  localOnly?: boolean;
   value: Point | null;
   preference: MapPreference;
   choose: (p: Point) => void;
@@ -36,9 +39,13 @@ export default function PointMap({
           : undefined,
         container: el,
         style: cityStyle(lang, { ...preference, buildings: false }),
-        transformRequest: tileRequest,
-        center: value ? toMap(value) : [28.657, 50.254],
-        zoom: 14,
+        transformRequest: localOnly ? privateTileRequest : tileRequest,
+        center: value
+          ? toMap(value)
+          : multiCity
+            ? toMap(selectedCity.viewport.center)
+            : [28.657, 50.254],
+        zoom: multiCity && !value ? selectedCity.viewport.zoom : 14,
         dragRotate: false,
         maxPitch: 0,
         attributionControl: false,
@@ -51,7 +58,9 @@ export default function PointMap({
     }
     m.current = map;
     map.touchZoomRotate.disableRotation();
-    addMapCredits(map);
+    if (localOnly)
+      map.addControl(new AttributionControl({ compact: false }), 'bottom-left');
+    else addMapCredits(map);
     map.on('error', fail);
     map.once('load', () => loaded(true));
     map.on('click', (e) =>
@@ -69,7 +78,7 @@ export default function PointMap({
       m.current = null;
       map.remove();
     };
-  }, [lang, preference]);
+  }, [lang, preference, localOnly]);
   return (
     <>
       <div className="pick-surface">

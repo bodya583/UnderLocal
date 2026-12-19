@@ -1,5 +1,5 @@
 .guest-bar {
-  background: #edf3ff;
+  background: var(--accent-soft);
   border-radius: 18px;
   padding: 6px 12px;
   margin: 0 0 12px;
@@ -15,7 +15,7 @@
 }
 .guest-open > span:first-child,
 .guest-emblem {
-  background: var(--blue);
+  background: var(--action);
   color: white;
   width: 42px;
   height: 42px;
@@ -90,7 +90,8 @@ dialog.guest-dialog {
   overflow: auto;
   overscroll-behavior: contain;
   text-align: left;
-  box-shadow: var(--float);
+  box-shadow: none;
+  border: 1px solid var(--line);
 }
 dialog.guest-dialog[open],
 dialog.saved-confirm[open] {
@@ -148,7 +149,7 @@ dialog.saved-confirm[open] {
   color: var(--sub);
 }
 .guest-dialog input:not([type='checkbox']) {
-  border: 1px solid #becde5;
+  border: 1px solid var(--border);
   border-radius: 13px;
   padding: 12px;
   width: 100%;
@@ -184,24 +185,26 @@ dialog.saved-confirm[open] {
   font-size: 0.875rem;
 }
 .guest-tabs button[aria-pressed='true'] {
-  background: white;
+  background: var(--paper);
   box-shadow: 0 2px 6px #062c7b10;
   color: var(--deep);
 }
-.guest-dialog button:not(.primary, .danger, .delete-guest):hover {
+.guest-dialog
+  button:not(.primary, .danger, .delete-guest, [aria-pressed='true']):hover {
   color: var(--deep);
   background: var(--accent-soft);
 }
 .guest-dialog .danger {
   color: white;
-  background: var(--red);
+  background: #b62645;
 }
 .guest-dialog .guest-error,
 .guest-dialog .delete-guest {
   color: var(--red);
 }
 .guest-dialog .guest-error {
-  background: #ffeff2;
+  background: var(--negative-bg);
+  color: var(--negative);
   border-radius: 12px;
   padding: 10px;
 }

@@ -293,7 +293,12 @@ async function runFlow() {
       ['none', '1px', 'blur(22px)'],
     );
   }
+  assert.equal(await $('.reel-open').count(), 1);
+  await $('.tab-list').tap();
+  await check('.rows [data-place]');
   assert.equal(await $('.rows [data-place]').count(), 1);
+  await $('.return-map').tap();
+  await check('.marker button');
   await $('.map-filters').tap();
   await $('dialog .choices button').last().tap();
   await back('.map-filters:focus');

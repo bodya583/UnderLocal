@@ -1,7 +1,7 @@
 import { offers } from './searchChoices';
 import type { Filters } from './Controls';
 import { options, groups, type Feature } from '@underlocal/contracts/fynway';
-import { useRef, useEffect, useState, type KeyboardEvent } from 'react';
+import { memo, useRef, useEffect, useState, type KeyboardEvent } from 'react';
 import {
   ChevronRight,
   ArrowUpDown,
@@ -43,6 +43,25 @@ export function Status({ p }: { p: PlaceSummary }) {
     </span>
   );
 }
+function Matched({ p, amount = false }: { p: PlaceSummary; amount?: boolean }) {
+  const { price, lang, t } = useCopy();
+  const matches = p.matchedDishes;
+  if (!matches?.length) return null;
+  const first = matches[0];
+  const { name } = first;
+  return amount ? (
+    <span className="bill">
+      {first.priceMinor === null ? t.noPrice : price(first.priceMinor)}
+      {matches.length > 1
+        ? (lang === 'uk' ? ' · ще ' : ' · +') + (matches.length - 1)
+        : ''}
+    </span>
+  ) : (
+    <span className="dish-name">
+      {name.lang === lang ? name.original : (name.translation ?? name.original)}
+    </span>
+  );
+}
 export function Bill({ p }: { p: PlaceSummary }) {
   const { price, t } = useCopy();
   return (
@@ -79,48 +98,77 @@ function move(e: KeyboardEvent<HTMLElement>) {
   all[dest].focus();
 }
 
-export function Rows({ places, select, highlight, active, long }: Listing) {
+type Entry = Pick<Listing, 'select' | 'highlight'> & {
+  p: PlaceSummary;
+  active: boolean;
+};
+
+// Pass a boolean per item so focus changes update only the two affected cards.
+const Row = memo(function Row({
+  p,
+  i,
+  active,
+  select,
+  highlight,
+  long,
+}: Entry & { i: number; long: boolean }) {
   const { length, lang } = useCopy();
+  const s = story(p, lang);
+  return (
+    <li style={{ animationDelay: Math.min(i, 7) * 38 + 'ms' }}>
+      <button
+        data-place={p.id}
+        aria-current={active || undefined}
+        className="row"
+        onClick={() => select(p)}
+        onMouseEnter={() => highlight?.(p.id)}
+        onMouseLeave={() => highlight?.('')}
+        onFocus={() => highlight?.(p.id)}
+        onBlur={() => highlight?.('')}
+      >
+        <Photo tile={s.tile} fallback={s.fallback} media={p.cover} />
+        <span className="info">
+          <span className="genre">{lang === 'uk' ? s.genre : s.en}</span>
+          <strong>
+            <Title p={p} long={long} />
+          </strong>
+          {p.matchedDishes ? (
+            <Matched p={p} />
+          ) : (
+            <span className="address">
+              <MapPin />
+              {s.address}
+            </span>
+          )}
+          <span className="meta">
+            {p.matchedDishes ? <Matched p={p} amount /> : <Bill p={p} />}
+            {p.distanceMeters !== null && (
+              <span>{length(p.distanceMeters)}</span>
+            )}
+          </span>
+          {p.temporaryClosed && <Status p={p} />}
+        </span>
+        <ChevronRight className="chev" />
+      </button>
+      <HeartButton id={p.id} name={s.title} />
+    </li>
+  );
+});
+
+export function Rows({ places, select, highlight, active, long }: Listing) {
   return (
     <ul className="rows" onKeyDown={move}>
-      {places.map((p, i) => {
-        const s = story(p, lang);
-        return (
-          <li key={p.id} style={{ animationDelay: Math.min(i, 7) * 38 + 'ms' }}>
-            <button
-              data-place={p.id}
-              aria-current={active === p.id || undefined}
-              className="row"
-              onClick={() => select(p)}
-              onMouseEnter={() => highlight?.(p.id)}
-              onMouseLeave={() => highlight?.('')}
-              onFocus={() => highlight?.(p.id)}
-              onBlur={() => highlight?.('')}
-            >
-              <Photo tile={s.tile} />
-              <span className="info">
-                <span className="genre">{lang === 'uk' ? s.genre : s.en}</span>
-                <strong>
-                  <Title p={p} long={long} />
-                </strong>
-                <span className="address">
-                  <MapPin />
-                  {s.address}
-                </span>
-                <span className="meta">
-                  <Bill p={p} />
-                  {p.distanceMeters !== null && (
-                    <span>{length(p.distanceMeters)}</span>
-                  )}
-                </span>
-                {p.temporaryClosed && <Status p={p} />}
-              </span>
-              <ChevronRight className="chev" />
-            </button>
-            <HeartButton id={p.id} name={s.title} />
-          </li>
-        );
-      })}
+      {places.map((p, i) => (
+        <Row
+          key={p.id}
+          p={p}
+          i={i}
+          active={active === p.id}
+          select={select}
+          highlight={highlight}
+          long={long}
+        />
+      ))}
     </ul>
   );
 }
@@ -249,6 +297,7 @@ export function Table({
   const highest = Math.max(1, ...places.map((p) => p.averageBillMinor ?? 0));
   useEffect(() => selectAttribute(origin ? 'distance' : 'wifi'), [origin]);
   const distance = attribute === 'distance' && origin;
+  const featureName = options.find((o) => o.key === attribute)?.[lang];
   const label = lang === 'uk' ? 'Ознака' : 'Feature';
   function head(field: Sort, title: string) {
     const selected = order.field === field;
@@ -277,9 +326,7 @@ export function Table({
         <label>
           {label}
           <span>
-            {attribute === 'distance'
-              ? t.radius
-              : options.find((o) => o.key === attribute)?.[lang]}
+            {attribute === 'distance' ? t.radius : featureName}
             <ChevronDown />
           </span>
           <select
@@ -327,7 +374,18 @@ export function Table({
             {distance ? (
               head('byRange', mobile ? t.km : t.radius)
             ) : (
-              <th scope="col">{lang === 'uk' ? 'Є' : 'Listed'}</th>
+              <th
+                scope="col"
+                className="feature-heading"
+                aria-label={featureName}
+                title={featureName}
+              >
+                {mobile && featureName && featureName.length > 7
+                  ? lang === 'uk'
+                    ? 'Збіг'
+                    : 'Match'
+                  : featureName}
+              </th>
             )}
           </tr>
         </thead>
@@ -349,7 +407,11 @@ export function Table({
               >
                 <td>
                   <button data-place={p.id} onClick={() => select(p)}>
-                    {!mobile && <Photo tile={s.tile} />}
+                    <Photo
+                      tile={s.tile}
+                      fallback={s.fallback}
+                      media={p.cover}
+                    />
                     <span>
                       <strong>
                         <Title p={p} long={long} />
@@ -461,6 +523,107 @@ export function Loading() {
   );
 }
 
+type ReelActions = {
+  expand: (p: PlaceSummary) => void;
+  point: () => void;
+};
+const ReelTile = memo(function ReelTile({
+  p,
+  active,
+  select,
+  highlight,
+  expand,
+  point,
+}: Entry & ReelActions) {
+  const { lang, t, length } = useCopy();
+  const gesture = useRef<{ pointer: number; x: number; y: number } | null>(
+    null,
+  );
+  const moved = useRef(false);
+
+  const info = story(p, lang);
+  return (
+    <div className="reel-tile" aria-current={active || undefined}>
+      <button
+        className="reel-open"
+        title={t.swipe}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          gesture.current = {
+            pointer: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+          };
+          moved.current = false;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const g = gesture.current;
+          if (!g || e.pointerId !== g.pointer) return;
+          const dy = Math.max(0, g.y - e.clientY);
+          if (dy > 8) moved.current = true;
+          if (
+            dy > Math.abs(g.x - e.clientX) &&
+            !matchMedia('(prefers-reduced-motion:reduce)').matches
+          )
+            e.currentTarget.parentElement!.style.transform =
+              'translateY(-' + Math.min(24, dy * 0.35) + 'px)';
+        }}
+        onPointerUp={(e) => {
+          const g = gesture.current;
+          if (!g || g.pointer !== e.pointerId) return;
+          const dy = g.y - e.clientY;
+          if (dy >= 42 && dy > Math.abs(g.x - e.clientX)) {
+            moved.current = true;
+            expand(p);
+          }
+        }}
+        onLostPointerCapture={(e) => {
+          gesture.current = null;
+          e.currentTarget.parentElement!.style.removeProperty('transform');
+        }}
+        onClick={(e) => {
+          if (!moved.current || !e.detail) select(p);
+          moved.current = false;
+        }}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(':focus-visible')) highlight?.(p.id);
+        }}
+      >
+        <Photo tile={info.tile} fallback={info.fallback} media={p.cover} />
+        <span className="reel-text">
+          <strong>{info.title}</strong>
+          {p.matchedDishes ? (
+            <Matched p={p} />
+          ) : (
+            <span>
+              {p.counter && (lang === 'uk' ? 'АЗС · ' : 'Petrol station · ')}
+              {info.address}
+            </span>
+          )}
+          <span className="reel-price">
+            {p.matchedDishes ? <Matched p={p} amount /> : <Bill p={p} />}
+            {p.distanceMeters !== null && (
+              <small>{length(p.distanceMeters)}</small>
+            )}
+          </span>
+        </span>
+      </button>
+      <HeartButton id={p.id} name={info.title} />
+      {p.distanceMeters === null && (
+        <button
+          className="distance-prompt"
+          onClick={point}
+          aria-label={t.choose}
+          title={t.choose}
+        >
+          <Navigation />
+        </button>
+      )}
+    </div>
+  );
+});
+
 export function Reel({
   places,
   current,
@@ -469,17 +632,12 @@ export function Reel({
   highlight,
   expand,
   point,
-}: Listing & {
-  current: string;
-  expand: (p: PlaceSummary) => void;
-  point: () => void;
-}) {
-  const { lang, t, length } = useCopy();
+}: Listing &
+  ReelActions & {
+    current: string;
+  }) {
+  const { t } = useCopy();
   const strip = useRef<HTMLDivElement>(null);
-  const gesture = useRef<{ pointer: number; x: number; y: number } | null>(
-    null,
-  );
-  const moved = useRef(false);
   const lastScroll = useRef('');
   const settle = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -523,89 +681,17 @@ export function Reel({
         }, 90);
       }}
     >
-      {places.map((p) => {
-        const info = story(p, lang);
-        return (
-          <div
-            key={p.id}
-            className="reel-tile"
-            aria-current={active === p.id || undefined}
-          >
-            <button
-              className="reel-open"
-              title={t.swipe}
-              onPointerDown={(e) => {
-                if (!e.isPrimary || e.button !== 0) return;
-                gesture.current = {
-                  pointer: e.pointerId,
-                  x: e.clientX,
-                  y: e.clientY,
-                };
-                moved.current = false;
-                e.currentTarget.setPointerCapture(e.pointerId);
-              }}
-              onPointerMove={(e) => {
-                const g = gesture.current;
-                if (!g || e.pointerId !== g.pointer) return;
-                const dy = Math.max(0, g.y - e.clientY);
-                if (dy > 8) moved.current = true;
-                if (
-                  dy > Math.abs(g.x - e.clientX) &&
-                  !matchMedia('(prefers-reduced-motion:reduce)').matches
-                )
-                  e.currentTarget.parentElement!.style.transform =
-                    'translateY(-' + Math.min(24, dy * 0.35) + 'px)';
-              }}
-              onPointerUp={(e) => {
-                const g = gesture.current;
-                if (!g || g.pointer !== e.pointerId) return;
-                const dy = g.y - e.clientY;
-                if (dy >= 42 && dy > Math.abs(g.x - e.clientX)) {
-                  moved.current = true;
-                  expand(p);
-                }
-              }}
-              onLostPointerCapture={(e) => {
-                gesture.current = null;
-                e.currentTarget.parentElement!.style.removeProperty(
-                  'transform',
-                );
-              }}
-              onClick={(e) => {
-                if (!moved.current || !e.detail) select(p);
-                moved.current = false;
-              }}
-              onFocus={(e) => {
-                if (e.currentTarget.matches(':focus-visible'))
-                  highlight?.(p.id);
-              }}
-            >
-              <Photo tile={info.tile} />
-              <span className="reel-text">
-                <strong>{info.title}</strong>
-                <span>{info.address}</span>
-                <span className="reel-price">
-                  <Bill p={p} />
-                  {p.distanceMeters !== null && (
-                    <small>{length(p.distanceMeters)}</small>
-                  )}
-                </span>
-              </span>
-            </button>
-            <HeartButton id={p.id} name={info.title} />
-            {p.distanceMeters === null && (
-              <button
-                className="distance-prompt"
-                onClick={point}
-                aria-label={t.choose}
-                title={t.choose}
-              >
-                <Navigation />
-              </button>
-            )}
-          </div>
-        );
-      })}
+      {places.map((p) => (
+        <ReelTile
+          key={p.id}
+          p={p}
+          active={active === p.id}
+          select={select}
+          highlight={highlight}
+          expand={expand}
+          point={point}
+        />
+      ))}
     </div>
   );
 }

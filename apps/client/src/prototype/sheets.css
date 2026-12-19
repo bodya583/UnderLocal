@@ -11,7 +11,7 @@ dialog.saved-confirm,
   --border: #d5e0f5;
 }
 dialog:has(> .panel) {
-  background: var(--blue);
+  background: var(--action);
   border: 0;
 }
 dialog:has(> .panel)::backdrop {
@@ -19,12 +19,12 @@ dialog:has(> .panel)::backdrop {
 }
 dialog .panel {
   --pad: clamp(16px, 5vw, 24px);
-  background: var(--blue);
+  background: var(--action);
 }
 dialog .panel .panel-bar {
   padding: max(18px, env(safe-area-inset-top)) var(--pad) 18px;
   color: white;
-  background: var(--blue);
+  background: var(--action);
   gap: 12px;
   border: none;
 }
@@ -92,7 +92,7 @@ dialog.saved-confirm button,
 }
 dialog .panel .panel-body .secondary,
 .direct .panel-body .secondary {
-  background: white;
+  background: var(--paper);
   color: var(--deep);
   border: 1px solid var(--border);
 }
@@ -144,7 +144,7 @@ dialog .panel .settings .map-sources h3 {
 .preference-group,
 dialog .panel-body .guest-bar,
 .language-setting {
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 22px;
 }
@@ -215,7 +215,7 @@ dialog .language-setting .switch button {
 }
 dialog .language-setting .switch:before {
   border-radius: 24px;
-  background: var(--blue);
+  background: var(--action);
 }
 dialog .language-setting .switch [aria-pressed='true'] {
   color: white;
@@ -371,7 +371,7 @@ dialog.guest-dialog .guest-tabs button {
 }
 dialog.guest-dialog .guest-tabs button[aria-pressed='true'] {
   color: white;
-  background: var(--blue);
+  background: var(--action);
   box-shadow: none;
 }
 
@@ -395,7 +395,7 @@ dialog .panel .place-heading .record-name {
   margin-bottom: 0;
 }
 dialog .panel .record-name .heart {
-  background: white;
+  background: var(--paper);
   color: var(--blue);
   border: 1px solid var(--line);
 }
@@ -404,7 +404,7 @@ dialog .panel .menu > section,
 dialog .panel .detail .facts,
 .direct .facts {
   padding: 4px 16px;
-  background: white;
+  background: var(--paper);
   border-radius: 22px;
   border: 1px solid var(--line);
 }
@@ -416,7 +416,7 @@ dialog .panel .menu > section h4,
 
 dialog .panel .group .rows {
   border-radius: 22px;
-  background: white;
+  background: var(--paper);
   padding: 0 12px;
   border: 1px solid var(--line);
 }
@@ -475,7 +475,7 @@ dialog .panel .facts > div:last-child,
 dialog .panel .menu .jump a,
 .direct .menu .jump a {
   padding: 10px 14px;
-  background: white;
+  background: var(--paper);
   border-radius: 24px;
   border: 1px solid var(--line);
 }
@@ -496,7 +496,7 @@ dialog .panel .filters .actions {
   border-top: 1px solid var(--line);
 }
 dialog .panel .filters .choices button:not([aria-pressed='true']) {
-  background: white;
+  background: var(--paper);
 }
 @media (max-width: 365px) {
   dialog .panel .panel-bar {

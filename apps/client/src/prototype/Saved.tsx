@@ -217,7 +217,11 @@ function Entry({
         onClick={() => open('detail', id)}
         data-return={'saved-' + id}
       >
-        <Photo tile={demo ? s.tile : null} />
+        <Photo
+          tile={demo ? s.tile : null}
+          fallback={s.fallback}
+          media={p.cover}
+        />
         <span>
           <strong>{s.title}</strong>
           <span>

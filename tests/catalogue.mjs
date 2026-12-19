@@ -48,6 +48,9 @@ try {
   await p.click('.pick .primary');
   await p.waitForSelector('tbody tr:nth-child(2)');
   assert.equal(await p.locator('tbody tr').count(), 2);
+  await p.reload();
+  await p.waitForSelector('tbody tr:nth-child(2)');
+  assert.equal(await p.locator('tbody tr').count(), 2);
   await p.click('dialog .panel-bar button:last-child');
   await p.waitForSelector('dialog', { state: 'hidden' });
   await p.click('.tab-map');

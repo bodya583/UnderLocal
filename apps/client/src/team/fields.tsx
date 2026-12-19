@@ -1,3 +1,13 @@
+import { CalendarEditor, CalendarPreview } from './CalendarEditor';
+import { calendarEnabled } from '../calendarLabels';
+import { OrderLinks } from './OrderLinks';
+import type { OrderDestination } from '@underlocal/contracts/fynway';
+import { PhotoInbox } from './PhotoInbox';
+import type { Session } from './request';
+import { AmenityEditor } from './AmenityEditor';
+import { amenitiesEnabled, showClassic } from '../amenityLabels';
+import { DishReview } from './DishReview';
+import { dishesEnabled } from '../dishLabels';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   categories,
@@ -17,7 +27,7 @@ export const emptyText = (): Text => ({
 });
 type Media = NonNullable<Draft['photos']>[number];
 type Source = NonNullable<Draft['sources']>[number];
-export const blankDraft = (): Required<Draft> => ({
+export const blankDraft = (): Form => ({
   name: emptyText(),
   address: null,
   point: null,
@@ -47,19 +57,23 @@ function Translation({
   value,
   set,
   required = false,
+  multiline = false,
 }: {
   label: string;
   value: Text | null;
+  multiline?: boolean;
   required?: boolean;
   set: (v: Text | null) => void;
 }) {
   const w = useWords();
   const v = value ?? emptyText();
+  const Field = multiline ? 'textarea' : 'input';
   return (
     <div className="translation">
       <label>
         {label}
-        <input
+        <Field
+          maxLength={multiline ? 360 : undefined}
           required={required}
           value={v.original}
           onChange={(e) =>
@@ -85,7 +99,8 @@ function Translation({
       </label>
       <label>
         {w('Перевірений переклад', 'Reviewed translation')}
-        <input
+        <Field
+          maxLength={multiline ? 360 : undefined}
           value={v.translation ?? ''}
           onChange={(e) => set({ ...v, translation: e.target.value || null })}
         />
@@ -218,22 +233,36 @@ function Order({
     </div>
   );
 }
-export type Form = Required<Draft>;
+export type Form = Required<
+  Omit<Draft, 'amenities' | 'photoIds' | 'orderLinks' | 'calendar'>
+> &
+  Pick<Draft, 'amenities' | 'photoIds' | 'orderLinks' | 'calendar'>;
 export function Fields({
   value,
   onChange,
   tab,
   owner = false,
+  session,
+  placeId,
+  orderOptions,
   demo,
 }: {
   value: Form;
   onChange: (v: Form) => void;
   tab: number;
   owner?: boolean;
+  session?: Session;
+  placeId?: string;
+  orderOptions?: OrderDestination[];
   demo: boolean;
 }) {
   const { lang, t, price } = useCopy();
   const w = useWords();
+  const inbox =
+    demo &&
+    !owner &&
+    !!session &&
+    !!document.querySelector('meta[name="fynway-media"][content="1"]');
   const d = structuredClone(value);
   const save = (fn: () => void) => {
     fn();
@@ -349,6 +378,12 @@ export function Fields({
               </div>
             ))}
           </fieldset>
+          {demo && !owner && amenitiesEnabled && (
+            <AmenityEditor
+              value={d.amenities}
+              change={(v) => set('amenities', v)}
+            />
+          )}
           <fieldset className="feature-editor">
             <legend>{w('Особливості закладу', 'Place features')}</legend>
             <p>
@@ -364,24 +399,28 @@ export function Fields({
                   <summary>
                     {g[lang]} ·{' '}
                     {
-                      g.options.filter((o) => d.features?.includes(o.key))
-                        .length
+                      g.options.filter(
+                        (o) =>
+                          showClassic(o.key) && d.features?.includes(o.key),
+                      ).length
                     }
                   </summary>
-                  {g.options.map((o) => (
-                    <div key={o.key}>
-                      {check(
-                        o[lang],
-                        d.features?.includes(o.key) ?? false,
-                        (yes) => {
-                          const keys = d.features ?? [];
-                          d.features = yes
-                            ? [...keys, o.key]
-                            : keys.filter((k) => k !== o.key);
-                        },
-                      )}
-                    </div>
-                  ))}
+                  {g.options
+                    .filter((o) => showClassic(o.key))
+                    .map((o) => (
+                      <div key={o.key}>
+                        {check(
+                          o[lang],
+                          d.features?.includes(o.key) ?? false,
+                          (yes) => {
+                            const keys = d.features ?? [];
+                            d.features = yes
+                              ? [...keys, o.key]
+                              : keys.filter((k) => k !== o.key);
+                          },
+                        )}
+                      </div>
+                    ))}
                 </details>
               ))}
           </fieldset>
@@ -405,6 +444,25 @@ export function Fields({
               </label>
             ))}
           </div>
+          {inbox &&
+            session &&
+            (placeId ? (
+              <PhotoInbox
+                key={placeId}
+                place={placeId}
+                session={session}
+                menu={d.menu}
+                ids={d.photoIds ?? []}
+                change={(ids) => set('photoIds', ids)}
+              />
+            ) : (
+              <p>
+                {w(
+                  'Збережіть заклад, щоб додати фотографії.',
+                  'Save this place to add photos.',
+                )}
+              </p>
+            ))}
           {demo &&
             d.photos.map((a, i) => (
               <div key={i}>
@@ -418,6 +476,7 @@ export function Fields({
               </div>
             ))}
           {demo &&
+            !inbox &&
             d.photos.length < 8 &&
             plus(w('Додати фото', 'Add photo'), () =>
               d.photos.push({ assetKey: 'fixture-food', alt: emptyText() }),
@@ -431,6 +490,14 @@ export function Fields({
             t.temporary,
             d.temporaryClosed,
             (v) => (d.temporaryClosed = v),
+          )}
+          {calendarEnabled && !owner && demo && (
+            <CalendarEditor
+              value={d.calendar ?? { overrides: [], notices: [] }}
+              hours={d.hours}
+              change={(next) => set('calendar', next)}
+              Translation={Translation}
+            />
           )}
           {d.hours.map((day) => (
             <fieldset key={day.weekday}>
@@ -520,6 +587,13 @@ export function Fields({
               {demo && <option value="photo">{t.image}</option>}
             </select>
           </label>
+          {!owner && orderOptions && menu.kind !== 'none' && (
+            <OrderLinks
+              options={orderOptions}
+              value={d.orderLinks ?? []}
+              change={(v) => set('orderLinks', v)}
+            />
+          )}
           {menu.kind === 'photo' && (
             <Asset
               menu
@@ -594,12 +668,23 @@ export function Fields({
                       </details>
                     ))}
                   </details>
+                  {demo && !owner && dishesEnabled && (
+                    <DishReview
+                      value={it.verification}
+                      change={(v) =>
+                        save(() => {
+                          if (v) it.verification = v;
+                          else delete it.verification;
+                        })
+                      }
+                    />
+                  )}
                   <Money
                     label={w('Ціна', 'Price')}
                     value={it.priceMinor}
                     set={(v) => save(() => (it.priceMinor = v))}
                   />
-                  {demo && (
+                  {demo && (!inbox || it.photo) && (
                     <Asset
                       value={it.photo}
                       set={(v) => save(() => (it.photo = v))}
@@ -723,13 +808,16 @@ export function Fields({
           <p>{d.description?.original}</p>
           <p>
             {options
-              .filter((o) => d.features?.includes(o.key))
+              .filter((o) => showClassic(o.key) && d.features?.includes(o.key))
               .map((o) => o[lang])
               .join(' · ')}
           </p>
           <p>
             {d.averageBillMinor ? price(d.averageBillMinor) : t.unknownBill}
           </p>
+          {calendarEnabled && !owner && d.calendar && (
+            <CalendarPreview value={d.calendar} />
+          )}
           <h3>{t.menu}</h3>
           {menu.kind === 'none' && <p>{t.noMenu}</p>}
           {menu.sections.map((s, i) => (

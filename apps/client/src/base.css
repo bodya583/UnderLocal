@@ -1,14 +1,14 @@
 :root {
   color-scheme: light;
   --paper: #fff;
-  --surface: #f3f6fc;
+  --surface: #f6f6f3;
   --hover: #e6eeff;
   --raised: #fff;
   --text: #0f2046;
   --sub: #465b7c;
   --muted: #576c8e;
-  --line: #e1e9f6;
-  --border: #d3dff2;
+  --line: #e5e6e5;
+  --border: #d7dce3;
   --on-accent: #fff;
   --blue: #0038fd;
   --accent-soft: #eaf0ff;
@@ -94,6 +94,9 @@ a:active {
 button:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
@@ -298,7 +301,7 @@ small {
 
 .splash {
   min-height: 100dvh;
-  background: #f4f8ff;
+  background: var(--surface);
   display: grid;
   align-content: center;
   justify-items: center;

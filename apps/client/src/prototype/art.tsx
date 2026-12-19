@@ -1,24 +1,122 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Check, Copy, AlertCircle } from 'lucide-react';
+import type { ReviewedPhoto } from '@underlocal/contracts/fynway';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Check, Copy, AlertCircle, ImageOff } from 'lucide-react';
 import { useCopy } from './locale';
 import artwork from './food.webp';
 import showcase from './sprint-food.webp';
 import districts from './districts.webp';
 import { CategoryArt } from './Controls';
 
-export function Photo({ tile }: { tile: number | null }) {
+function ManagedPhoto({
+  media,
+  large,
+}: {
+  media: ReviewedPhoto;
+  large: boolean;
+}) {
+  const { lang, t } = useCopy();
+  const [missing, fail] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  const { width, height, assetId, alt } = media;
+  const path = '/api/media/' + assetId;
+  const translated = lang !== alt.lang && alt.translation;
+  const previewWidth = Math.max(
+    1,
+    Math.round(width * Math.min(1, 320 / Math.max(width, height))),
+  );
+  useEffect(() => {
+    if (missing) return;
+    const channel =
+      'BroadcastChannel' in window
+        ? new BroadcastChannel('fynway-photos')
+        : null;
+    if (channel)
+      channel.onmessage = (e) => {
+        if (e.data === assetId) fail(true);
+      };
+    const refresh = () => {
+      const image = img.current;
+      if (
+        document.hidden ||
+        !image?.naturalWidth ||
+        !image.getClientRects().length
+      )
+        return;
+      // On returning to the tab, check whether the published version still references this photo.
+      fetch(path + '/preview', { method: 'HEAD', cache: 'no-store' })
+        .then((res) => {
+          if (res.status === 404 || res.status === 403) fail(true);
+        })
+        .catch(() => {});
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      channel?.close();
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [assetId, path, missing]);
+  if (missing)
+    return (
+      <span className="photo fallback" role="img" aria-label={t.noPhoto}>
+        <ImageOff aria-hidden="true" />
+      </span>
+    );
+  return (
+    <span className="photo managed">
+      <img
+        ref={img}
+        alt={translated || alt.original}
+        lang={translated ? lang : alt.lang}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onError={() => fail(true)}
+        src={path + '/preview'}
+        srcSet={
+          previewWidth < width
+            ? path +
+              '/preview ' +
+              previewWidth +
+              'w, ' +
+              path +
+              '/picture ' +
+              width +
+              'w'
+            : undefined
+        }
+        sizes={large ? '(max-width: 600px) 90vw, 560px' : '112px'}
+      />
+    </span>
+  );
+}
+export function Photo({
+  tile,
+  fallback,
+  media,
+  large = false,
+}: {
+  tile: number | null;
+  fallback?: 'coffee' | 'lunch' | 'dessert';
+  media?: ReviewedPhoto;
+  large?: boolean;
+}) {
   const [missing, setMissing] = useState(false);
   const { t } = useCopy();
+  if (media)
+    return <ManagedPhoto key={media.assetId} media={media} large={large} />;
   if (tile === null || missing)
     return (
       <span className="photo fallback" aria-label={t.noPhoto} role="img">
         <CategoryArt
           kind={
-            tile === 2
+            fallback ??
+            (tile === 2
               ? 'dessert'
               : tile === 0 || tile === 3
                 ? 'lunch'
-                : 'coffee'
+                : 'coffee')
           }
         />
       </span>

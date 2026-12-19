@@ -14,10 +14,26 @@ html[data-night]:has(.pocket-page) {
 .pocket-page {
   margin: auto;
   max-width: 34rem;
-  padding: clamp(20px, 5vw, 40px) 20px 48px;
+  margin-block: clamp(24px, 10vh, 96px);
+  width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: clamp(18px, 5vw, 32px);
+  background: var(--paper);
 }
 .pocket-page > img {
   float: right;
+}
+.pocket-page .pocket-retry {
+  width: 100%;
+  min-height: 48px;
+  margin: 24px 0 0;
+}
+.pocket-page .pocket-state {
+  margin-bottom: 24px;
+}
+.pocket-page .pocket > p {
+  font-size: 1rem;
 }
 .pocket,
 .copy-tools {

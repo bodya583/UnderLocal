@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Settings, X } from 'lucide-react';
+import { ActivityChoice } from './activity';
 import { LanguageSetting, useCopy } from './prototype/locale';
 
 // Standalone pages can open settings without leaving an unsaved form.
@@ -46,6 +47,7 @@ export function PreferencesButton() {
               </header>
               <div className="panel-body settings">
                 <LanguageSetting />
+                <ActivityChoice />
               </div>
             </div>
           )}

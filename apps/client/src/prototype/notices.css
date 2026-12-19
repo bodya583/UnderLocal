@@ -1,0 +1,153 @@
+.nt-page {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 4px 16px;
+  overflow-wrap: anywhere;
+}
+.nt-heading,
+.nt-updates > div:first-child,
+.nt-updates a,
+.nt-topics {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.nt-heading h3,
+.nt-updates h3 {
+  font: 760 1.1rem/1.3 var(--display);
+  letter-spacing: normal;
+  color: var(--text);
+}
+.nt-heading small,
+.nt-updates time {
+  display: block;
+  margin-top: 4px;
+  color: var(--sub);
+  font-size: 0.83rem;
+  font-weight: 440;
+}
+.nt-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  color: var(--deep);
+  background: var(--accent-soft);
+}
+.nt-page p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--sub);
+  font-size: 0.96rem;
+}
+.nt-page .nt-fine {
+  font-size: 0.875rem;
+}
+.nt-topics {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nt-topics button {
+  min-height: 44px;
+  border-radius: 30px;
+  border: 1px solid var(--border);
+  padding: 8px 15px;
+  gap: 6px;
+  font-size: 0.91rem;
+  font-weight: 590;
+}
+.nt-topics button[aria-pressed='true'] {
+  border-color: transparent;
+  background: #0a3cff;
+  color: white;
+}
+.nt-topics svg,
+.nt-actions svg {
+  width: 17px;
+  height: 17px;
+}
+.nt-actions {
+  display: grid;
+  gap: 8px;
+}
+.nt-actions:empty {
+  display: none;
+}
+.nt-actions button {
+  padding: 12px;
+  min-height: 48px;
+  font-size: 0.94rem;
+  gap: 9px;
+  border-radius: 16px;
+  white-space: normal;
+}
+.nt-error {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 14px;
+}
+.nt-error button {
+  gap: 8px;
+  color: var(--deep);
+}
+.nt-updates {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.nt-updates > div:first-child,
+.nt-updates a {
+  justify-content: space-between;
+}
+.nt-updates .nt-reload {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--deep);
+}
+.nt-reload svg,
+.nt-updates a svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.nt-updates a {
+  padding: 14px 4px;
+  min-height: 60px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.35;
+}
+.nt-updates a + a {
+  border-top: 1px solid var(--line);
+}
+.nt-updates a:hover,
+.nt-updates a svg {
+  color: var(--deep);
+}
+.nt-page :is(a, button):focus-visible {
+  outline: 3px solid var(--deep);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nt-topics button[aria-pressed='true'] svg {
+    animation: nt-pop 180ms var(--spring);
+  }
+  .nt-updates a svg {
+    transition: transform 160ms var(--ease);
+  }
+  .nt-updates a:hover svg {
+    transform: translateX(3px);
+  }
+}
+@keyframes nt-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}

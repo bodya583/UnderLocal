@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { uuid } from '@underlocal/contracts/fynway';
+import { staleCity, multiCity } from './city';
+import { cities, pilot } from '@underlocal/contracts/fynway';
 import { Suggestions } from './Suggestions';
 import { Brand, Loader } from './Brand';
 import { useCopy, Locale } from './prototype/locale';
@@ -39,9 +41,22 @@ export function useTitle(title: string) {
     document.title = title + ' · Fynway';
   }, [title]);
 }
+const missing = document.querySelector<HTMLMetaElement>(
+  'meta[name="fynway-missing"]',
+)?.content;
 function Landing() {
-  const { t } = useCopy();
-  useTitle(t.missing);
+  const { t, lang } = useCopy();
+  const menu = missing === 'menu' && direct;
+  const title = staleCity
+    ? lang === 'uk'
+      ? 'Це місто недоступне'
+      : 'This city is unavailable'
+    : menu
+      ? t.noMenu
+      : missing
+        ? t.noPlace
+        : t.missing;
+  useTitle(title);
   return (
     <main className="fallback">
       <header>
@@ -50,10 +65,38 @@ function Landing() {
       </header>
       <section>
         <MapPinOff />
-        <h1>{t.missing}</h1>
-        <a className="primary" href="/">
-          {t.returnHome}
-        </a>
+        <h1>{title}</h1>
+        {staleCity ? (
+          <>
+            <p>
+              {lang === 'uk'
+                ? 'Виберіть місто для пошуку.'
+                : 'Choose a city to search.'}
+            </p>
+            {Object.values(cities)
+              .filter((c) => multiCity || c.id === pilot)
+              .map((c) => (
+                <a
+                  key={c.id}
+                  className="primary"
+                  href={
+                    multiCity
+                      ? '/explore?view=list&city=' + c.id
+                      : '/explore?view=list'
+                  }
+                >
+                  {c.names[lang]}
+                </a>
+              ))}
+          </>
+        ) : (
+          <a
+            className="primary"
+            href={menu ? '/places/' + menu.id : missing ? '/explore' : '/'}
+          >
+            {menu ? t.place : missing ? t.backList : t.returnHome}
+          </a>
+        )}
       </section>
     </main>
   );
@@ -63,7 +106,9 @@ export function Shell() {
     <Locale>
       <Suggestions>
         <Suspense fallback={<Loader />}>
-          {workspace ? (
+          {missing || staleCity ? (
+            <Landing />
+          ) : workspace ? (
             <Portal />
           ) : editor ? (
             <Team />

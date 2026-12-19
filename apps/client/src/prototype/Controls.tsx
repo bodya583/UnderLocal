@@ -38,6 +38,12 @@ export function withPicks(keys: Category[]) {
   };
 }
 export const blank: Filters = {
+  amenities: undefined,
+  lateOpen: undefined,
+  stationFood: undefined,
+  dishQuery: undefined,
+  itemPriceMaxMinor: undefined,
+  dishRequirements: undefined,
   category: null,
   picks: [],
   include: [],
@@ -54,8 +60,9 @@ export function Choices({
   value,
   update,
   hero = false,
+  illustrated = false,
   available,
-}: Input & { hero?: boolean; available?: string[] }) {
+}: Input & { hero?: boolean; illustrated?: boolean; available?: string[] }) {
   const { lang, t } = useCopy();
   const keys = chosen(value);
   return (
@@ -88,7 +95,7 @@ export function Choices({
                 )
               }
             >
-              {hero ? (
+              {hero || illustrated ? (
                 <FoodIllustration kind={c.key} />
               ) : (
                 <CategoryArt kind={c.key} />
@@ -106,12 +113,29 @@ export function Choices({
   );
 }
 
-function Reading({ value }: { value: string }) {
-  return (
-    <span className="reading" key={value}>
-      {value}
-    </span>
-  );
+// Keep pointer movement local. Only a completed gesture should refresh the
+// catalogue preview. A ref also captures the last sample before React paints.
+function useDragPreview(value: Filters, update: Input['update']) {
+  const pending = useRef<Partial<Filters> | null>(null);
+  const [preview, display] = useState<Partial<Filters> | null>(null);
+  function stage(change: Partial<Filters>) {
+    const last = pending.current ?? value;
+    if (
+      (Object.keys(change) as (keyof Filters)[]).every(
+        (key) => last[key] === change[key],
+      )
+    )
+      return;
+    pending.current = change;
+    display(change);
+  }
+  function finish(cancel: boolean) {
+    const change = pending.current;
+    pending.current = null;
+    display(null);
+    if (!cancel && change) update(change);
+  }
+  return { value: preview ? { ...value, ...preview } : value, stage, finish };
 }
 
 export function budgetText(
@@ -137,10 +161,11 @@ export const quickMax = 500_000;
 const knee = limits.averageBillMaxMinor.max;
 const share = 0.6;
 export function Budget({
-  value,
+  value: saved,
   update,
   max = maxBill,
 }: Input & { max?: number }) {
+  const { value, stage, finish } = useDragPreview(saved, update);
   const fraction = (n: number) =>
     n <= knee
       ? (share * n) / knee
@@ -166,23 +191,23 @@ export function Budget({
     side: number;
     low: number;
     locked: boolean;
-    cap: Filters['averageBillMaxMinor'];
+    rect: DOMRect;
   } | null>(null);
   const control = useRef<HTMLDivElement>(null);
-  function change(side: number, v: number) {
+  function change(side: number, v: number, send = update) {
     const snapped = Math.round(v / step) * step;
-    if (!side)
-      update({
-        averageBillMinMinor: Math.max(0, Math.min(snapped, high)) || null,
-      });
-    else
-      update({
-        averageBillMaxMinor: Math.min(max, Math.max(step, low, snapped)),
-      });
+    if (!side) {
+      const next = Math.max(0, Math.min(snapped, high));
+      send({ averageBillMinMinor: next || null });
+    } else {
+      const next = Math.min(max, Math.max(step, low, snapped));
+      send({ averageBillMaxMinor: next });
+    }
   }
   function pick(e: PointerEvent, begin = false) {
+    if (!begin && drag.current?.id !== e.pointerId) return;
     const target = control.current!;
-    const rect = target.getBoundingClientRect();
+    const rect = drag.current?.rect ?? target.getBoundingClientRect();
     const position = Math.max(
       0,
       Math.min(1, (e.clientX - rect.left - 14) / (rect.width - 28)),
@@ -204,7 +229,7 @@ export function Budget({
         low,
         locked:
           low !== high || Math.abs(e.clientY - rect.top - rect.height / 2) > 4,
-        cap: value.averageBillMaxMinor,
+        rect,
       };
     }
     const d = drag.current;
@@ -214,17 +239,13 @@ export function Budget({
       d.side = +(amount > d.low);
       d.locked = true;
     }
-    change(d.side, amount);
+    change(d.side, amount, stage);
   }
   function stop(cancel: boolean, id?: number) {
     const d = drag.current;
     if (!d || (id !== undefined && d.id !== id)) return;
     drag.current = null;
-    if (cancel)
-      update({
-        averageBillMinMinor: d.low || null,
-        averageBillMaxMinor: d.cap,
-      });
+    finish(cancel);
     if (control.current?.hasPointerCapture(d.id))
       control.current.releasePointerCapture(d.id);
   }
@@ -239,7 +260,7 @@ export function Budget({
           {t.bill}
         </h2>
         <span className="amount">
-          <Reading value={budgetText(value, copy)} />
+          <span className="reading">{budgetText(value, copy)}</span>
         </span>
         {active && (
           <button
@@ -259,7 +280,10 @@ export function Budget({
         ref={control}
         onPointerDown={(e) => pick(e, true)}
         onPointerMove={(e) => pick(e)}
-        onPointerUp={(e) => stop(false, e.pointerId)}
+        onPointerUp={(e) => {
+          pick(e);
+          stop(false, e.pointerId);
+        }}
         onPointerCancel={(e) => stop(true, e.pointerId)}
         onLostPointerCapture={(e) => stop(true, e.pointerId)}
         onKeyDown={(e) => {
@@ -488,7 +512,8 @@ function RadarFace({
     </>
   );
 }
-function Distance({ value, update }: Input) {
+function Distance({ value: saved, update }: Input) {
+  const { value, stage, finish } = useDragPreview(saved, update);
   const { t, lang } = useCopy();
   const { min, step, max: initialScale } = limits.radiusMeters;
   const n = value.radiusMeters;
@@ -497,7 +522,7 @@ function Distance({ value, update }: Input) {
   const [angle, rotate] = useState(-Math.PI / 5);
   const drag = useRef<{
     id: number;
-    before: number | null;
+    box: DOMRect;
     angle: number;
   } | null>(null);
   // Keep the scale steady under the finger, then fit it to the new value.
@@ -544,28 +569,32 @@ function Distance({ value, update }: Input) {
       e.preventDefault();
       target.focus({ preventScroll: true });
       target.setPointerCapture(e.pointerId);
-      drag.current = { id: e.pointerId, before: n, angle };
+      drag.current = {
+        id: e.pointerId,
+        box: target.getBoundingClientRect(),
+        angle,
+      };
       lockScale(max);
     }
     if (e.pointerId !== drag.current?.id) return;
-    const box = target.getBoundingClientRect();
+    const { box } = drag.current;
     const dx = e.clientX - box.left - box.width / 2,
       dy = e.clientY - box.top - box.height / 2;
     const r = Math.hypot(dx, dy);
     if (r > 2) rotate(Math.atan2(dy, dx));
     const raw = (r / (box.width * 0.45)) * max;
     const ring = Math.round(raw / 1000) * 1000;
-    adjust(Math.abs(raw - ring) < 175 ? ring : Math.round(raw / step) * step);
+    const snapped =
+      Math.abs(raw - ring) < 175 ? ring : Math.round(raw / step) * step;
+    stage({ radiusMeters: Math.min(max, Math.max(min, snapped)) });
   }
   function stop(rollback: boolean, id?: number) {
     const d = drag.current;
     if (!d || (id !== undefined && d.id !== id)) return;
     drag.current = null;
     lockScale(null);
-    if (rollback) {
-      update({ radiusMeters: d.before });
-      rotate(d.angle);
-    }
+    finish(rollback);
+    if (rollback) rotate(d.angle);
     if (dial.current?.hasPointerCapture(d.id))
       dial.current.releasePointerCapture(d.id);
   }
@@ -633,7 +662,10 @@ function Distance({ value, update }: Input) {
           onKeyDown={key}
           onPointerDown={(e) => track(e, true)}
           onPointerMove={(e) => track(e)}
-          onPointerUp={(e) => stop(false, e.pointerId)}
+          onPointerUp={(e) => {
+            track(e);
+            stop(false, e.pointerId);
+          }}
           onPointerCancel={(e) => stop(true, e.pointerId)}
           onLostPointerCapture={(e) => stop(true, e.pointerId)}
         >

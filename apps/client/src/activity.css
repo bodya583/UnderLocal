@@ -1,0 +1,67 @@
+.panel-body.settings .activity-choice {
+  margin: 14px 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  text-align: left;
+  color: var(--text);
+}
+.activity-choice label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 620;
+}
+.activity-choice input[role='switch'] {
+  appearance: none;
+  flex: none;
+  cursor: pointer;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 20px;
+  border: 0;
+  background: var(--sub);
+  margin: 0;
+}
+.activity-choice input[role='switch']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.activity-choice input[role='switch']:checked {
+  background: var(--action, #0a3cff);
+}
+.activity-choice input[role='switch']:checked::after {
+  transform: translateX(20px);
+  background: white;
+}
+.activity-choice input[role='switch']:focus-visible {
+  outline: 3px solid var(--deep);
+  outline-offset: 4px;
+}
+.activity-choice input[role='switch']:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.panel-body .activity-choice p {
+  margin: 8px 0 0;
+  color: var(--sub);
+  font-size: 0.875rem;
+  font-weight: 440;
+  line-height: 1.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .activity-choice input[role='switch']::after {
+    transition: transform 165ms var(--ease);
+  }
+}

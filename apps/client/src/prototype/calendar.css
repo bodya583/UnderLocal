@@ -1,0 +1,232 @@
+.place-news,
+.special-hours,
+.calendar-editor,
+.calendar-preview {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.place-news {
+  margin: 18px 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+}
+.place-news h4 {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  margin: 0 0 14px;
+}
+.notice-line {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.notice-line + .notice-line {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.notice-label,
+.special-hours > strong {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--deep);
+  font-weight: 620;
+  font-size: 0.88rem;
+}
+.notice-label svg,
+.special-hours svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.notice-label span {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  color: var(--sub);
+  background: var(--surface);
+  border-radius: 20px;
+}
+.notice-label span[data-active='true'] {
+  background: var(--accent-soft);
+  color: var(--deep);
+}
+.notice-line > strong {
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+.notice-line .notice-period,
+.notice-line small,
+.special-hours small,
+.calendar-editor p {
+  color: var(--sub);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.notice-line p {
+  font-size: 0.94rem;
+  margin: 0;
+  line-height: 1.5;
+}
+.notice-period,
+.special-hours b {
+  font-variant-numeric: tabular-nums;
+}
+.special-hours {
+  padding: 14px 16px;
+  border-left: 3px solid var(--action);
+  background: var(--accent-soft);
+  border-radius: 4px 12px 12px 4px;
+  margin-bottom: 16px;
+}
+.special-hours > div {
+  display: grid;
+  gap: 3px;
+  font-size: 0.88rem;
+  color: var(--text);
+  padding-top: 12px;
+}
+.special-hours > div + div {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+.special-hours > div > b {
+  font-weight: 620;
+}
+.special-hours small {
+  margin: 0;
+}
+.calendar-editor,
+.calendar-preview:not(:empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.calendar-editor h3 {
+  font-size: 1.1rem;
+  margin: 6px 0;
+}
+.calendar-editor p {
+  margin: 0;
+}
+.calendar-editor p[role='alert'],
+.calendar-preview [role='alert'] {
+  color: var(--danger, #ac2739);
+  font-weight: 550;
+}
+.calendar-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.calendar-editor .calendar-remove {
+  display: flex;
+  align-items: center;
+  color: var(--danger, #ac2739);
+  min-height: 44px;
+  justify-self: start;
+  padding-inline: 8px;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.calendar-editor .calendar-remove svg {
+  width: 18px;
+}
+.calendar-editor button:hover {
+  text-decoration: underline;
+}
+.calendar-editor .notice-editor,
+.calendar-editor .date-editor {
+  min-width: 0;
+}
+.team .calendar-editor input {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 780px) {
+  .team .calendar-editor :is(.pair, .translation) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .team .entry .calendar-editor fieldset {
+    gap: 12px;
+    padding: 12px;
+  }
+  .team .calendar-editor .calendar-buttons button {
+    flex: 1;
+  }
+}
+.filter-content .late-choice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: start;
+  width: 100%;
+  min-height: 60px;
+  text-align: left;
+  padding: 14px 12px;
+  font-weight: 620;
+  color: var(--text);
+  border-block: 1px solid var(--line);
+}
+.late-choice > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--deep);
+  flex: none;
+}
+.late-choice small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 440;
+  margin-top: 4px;
+  color: var(--sub);
+}
+.late-choice i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  margin-left: auto;
+  border: 1px solid var(--sub);
+  border-radius: 7px;
+}
+.late-choice i svg {
+  width: 16px;
+  height: 16px;
+}
+.late-choice[aria-pressed='true'] i {
+  background: var(--action);
+  color: white;
+  border-color: var(--action);
+}
+.late-choice[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+@media (hover: hover) {
+  .filter-content .late-choice:hover {
+    background: var(--accent-soft);
+  }
+}
+
+.team .calendar-editor textarea {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  min-height: 92px;
+  padding: 10px 12px;
+  border: 1px solid #b8c9e2;
+  border-radius: 12px;
+  resize: vertical;
+  font:
+    400 1rem/1.45 'Golos Text Variable',
+    sans-serif;
+  background: var(--paper);
+  color: var(--text);
+}
+.team .calendar-editor textarea:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}

@@ -185,6 +185,13 @@ export async function offlineFlow(env, sql, fixtureId) {
     );
     await c.setOffline(true);
     await p.waitForSelector('.pocket li');
+    for (const view of ['list', 'map']) {
+      const response = await p.goto(
+        base + '/explore?view=' + view + '&category=coffee',
+      );
+      assert(response?.fromServiceWorker());
+      await p.waitForSelector('.pocket li');
+    }
     await p.goto(base + '/saved');
     await p.waitForSelector('.pocket li');
     assert.equal(await p.locator('.pocket li time').count(), 2);

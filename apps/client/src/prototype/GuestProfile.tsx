@@ -1,3 +1,5 @@
+import { PilotWallet, hasLoyalty } from '../loyaltyGate';
+import { reviewsEnabled } from '../reviewsEnabled';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -15,7 +17,10 @@ import {
 import { useCopy } from './locale';
 import { useLocal } from './favourites';
 import { authenticate, guestView, useGuest, writeGuest } from './guest';
-import { placeResponse } from '@underlocal/contracts/fynway';
+import {
+  placeResponse,
+  type ReviewedPhoto,
+} from '@underlocal/contracts/fynway';
 import { read } from './catalogue';
 import { Photo } from './art';
 import { story } from './guide';
@@ -57,7 +62,7 @@ export function GuestBar() {
   );
 }
 
-type PublicName = { title: string; tile: number | null };
+type PublicName = { title: string; tile: number | null; cover?: ReviewedPhoto };
 function Compare() {
   const { t, lang, count } = useCopy();
   const { account, candidate } = useGuest();
@@ -91,6 +96,7 @@ function Compare() {
           const info = story(r.data, lang);
           entry = {
             title: info.title,
+            cover: r.data.cover,
             tile: r.meta.mode === 'demo' ? info.tile : null,
           };
         } catch (e) {
@@ -126,7 +132,7 @@ function Compare() {
             <label key={id}>
               {typeof item === 'object' ? (
                 <>
-                  <Photo tile={item.tile} />
+                  <Photo tile={item.tile} media={item.cover} />
                   <span>
                     {item.title}
                     {removed && <small>{t.removedBefore}</small>}
@@ -274,6 +280,7 @@ export function GuestDialog() {
         ) : view === 'manage' ? (
           <>
             <p>{t.guestLeave}</p>
+            {account && <PilotWallet />}
             {!!local.ids.length && (
               <button className="secondary" onClick={() => guestView('merge')}>
                 {t.guestReview}
@@ -307,6 +314,20 @@ export function GuestDialog() {
         ) : (
           <>
             <p>{deleting ? t.deleteInfo : t.guestBenefit}</p>
+            {deleting && hasLoyalty && (
+              <p>
+                {lang === 'uk'
+                  ? 'Картки візитів та їхню історію також буде видалено.'
+                  : 'Your visit cards and their history will also be deleted.'}
+              </p>
+            )}
+            {deleting && reviewsEnabled && (
+              <p>
+                {lang === 'uk'
+                  ? 'Усі ваші відгуки та скарги також буде видалено.'
+                  : 'Your reviews and reports will also be deleted.'}
+              </p>
+            )}
             {sprint && (
               <p>
                 {lang === 'uk'

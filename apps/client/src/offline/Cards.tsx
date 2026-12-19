@@ -41,7 +41,11 @@ export function Cards({ embedded = false }: { embedded?: boolean }) {
         if (!r.ok || (await r.json()).data?.status !== 'ok') throw Error();
         window.clearTimeout(timeout);
         // The restored app revalidates saved copies once during startup.
-        if (request.current === controller) location.replace('/saved');
+        if (request.current === controller) {
+          // Preserve the public search URL on reconnect without caching it.
+          if (location.pathname === '/explore' && !embedded) location.reload();
+          else location.replace('/saved');
+        }
       } catch {
         if (request.current === controller && !quiet) {
           setError(
@@ -56,7 +60,7 @@ export function Cards({ embedded = false }: { embedded?: boolean }) {
         window.clearTimeout(timeout);
       }
     },
-    [uk],
+    [uk, embedded],
   );
   useEffect(() => {
     let timer: number | undefined;

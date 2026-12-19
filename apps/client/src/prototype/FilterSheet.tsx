@@ -1,3 +1,15 @@
+import { counterLabels, countersEnabled } from './counterLabels';
+import { calendarEnabled, calendarLabels } from '../calendarLabels';
+import './calendar.css';
+import { AmenityFilters, AmenityTags } from './Amenities';
+import {
+  amenitiesEnabled,
+  showClassic,
+  matchingAmenities,
+} from '../amenityLabels';
+import type { AmenitySelection } from '@underlocal/contracts/fynway';
+import { dishesEnabled, dishLabels } from '../dishLabels';
+import { DishFilter, DishTags } from './DishFilters';
 import { CuisineFlag } from './CuisineFlag';
 import { useEffect, useState } from 'react';
 import {
@@ -6,6 +18,8 @@ import {
   Minus,
   Search,
   X,
+  Clock3,
+  Fuel,
   Globe2,
   Leaf,
   WheatOff,
@@ -19,6 +33,9 @@ import {
 } from 'lucide-react';
 import {
   groups,
+  parsePrice,
+  searchesMenu,
+  type DishFilters,
   options,
   matchesFeatures,
   type Feature,
@@ -37,8 +54,22 @@ const icons = [
   ShoppingBag,
   Armchair,
 ];
-export const featureCount = (v: Selection) =>
-  (v.include?.length ?? 0) + (v.exclude?.length ?? 0);
+export const featureCount = (
+  v: Selection &
+    DishFilters & {
+      amenities?: AmenitySelection;
+      lateOpen?: true;
+      stationFood?: true;
+    },
+) =>
+  Number(!!v.lateOpen) +
+  Number(!!v.stationFood) +
+  Object.keys(v.amenities ?? {}).length +
+  Number(!!v.dishQuery?.trim()) +
+  Number(v.itemPriceMaxMinor != null) +
+  (v.dishRequirements?.length ?? 0) +
+  (v.include?.length ?? 0) +
+  (v.exclude?.length ?? 0);
 function toggle(
   v: Selection,
   k: Feature,
@@ -55,13 +86,41 @@ function toggle(
 export function Tags({
   value,
   update,
+  showPlace = true,
 }: {
-  value: Selection;
-  update: (v: Selection) => void;
+  showPlace?: boolean;
+  value: Filters;
+  update: (v: Partial<Filters>) => void;
 }) {
   const { lang, t } = useCopy();
   return (
     <>
+      {dishesEnabled && (
+        <DishTags value={value} update={update} showPlace={showPlace} />
+      )}
+      {value.stationFood && (
+        <button
+          className="tag-include"
+          onClick={() => update({ stationFood: undefined })}
+          aria-label={t.remove + ' · ' + counterLabels[lang].kind}
+        >
+          <Fuel />
+          {counterLabels[lang].kind}
+          <X />
+        </button>
+      )}
+      {value.lateOpen && (
+        <button
+          className="tag-include"
+          onClick={() => update({ lateOpen: undefined })}
+          aria-label={t.remove + ' · ' + calendarLabels[lang].late}
+        >
+          <Clock3 />
+          {calendarLabels[lang].late}
+          <X />
+        </button>
+      )}
+      <AmenityTags value={value.amenities} update={update} />
       {options.map((o) => {
         const side = value.include?.includes(o.key)
           ? 'include'
@@ -123,80 +182,107 @@ export function FilterSheet({
   const [rangeOpen, showRange] = useState(
     !!(returning || radiusMeters || averageBillMaxMinor || averageBillMinMinor),
   );
-  const [base, refresh] = useState<Filters>(() => ({
-    ...value,
-    include: undefined,
-    exclude: undefined,
-  }));
+  const byDish = searchesMenu(value);
+  const [raw, setRaw] = useState(
+    value.itemPriceMaxMinor == null
+      ? ''
+      : String(value.itemPriceMaxMinor / 100),
+  );
+  const invalid = !!raw.trim() && parsePrice(raw) === null;
   useEffect(() => {
-    if (
-      base.q === q &&
-      base.origin === origin &&
-      base.category === category &&
-      base.picks === picks &&
-      base.averageBillMinMinor === averageBillMinMinor &&
-      base.averageBillMaxMinor === averageBillMaxMinor &&
-      base.radiusMeters === radiusMeters
-    )
-      return;
+    if (value.itemPriceMaxMinor == null) setRaw('');
+  }, [value.itemPriceMaxMinor]);
+  // Avoid recomputing all venue facet counts on each keystroke. When a dish
+  // is active, only the server has the evidence to determine the exact count.
+  const [base, refresh] = useState<Filters>(() =>
+    byDish ? value : { ...value, include: undefined, exclude: undefined },
+  );
+  const pendingChange = byDish
+    ? base !== value
+    : searchesMenu(base) ||
+      base.stationFood !== value.stationFood ||
+      base.lateOpen !== value.lateOpen ||
+      base.amenities !== value.amenities ||
+      base.q !== q ||
+      base.origin !== origin ||
+      base.category !== category ||
+      base.picks !== picks ||
+      base.averageBillMinMinor !== averageBillMinMinor ||
+      base.averageBillMaxMinor !== averageBillMaxMinor ||
+      base.radiusMeters !== radiusMeters;
+  useEffect(() => {
+    if (!pendingChange) return;
     const id = setTimeout(
       () =>
-        refresh({
-          q,
-          origin,
-          category,
-          picks,
-          averageBillMinMinor,
-          averageBillMaxMinor,
-          radiusMeters,
-        }),
+        refresh(
+          byDish ? value : { ...value, include: undefined, exclude: undefined },
+        ),
       220,
     );
     return () => clearTimeout(id);
-  }, [
-    base,
-    q,
-    origin,
-    category,
-    picks,
-    averageBillMinMinor,
-    averageBillMaxMinor,
-    radiusMeters,
-  ]);
+  }, [value, byDish, pendingChange]);
   const preview = useCatalogue(base, true, true);
   const count =
-    base.averageBillMaxMinor !== averageBillMaxMinor ||
-    base.averageBillMinMinor !== averageBillMinMinor ||
-    base.radiusMeters !== radiusMeters ||
-    base.picks !== picks
+    pendingChange || invalid
       ? undefined
-      : preview.data?.data.filter((p) =>
-          matchesFeatures(
-            p.features,
-            value,
-            selectedDishes(p.dishFeatures, value),
-          ),
-        ).length;
+      : byDish
+        ? preview.data?.meta.total
+        : preview.data?.data.filter((p) =>
+            matchesFeatures(
+              p.features,
+              value,
+              selectedDishes(p.dishFeatures, value),
+            ),
+          ).length;
   const pending = !!radiusMeters && !origin;
-  const any = featureCount(value) > 0;
+  const any = featureCount(value) > 0 || (dishesEnabled && !!q.trim());
   const labels = {
     include: lang === 'uk' ? 'Хочу' : 'Include',
     exclude: lang === 'uk' ? 'Виключити' : 'Exclude',
   };
   const hint = lang === 'uk' ? 'Знайти фільтр' : 'Find a filter';
+  const menuSection =
+    dishesEnabled &&
+    (invalid ||
+      Object.values(dishLabels).some((l) =>
+        [l.scope, l.name, l.price, ...Object.values(l.criteria)].some(match),
+      ));
+  const showCounter =
+    countersEnabled &&
+    [
+      counterLabels.uk.kind,
+      counterLabels.en.kind,
+      'заправка',
+      'gas station',
+      'кава на азс',
+    ].some(match);
+  const showTime =
+    calendarEnabled &&
+    [
+      'пізно',
+      'відчинено',
+      'графік',
+      'hours',
+      'late',
+      'open',
+      ...Object.values(calendarLabels).flatMap((l) => [l.late, l.lateHint]),
+    ].some(match);
+  const visibleAmenities = amenitiesEnabled ? matchingAmenities(term) : [];
   const sections = groups
     .map((g, i) => ({
       ...g,
       Icon: icons[i],
-      items: g.options.filter(
-        (o) =>
-          match(g[lang]) ||
-          match(o.uk) ||
-          match(o.en) ||
-          (g.id === 'ingredients' &&
-            (/^(алерг|аллерг|неперенос|allerg|intoler)/.test(term) ||
-              (term.includes('лактоз') && o.uk.includes('лактоз')))),
-      ),
+      items: g.options
+        .filter((o) => showClassic(o.key))
+        .filter(
+          (o) =>
+            match(g[lang]) ||
+            match(o.uk) ||
+            match(o.en) ||
+            (g.id === 'ingredients' &&
+              (/^(алерг|аллерг|неперенос|allerg|intoler)/.test(term) ||
+                (term.includes('лактоз') && o.uk.includes('лактоз')))),
+        ),
     }))
     .filter((g) => g.items.length);
   return (
@@ -225,33 +311,89 @@ export function FilterSheet({
           </div>
         )}
         {!term && (
-          <>
-            <Choices available={available} value={value} update={update} />
-            <details
-              className="range-fold"
-              open={rangeOpen}
-              onToggle={(e) => showRange(e.currentTarget.open)}
-            >
-              <summary>
-                <Radius />
-                <span>
-                  {lang === 'uk' ? 'Бюджет і відстань' : 'Budget & distance'}
-                </span>
-                <small>
-                  {averageBillMinMinor || averageBillMaxMinor
-                    ? budgetText(value, copy)
-                    : ''}
-                  {radiusMeters
-                    ? (averageBillMinMinor || averageBillMaxMinor
-                        ? ' · '
-                        : '') + copy.length(radiusMeters)
-                    : ''}
-                </small>
-                <ChevronDown />
-              </summary>
-              <Controls value={value} update={update} point={point} />
-            </details>
-          </>
+          <Choices
+            illustrated
+            available={available}
+            value={value}
+            update={update}
+          />
+        )}
+        {menuSection && (
+          <DishFilter
+            value={value}
+            update={update}
+            raw={raw}
+            setRaw={setRaw}
+            invalid={invalid}
+            expandOnSearch={!!term}
+          />
+        )}
+        {!term && (
+          <details
+            className="range-fold"
+            open={rangeOpen}
+            onToggle={(e) => showRange(e.currentTarget.open)}
+          >
+            <summary>
+              <Radius />
+              <span>
+                {lang === 'uk' ? 'Бюджет і відстань' : 'Budget & distance'}
+              </span>
+              <small>
+                {averageBillMinMinor || averageBillMaxMinor
+                  ? budgetText(value, copy)
+                  : ''}
+                {radiusMeters
+                  ? (averageBillMinMinor || averageBillMaxMinor ? ' · ' : '') +
+                    copy.length(radiusMeters)
+                  : ''}
+              </small>
+              <ChevronDown />
+            </summary>
+            <Controls value={value} update={update} point={point} />
+          </details>
+        )}
+        {showCounter && (
+          <button
+            className="late-choice counter-choice"
+            type="button"
+            aria-pressed={!!value.stationFood}
+            onClick={() =>
+              update({ stationFood: value.stationFood ? undefined : true })
+            }
+          >
+            <Fuel aria-hidden="true" />
+            <span>
+              {counterLabels[lang].kind}
+              <small>{counterLabels[lang].hint}</small>
+            </span>
+            <i aria-hidden="true">{value.stationFood && <Check />}</i>
+          </button>
+        )}
+        {showTime && (
+          <button
+            type="button"
+            className="late-choice"
+            aria-pressed={!!value.lateOpen}
+            onClick={() =>
+              update({ lateOpen: value.lateOpen ? undefined : true })
+            }
+          >
+            <Clock3 />
+            <span>
+              {calendarLabels[lang].late}
+              <small>{calendarLabels[lang].lateHint}</small>
+            </span>
+            <i aria-hidden="true">{value.lateOpen && <Check />}</i>
+          </button>
+        )}
+        {!!visibleAmenities.length && (
+          <AmenityFilters
+            value={value.amenities}
+            update={update}
+            visible={visibleAmenities}
+            searching={!!term}
+          />
         )}
         {sections.map(({ id, Icon, items, ...g }) => {
           const open = !!term || expanded.includes(id);
@@ -324,9 +466,12 @@ export function FilterSheet({
                           ? 'exclude'
                           : '';
                       const action = id === 'ingredients' ? 'include' : mode;
-                      const n = preview.data?.data.filter((p) =>
-                        offers(p, value, o.key),
-                      ).length;
+                      const n =
+                        byDish || pendingChange
+                          ? undefined
+                          : preview.data?.data.filter((p) =>
+                              offers(p, value, o.key),
+                            ).length;
                       return (
                         <button
                           key={o.key}
@@ -357,19 +502,31 @@ export function FilterSheet({
             </section>
           );
         })}
-        {!sections.length && (
-          <p className="filter-note">
-            {lang === 'uk'
-              ? 'Такого фільтра немає. Спробуйте інше слово.'
-              : 'No matching filters. Try another word.'}
-          </p>
-        )}
+        {!showCounter &&
+          !showTime &&
+          !menuSection &&
+          !sections.length &&
+          !visibleAmenities.length && (
+            <p className="filter-note">
+              {lang === 'uk'
+                ? 'Такого фільтра немає. Спробуйте інше слово.'
+                : 'No matching filters. Try another word.'}
+            </p>
+          )}
       </div>
       <div className="actions">
         <button
           className="secondary"
           onClick={() => {
-            update(blank);
+            setRaw('');
+            update(
+              dishesEnabled ||
+                amenitiesEnabled ||
+                calendarEnabled ||
+                countersEnabled
+                ? { ...blank, origin: value.origin }
+                : blank,
+            );
             setMode('include');
             search('');
           }}
@@ -377,7 +534,12 @@ export function FilterSheet({
           <RotateCcw />
           {t.reset}
         </button>
-        <button className="primary" data-return="apply" onClick={submit}>
+        <button
+          className="primary"
+          disabled={invalid}
+          data-return="apply"
+          onClick={submit}
+        >
           {pending
             ? t.choose
             : count === undefined

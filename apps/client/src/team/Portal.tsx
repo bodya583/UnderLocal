@@ -1,3 +1,7 @@
+import { waitEnabled } from '../wait';
+import { OperatorPass } from '../loyaltyGate';
+import { ActivityPanel } from './ActivityPanel';
+import { WaitEditor } from './WaitEditor';
 import { options as featureOptions } from '@underlocal/contracts/fynway';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
@@ -31,6 +35,13 @@ const path = location.pathname,
 const key = path.split('/').at(-1)!;
 const root = '/owner/places';
 const role = staff ? 'team' : 'owner';
+const accessLost = new Set([
+  'SESSION_EXPIRED',
+  'AUTH_REQUIRED',
+  'CSRF_REJECTED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+]);
 type Place = { id: string; name: Form['name']; address: Form['address'] };
 type EventRow = {
   id: string;
@@ -90,6 +101,8 @@ export default function Portal() {
     [saved, success] = useState(false);
   const [register, signUp] = useState(false);
   const blocked = useRef(false);
+  const [interrupted, setInterrupted] = useState(false);
+  const retryCheck = useRef<() => void>(() => {});
   const title = staff
     ? w('Перевірка заявок', 'Review requests')
     : claim
@@ -100,16 +113,9 @@ export default function Portal() {
   useTitle(title);
   const back = staff ? '/team/places' : editing || claim ? root : '/';
   const fail = (e: Issue) => {
-    if (
-      [
-        'SESSION_EXPIRED',
-        'AUTH_REQUIRED',
-        'CSRF_REJECTED',
-        'FORBIDDEN',
-        'NOT_FOUND',
-      ].includes(e.code)
-    ) {
+    if (accessLost.has(e.code)) {
       blocked.current = true;
+      setInterrupted(false);
       edit(undefined);
       review(undefined);
       setHome(undefined);
@@ -150,7 +156,7 @@ export default function Portal() {
     let active = true,
       checking = false;
     const verify = async () => {
-      if (checking || document.hidden) return;
+      if (!active || checking || blocked.current || document.hidden) return;
       checking = true;
       try {
         const s = await read<Session>('session');
@@ -165,30 +171,40 @@ export default function Portal() {
             throw { code: 'FORBIDDEN' };
           if (active) setHome(data);
         }
+        if (active) setInterrupted(false);
       } catch (e) {
-        if (active)
+        if (!active) return;
+        const code = (e as Issue).code;
+        if (accessLost.has(code)) {
           fail({
             code:
-              (e as Issue).code === 'FORBIDDEN'
-                ? 'FORBIDDEN'
+              code === 'FORBIDDEN' || code === 'NOT_FOUND'
+                ? code
                 : 'SESSION_EXPIRED',
           });
+        } else {
+          // Keep the mounted editor in memory until the same account and grant are verified.
+          setInterrupted(true);
+        }
       } finally {
         checking = false;
       }
     };
+    retryCheck.current = verify;
+    window.addEventListener('online', verify);
     const timer = setInterval(verify, 6000);
     window.addEventListener('pageshow', verify);
     document.addEventListener('visibilitychange', verify);
     return () => {
       active = false;
       clearInterval(timer);
+      window.removeEventListener('online', verify);
       window.removeEventListener('pageshow', verify);
       document.removeEventListener('visibilitychange', verify);
     };
   }, [session]);
   async function send(url: string, body: unknown, next?: string) {
-    if (busy || blocked.current) return;
+    if (busy || interrupted || blocked.current) return;
     wait(true);
     error(undefined);
     success(false);
@@ -275,6 +291,15 @@ export default function Portal() {
               ? w('Мої заклади', 'My venues')
               : w('До пошуку', 'Back to search')}
         </a>
+        {interrupted && (
+          <div role="alert">
+            {w(
+              'Не вдалося перевірити доступ. Залиште вкладку відкритою, ми повторимо спробу.',
+              'Could not verify access. Keep this tab open while we retry.',
+            )}{' '}
+            <button onClick={() => retryCheck.current()}>{t.retry}</button>
+          </div>
+        )}
         {issue && (
           <div role="alert">
             {messages[issue.code] ??
@@ -282,9 +307,15 @@ export default function Portal() {
                 'Не вдалося виконати дію. Перевірте з’єднання.',
                 'Action failed. Check your connection.',
               )}{' '}
-            <button onClick={() => location.reload()}>
-              {w('Оновити', 'Reload')}
-            </button>
+            {editing && revision && issue.code !== 'VERSION_CONFLICT' ? (
+              <button onClick={() => error(undefined)}>
+                {w('Закрити', 'Dismiss')}
+              </button>
+            ) : (
+              <button onClick={() => location.reload()}>
+                {w('Оновити', 'Reload')}
+              </button>
+            )}
           </div>
         )}
         {saved && (
@@ -293,7 +324,11 @@ export default function Portal() {
             {w('Готово. Статус оновлено.', 'Done. Status updated.')}
           </p>
         )}
-        <fieldset className="portal-screen" disabled={busy} aria-busy={busy}>
+        <fieldset
+          className="portal-screen"
+          disabled={busy || interrupted}
+          aria-busy={busy || interrupted}
+        >
           {session &&
             !session.user &&
             (staff ? (
@@ -425,6 +460,7 @@ export default function Portal() {
             ))}
           {session?.user && revision && (
             <Edit
+              session={session}
               revision={revision}
               send={send}
               key={revision.latest?.id + ':' + revision.latest?.state}
@@ -597,7 +633,15 @@ function Dashboard({ home, send }: { home: Home; send: Send }) {
     </div>
   );
 }
-function Edit({ revision, send }: { revision: Revision; send: Send }) {
+function Edit({
+  revision,
+  send,
+  session,
+}: {
+  revision: Revision;
+  send: Send;
+  session: Session;
+}) {
   const w = useWords(),
     { t } = useCopy(),
     { latest, version, draft } = revision;
@@ -617,6 +661,17 @@ function Edit({ revision, send }: { revision: Revision; send: Send }) {
   return (
     <div className="dashboard">
       <h1>{draft.name.original}</h1>
+      <OperatorPass
+        place={key}
+        label={[draft.name.original, draft.address?.original]
+          .filter(Boolean)
+          .join(' · ')}
+        session={session}
+      />
+      <ActivityPanel place={key} />
+      {waitEnabled && (
+        <WaitEditor key={key} place={key} session={session} role="owner" />
+      )}
       {latest?.state === 'rejected' && (
         <p role="status">
           {w(
@@ -671,10 +726,15 @@ function Edit({ revision, send }: { revision: Revision; send: Send }) {
             <Fields tab={tab} demo owner value={value} onChange={change} />
             <div className="commit">
               <p>
-                {w(
-                  'Гості побачать зміни після перевірки й публікації.',
-                  'Guests see changes only after review and publication.',
-                )}
+                {waitEnabled
+                  ? w(
+                      'Зміни профілю, графіка й меню спочатку перевірить команда.',
+                      'Our team reviews profile, hours and menu changes before publication.',
+                    )
+                  : w(
+                      'Гості побачать зміни після перевірки й публікації.',
+                      'Guests see changes only after review and publication.',
+                    )}
               </p>
               <button
                 className="primary"
