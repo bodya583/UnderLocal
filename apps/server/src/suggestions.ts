@@ -2,7 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { PoolClient } from 'pg';
-import { normalize, uuid } from '@underlocal/contracts/fynway';
+import { citiesEnabled, assignCity, checkCity } from './cities.ts';
+import { pilot, normalize, uuid } from '@underlocal/contracts/fynway';
 import {
   decision,
   suggestion,
@@ -124,7 +125,8 @@ async function createDraft(
     ]);
     const { rows } =
       await db.query(`SELECT profile->'name'->>'original' AS name,profile->'address'->>'original' AS address
-      FROM place p JOIN revision r ON r.id IN (p.working,p.published)`);
+      FROM place p JOIN revision r ON r.id IN (p.working,p.published)
+      ${citiesEnabled ? "WHERE NOT EXISTS (SELECT FROM place_city c WHERE c.place_id=p.id AND c.city_id<>'zhytomyr')" : ''}`);
     if (
       rows.some(
         (r) =>
@@ -144,6 +146,11 @@ async function createDraft(
       address: text(s.address),
     });
     await db.query('INSERT INTO place(id,working) VALUES($1,$2)', [id, rev]);
+    if (citiesEnabled) {
+      // P15's new-place form explicitly collects an address in Zhytomyr.
+      await checkCity(db, id, pilot, d);
+      await assignCity(db, id, pilot);
+    }
     await saveRevision(db, id, rev, d);
     version = 1;
   } else {

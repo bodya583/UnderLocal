@@ -1,6 +1,21 @@
+import { cities, cityId } from './cities.js';
+import { opening } from './opening.js';
+import { kyivMinute, kyivInstant } from './calendar.js';
+import {
+  dishCategories,
+  searchesMenu,
+  normalize,
+  matchingItems,
+  requirements,
+  venueSelection,
+  type PublicItem,
+} from './dishes.js';
+export { normalize };
+import { amenitySelection, matchesAmenities } from './amenities.js';
 import { features, matchesFeatures } from './features.js';
 import { z } from 'zod';
 import {
+  minor,
   pagination,
   point,
   uuid,
@@ -37,10 +52,21 @@ export const categories = [
     order: 3,
   },
 ] as const;
-export const normalize = (s: string) =>
-  s.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
+
 export const searchSchema = z
   .strictObject({
+    cityId: cityId.optional(),
+    dishCategories: dishCategories.optional(),
+    dishQuery: z
+      .string()
+      .transform(normalize)
+      .pipe(z.string().max(80))
+      .optional(),
+    itemPriceMaxMinor: minor.nullable().optional(),
+    dishRequirements: requirements.optional(),
+    amenities: amenitySelection.optional(),
+    lateOpen: z.literal(true).optional(),
+    stationFood: z.literal(true).optional(),
     include: features.optional(),
     exclude: features.optional(),
     q: z.string().transform(normalize).pipe(z.string().max(80)).default(''),
@@ -53,6 +79,10 @@ export const searchSchema = z
     origin: point.nullable().default(null),
     page: pagination.page.default(1),
     pageSize: pagination.pageSize.default(50),
+  })
+  .refine((s) => !s.dishCategories || searchesMenu(s), {
+    path: ['dishCategories'],
+    message: 'DISH_REQUIRED',
   })
   .refine((s) => !s.include?.some((k) => s.exclude?.includes(k)), {
     path: ['exclude'],
@@ -102,28 +132,65 @@ export function distance(a: Point, b: Point) {
   return 12742000 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h))));
 }
 export function searchPublished(
-  places: PlaceDetail[],
+  places: (PlaceDetail & { menuItems?: PublicItem[] })[],
   s: Search,
   mode: 'demo' | 'live',
   catalogVersion: string,
   measure = distance,
+  now = Date.now(),
 ) {
+  const dish = searchesMenu(s);
+  const criteria = dish ? venueSelection(s) : s;
+  const zone = s.cityId ? cities[s.cityId].zone : undefined;
+  const date = s.lateOpen ? kyivMinute(now, zone)?.slice(0, 10) : undefined;
+  const tonight = date ? kyivInstant(date + 'T22:00', zone) : null;
   const matches = places
     .filter(
       (p) =>
-        matchesFeatures(p.features, s, p.dishFeatures) &&
+        (!s.cityId || p.cityId === s.cityId) &&
+        (!s.stationFood || p.counter?.kind === 'station-food') &&
+        (!s.lateOpen ||
+          (tonight !== null && opening(p, tonight) === 'opened')) &&
+        matchesAmenities(p.amenities, s.amenities, now) &&
+        matchesFeatures(p.features, criteria, p.dishFeatures) &&
         (!s.category || p.categoryKeys.includes(s.category)) &&
         (s.averageBillMaxMinor === null ||
           (p.averageBillMinor !== null &&
             p.averageBillMinor <= s.averageBillMaxMinor)) &&
         (!s.q ||
-          [p.name, p.address].some((t) =>
+          (p.counter &&
+            [
+              'азс',
+              'заправка',
+              'їжа на азс',
+              'кафе на азс',
+              'petrol station',
+              'gas station',
+              'station food',
+            ].includes(s.q)) ||
+          [
+            p.name,
+            p.address,
+            ...(p.counter?.host ? [p.counter.host.name] : []),
+          ].some((t) =>
             [t.original, t.translation].some(
               (v) => v && normalize(v).includes(s.q),
             ),
           )),
     )
-    .map((p) => ({ p, d: s.origin ? measure(s.origin, p.point) : null }))
+    .map((p) => ({
+      p,
+      matchedDishes: dish
+        ? matchingItems(
+            p.menuKind === 'structured' ? (p.menuItems ?? []) : [],
+            p.revisionId,
+            s,
+            now,
+          )
+        : undefined,
+      d: s.origin ? measure(s.origin, p.point) : null,
+    }))
+    .filter(({ matchedDishes }) => !matchedDishes || matchedDishes.length > 0)
     .filter(
       ({ d }) => s.radiusMeters === null || (d !== null && d <= s.radiusMeters),
     )
@@ -133,29 +200,35 @@ export function searchPublished(
         (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0),
     );
   const offset = (s.page - 1) * s.pageSize;
-  const data = matches.slice(offset, offset + s.pageSize).map(({ p, d }) =>
-    summary.parse({
-      id: p.id,
-      name: p.name,
-      address: p.address,
-      categoryKeys: p.categoryKeys,
-      ...(p.menuChoices ? { menuChoices: p.menuChoices } : {}),
-      ...(p.dishFeatures?.length ? { dishFeatures: p.dishFeatures } : {}),
-      ...(p.features?.length ? { features: p.features } : {}),
-      point: p.point,
-      averageBillMinor: p.averageBillMinor,
-      currency: p.currency,
-      distanceMeters: d === null ? null : Math.round(d),
-      temporaryClosed: p.temporaryClosed,
-      menuKind: p.menuKind,
-      checks: p.checks,
-    }),
-  );
+  const data = matches
+    .slice(offset, offset + s.pageSize)
+    .map(({ p, d, matchedDishes }) =>
+      summary.parse({
+        ...(p.cover ? { cover: p.cover } : {}),
+        ...(matchedDishes ? { matchedDishes } : {}),
+        id: p.id,
+        ...(p.cityId ? { cityId: p.cityId } : {}),
+        ...(p.counter ? { counter: p.counter } : {}),
+        name: p.name,
+        address: p.address,
+        categoryKeys: p.categoryKeys,
+        ...(p.menuChoices ? { menuChoices: p.menuChoices } : {}),
+        ...(p.dishFeatures?.length ? { dishFeatures: p.dishFeatures } : {}),
+        ...(p.features?.length ? { features: p.features } : {}),
+        point: p.point,
+        averageBillMinor: p.averageBillMinor,
+        currency: p.currency,
+        distanceMeters: d === null ? null : Math.round(d),
+        temporaryClosed: p.temporaryClosed,
+        menuKind: p.menuKind,
+        checks: p.checks,
+      }),
+    );
   return results.parse({
     data,
     meta: {
       mode,
-      catalogVersion,
+      catalogVersion: date ? catalogVersion + '-' + date : catalogVersion,
       page: s.page,
       pageSize: s.pageSize,
       total: matches.length,

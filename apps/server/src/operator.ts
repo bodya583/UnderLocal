@@ -1,14 +1,16 @@
 import { dishFeatures, profileFeatures } from './features.ts';
+import { migratePilot } from './cities.ts';
 import { insertShowcase } from './showcase.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { categories } from '@underlocal/contracts/fynway';
+import { pilotPlace } from '@underlocal/contracts/loyalty';
+import { categories, normalize } from '@underlocal/contracts/fynway';
 import {
   publishedFixtures,
   fixtureText as text,
   fixtureId,
 } from '@underlocal/contracts/demo';
-import { pool, mode } from './db.ts';
+import { pool, mode, countersEnabled } from './db.ts';
 import { saveRevision } from './revision.ts';
 
 const db = await pool.connect();
@@ -88,12 +90,32 @@ const showcasePoints: Record<string, { lat: number; lng: number }> = {
   '3': { lat: 50.25658, lng: 28.65671 },
   '4': { lat: 50.25041, lng: 28.6745 },
 };
-async function seed(expanded = false) {
+async function requireLocalDemo() {
   const target = await db.query(
-    "SELECT 1 FROM catalogue WHERE mode='demo' AND current_database() LIKE 'fynway_demo%'",
+    "SELECT 1 FROM catalogue WHERE mode='demo' AND starts_with(current_database(),'fynway_demo')",
   );
   if (!target.rowCount || mode !== 'demo' || process.env.PGHOST !== '127.0.0.1')
     throw Error('Demo target required');
+}
+async function purgeMedia() {
+  await requireLocalDemo();
+  // Validate references in a new statement after waiting for any draft writers.
+  const { rows } =
+    await db.query(`SELECT id FROM photo_asset WHERE deleted_at IS NULL
+    AND coalesce(reviewed_at,created_at)<now()-interval '30 days'
+    ORDER BY id FOR UPDATE`);
+  const result = await db.query(
+    `UPDATE photo_asset a SET status='expired',deleted_at=now(),
+     preview=NULL,picture=NULL,alt=NULL,rights=NULL
+    WHERE a.id=ANY($1::uuid[]) AND a.deleted_at IS NULL AND NOT EXISTS(
+      SELECT 1 FROM place p JOIN revision r ON r.id IN (p.working,p.published)
+      WHERE p.id=a.place_id AND (r.profile->'photoIds') ? a.id::text)`,
+    [rows.map((r) => r.id)],
+  );
+  console.log('Expired unlinked photos:', result.rowCount);
+}
+async function seed(expanded = false) {
+  await requireLocalDemo();
   let changed = false;
   for (const { place: p, menu: m } of publishedFixtures()) {
     const n = p.id.slice(-1);
@@ -194,11 +216,65 @@ async function seed(expanded = false) {
   if (changed) await db.query('UPDATE catalogue SET version=version+1');
   console.log(changed ? 'Saved synthetic places' : 'No changes');
 }
+// Deliberately not an HTTP endpoint. Approval is bound to one current P12
+// grant and to the selected test profile, never to a reusable login string.
+async function prepareLoyalty() {
+  await requireLocalDemo();
+  if (process.env.FYNWAY_SPRINT_HOST) throw Error();
+  if (process.argv[2] === 'purge-loyalty') {
+    const removed = await db.query(
+      "DELETE FROM loyalty_card WHERE least(closed,expires)<=now()-interval '720 hours'",
+    );
+    console.log('Expired test records removed:', removed.rowCount);
+    return;
+  }
+  const [guest, owner, number] = process.argv.slice(3);
+  if (
+    !guest ||
+    !owner ||
+    !['13', '14'].includes(number) ||
+    process.argv.length !== 6
+  )
+    throw Error();
+  const place = pilotPlace.parse('10000000-0000-4000-8000-0000000000' + number);
+  const row = (
+    await db.query(
+      `SELECT g.id AS guest,m.id AS grant_id FROM guest_user g
+ JOIN owner_user o ON o.login=$2 AND o.active
+ JOIN membership m ON m.applicant=o.id AND m.revoked IS NULL AND m.place_id=$3
+ JOIN public_place p ON p.id=m.place_id
+ WHERE g.login=$1 AND g.active FOR SHARE OF m,g`,
+      [normalize(guest), normalize(owner), place],
+    )
+  ).rows[0];
+  if (!row) throw Error();
+  await db.query(
+    'INSERT INTO loyalty_tester VALUES($1,$2) ON CONFLICT DO NOTHING',
+    [row.guest, place],
+  );
+  await db.query(
+    'INSERT INTO loyalty_operator VALUES($1) ON CONFLICT DO NOTHING',
+    [row.grant_id],
+  );
+  console.log('Test access prepared for showcase venue', number);
+}
 try {
   await db.query('BEGIN');
   await db.query('SELECT pg_advisory_xact_lock(542392)');
   if (process.argv[2] === 'migrate') await migrate();
-  else if (process.argv[2] === 'showcase') await seed(true);
+  else if (['loyalty-pilot', 'purge-loyalty'].includes(process.argv[2]))
+    await prepareLoyalty();
+  else if (['counter-samples', 'counter-hide-host'].includes(process.argv[2])) {
+    await requireLocalDemo();
+    if (!countersEnabled) throw Error('Local opt-in required');
+    const { prepareCounters } = await import('./counterSamples.ts');
+    await prepareCounters(db, process.argv[2] === 'counter-hide-host');
+  } else if (['city-map', 'city-unmap'].includes(process.argv[2])) {
+    await requireLocalDemo();
+    if (process.env.FYNWAY_SPRINT_HOST) throw Error();
+    await migratePilot(db, process.argv[2] === 'city-unmap');
+  } else if (process.argv[2] === 'showcase') await seed(true);
+  else if (process.argv[2] === 'purge-media') await purgeMedia();
   else if (process.argv[2] === 'seed') await seed();
   else if (process.argv[2] === 'purge-notes' && mode === 'demo') {
     await db.query(

@@ -1,3 +1,7 @@
+import { cityId } from './cities.js';
+import { calendar, interval } from './calendar.js';
+import { amenityFacts } from './amenities.js';
+import { declaration } from './dishes.js';
 import { features, itemFeatures } from './features.js';
 import { z } from 'zod';
 
@@ -28,7 +32,17 @@ export const textOf = (limit: number) =>
   });
 const title = textOf(140);
 export type Text = z.infer<typeof title>;
-export const media = z.strictObject({ assetKey: categoryKey, alt: title });
+export const legacyMedia = z.strictObject({
+  assetKey: categoryKey,
+  alt: title,
+});
+export const reviewedPhoto = legacyMedia.extend({
+  assetId: uuid,
+  width: z.int().positive().max(1440),
+  height: z.int().positive().max(1440),
+});
+export type ReviewedPhoto = z.infer<typeof reviewedPhoto>;
+export const media = z.union([legacyMedia, reviewedPhoto]);
 export const minor = z.int().nonnegative().max(2147483647);
 export function parsePrice(value: string) {
   const m = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
@@ -38,14 +52,6 @@ export function parsePrice(value: string) {
   );
   return result.success ? result.data : null;
 }
-const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-const interval = z
-  .strictObject({
-    start: clock,
-    end: clock,
-    endDayOffset: z.union([z.literal(0), z.literal(1)]),
-  })
-  .refine((i) => (i.endDayOffset ? i.end <= i.start : i.end > i.start));
 const day = z
   .strictObject({
     weekday: z.int().min(1).max(7),
@@ -72,6 +78,7 @@ export const hours = z
   }, 'OVERLAP');
 export const menuKind = z.enum(['none', 'photo', 'structured']);
 export const item = z.strictObject({
+  declaration: declaration.optional(),
   features: itemFeatures.optional(),
   id: uuid,
   name: title,
@@ -109,7 +116,29 @@ export const checks = z.strictObject({
   hoursAt: instant.nullable(),
   menuAt: instant.nullable(),
 });
+export const dishMatch = item
+  .pick({
+    id: true,
+    name: true,
+    priceMinor: true,
+    declaration: true,
+    features: true,
+  })
+  .extend({ revisionId: uuid });
+export type DishMatch = z.infer<typeof dishMatch>;
+// A station is only an optional location hint. A counter is a full place.
+export const foodCounter = z.strictObject({
+  kind: z.literal('station-food'),
+  host: z
+    .strictObject({ name: title, nonstop: z.boolean(), checkedAt: instant })
+    .optional(),
+});
+export type FoodCounter = z.infer<typeof foodCounter>;
 export const summary = z.strictObject({
+  counter: foodCounter.optional(),
+  cityId: cityId.optional(),
+  cover: reviewedPhoto.optional(),
+  matchedDishes: z.array(dishMatch).min(1).max(300).optional(),
   menuChoices: z
     .array(z.enum(['breakfast', 'fastfood']))
     .max(2)
@@ -142,7 +171,43 @@ export const website = z
       return false;
     }
   });
+// Only canonical HTTPS destinations without user data, parameters or fragments.
+// The server also requires an exact, place-specific match in the reviewed list.
+export const destinationUrl = z
+  .string()
+  .max(512)
+  .refine((value) => {
+    try {
+      const u = new URL(value);
+      return (
+        u.protocol === 'https:' &&
+        u.origin + u.pathname === value &&
+        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,63}$/.test(
+          u.hostname,
+        ) &&
+        !u.port &&
+        !u.hostname.split('.').some((part) => part.startsWith('xn--')) &&
+        /^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\/?)?$/.test(u.pathname)
+      );
+    } catch {
+      return false;
+    }
+  });
+export const orderDestination = z.strictObject({
+  action: z.enum(['pickup', 'delivery']),
+  provider: nonempty.max(60).regex(/^[\p{L}\p{M}\p{N} .&'’_-]+$/u),
+  url: destinationUrl,
+});
+export type OrderDestination = z.infer<typeof orderDestination>;
+export const menuAccess = z.strictObject({
+  url: destinationUrl,
+  orders: z.array(orderDestination).max(2),
+});
+export type MenuAccess = z.infer<typeof menuAccess>;
 export const detail = summary.extend({
+  calendar: calendar.optional(),
+  menuAccess: menuAccess.optional(),
+  amenities: amenityFacts.optional(),
   distanceMeters: z.null(),
   description: textOf(2000).nullable(),
   kind: title.nullable(),

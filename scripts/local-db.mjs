@@ -4,7 +4,10 @@ import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-const name = 'fynway-demo-pg17';
+const live = process.argv[2] === 'init-live';
+const name = live ? 'fynway-live-pg17' : 'fynway-demo-pg17';
+const dbName = live ? 'fynway_live' : 'fynway_demo';
+const config = live ? '.env.live' : '.env';
 const folder = join(process.env.LOCALAPPDATA || homedir(), '.fynway');
 const docker = (args, options = {}) =>
   execFileSync('docker', args, {
@@ -61,18 +64,33 @@ if (process.argv[2] === 'restore-test') {
   if (admin(copy, sql) !== admin('fynway_demo', sql))
     throw Error('Restore mismatch');
   console.log('Backup and restore verified', copy);
-} else if (process.argv[2] === 'init') {
-  if (existsSync('.env'))
-    throw Error('Existing .env. Configure manually or use another checkout.');
+} else if (process.argv[2] === 'init' || live) {
+  if (existsSync(config) || existsSync(config + '.migrate'))
+    throw Error('Existing ' + config + ' configuration. No changes made.');
   mkdirSync(folder, { recursive: true, mode: 0o700 });
-  const port = '54439';
+  const port = live ? '54440' : '54439';
   const opts = { env: { ...process.env, POSTGRES_PASSWORD: secret() } };
+  if (
+    live &&
+    docker(['volume', 'ls', '--format', '{{.Name}}'])
+      .split(/\r?\n/)
+      .includes('fynway-live-pg17-data')
+  )
+    throw Error(
+      'Live volume already exists. Reuse the original container and configuration.',
+    );
   docker(
     [
       'run',
       '-d',
       '--name',
       name,
+      ...(live
+        ? [
+            '--mount',
+            'type=volume,source=fynway-live-pg17-data,target=/var/lib/postgresql/data',
+          ]
+        : []),
       '-p',
       '127.0.0.1:' + port + ':5432',
       '-e',
@@ -100,18 +118,18 @@ if (process.argv[2] === 'restore-test') {
     'postgres',
     `CREATE ROLE fynway_owner LOGIN PASSWORD '${owner}';
 CREATE ROLE fynway_app LOGIN PASSWORD '${app}';
-CREATE DATABASE fynway_demo OWNER fynway_owner;
-REVOKE ALL ON DATABASE fynway_demo FROM public;
-GRANT CONNECT ON DATABASE fynway_demo TO fynway_app;`,
+CREATE DATABASE ${dbName} OWNER fynway_owner;
+REVOKE ALL ON DATABASE ${dbName} FROM public;
+GRANT CONNECT ON DATABASE ${dbName} TO fynway_app;`,
   );
   for (const [role, password, file] of [
-    ['fynway_owner', owner, '.env.migrate'],
-    ['fynway_app', app, '.env'],
+    ['fynway_owner', owner, config + '.migrate'],
+    ['fynway_app', app, config],
   ]) {
     const pass = join(folder, role + '-' + Date.now() + '.conf');
     writeFileSync(
       pass,
-      '127.0.0.1:' + port + ':fynway_demo:' + role + ':' + password + '\n',
+      '127.0.0.1:' + port + ':' + dbName + ':' + role + ':' + password + '\n',
       { mode: 0o600, flag: 'wx' },
     );
     writeFileSync(
@@ -119,14 +137,16 @@ GRANT CONNECT ON DATABASE fynway_demo TO fynway_app;`,
       `PGHOST=127.0.0.1
 PGPORT=${port}
 PGUSER=${role}
-PGDATABASE=fynway_demo
+PGDATABASE=${dbName}
 PGPASSFILE='${pass}'
-FYNWAY_MODE=demo
-`,
+FYNWAY_MODE=${live ? 'live' : 'demo'}
+${live ? 'SITE_PORT=4180\n' : ''}`,
       { flag: 'wx' },
     );
   }
   console.log(
-    'Local database initialized. Run db:migrate then db:seed explicitly.',
+    live
+      ? 'Private live database initialized. Run pnpm live:migrate.'
+      : 'Local database initialized. Run db:migrate then db:seed explicitly.',
   );
-} else throw Error('Use init or restore-test');
+} else throw Error('Use init, init-live or restore-test');

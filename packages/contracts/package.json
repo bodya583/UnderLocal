@@ -5,6 +5,14 @@
   "exports": {
     ".": "./dist/index.js",
     "./fynway": "./dist/fynway.js",
+    "./subscription": "./dist/subscription.js",
+    "./notices": "./dist/notices.js",
+    "./loyalty": "./dist/loyalty.js",
+    "./discovery": "./dist/discovery.js",
+    "./promotion": "./dist/promotion.js",
+    "./activity": "./dist/activity.js",
+    "./wait": "./dist/wait.js",
+    "./reviews": "./dist/reviews.js",
     "./editor": "./dist/private.js",
     "./suggestions": "./dist/suggestions.js",
     "./demo": "./dist/demo.js"

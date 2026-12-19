@@ -1,3 +1,12 @@
+import { manageTrails, trailsEnabled } from './trails.ts';
+import { loyaltyEnabled, loyalty } from './loyalty.ts';
+import { simulationEnabled, simulate } from './subscription.ts';
+import { promotionsEnabled, managePromotion } from './promotion.ts';
+import { activityEnabled, ownerActivity } from './activity.ts';
+import { waitEnabled, manageWait } from './wait.ts';
+import { reviewsEnabled, reviews } from './reviews.ts';
+import { mediaEnabled, mountPhotoInbox } from './media.ts';
+import { photoType } from './photoProcessing.ts';
 import { sprintHost, sprintLogin } from './sprint.ts';
 import express, { type Request, type Response } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
@@ -12,6 +21,7 @@ import { ownership } from './ownership.ts';
 import { mode, atomic, Fault } from './db.ts';
 import { inbox } from './suggestions.ts';
 import { edit } from './edit.ts';
+import { intake } from './intake.ts';
 const site = new URL(process.env.APP_ORIGIN ?? 'http://127.0.0.1:5173');
 const secure = site.protocol === 'https:';
 if (
@@ -60,7 +70,15 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
       req.get('X-CSRF-Token') !== s.csrf
     )
       throw new Fault(403, 'CSRF_REJECTED');
-    if (!req.is('application/json')) throw new Fault(415, 'UNSUPPORTED_MEDIA');
+    const upload =
+      role === 'team' &&
+      mediaEnabled &&
+      req.method === 'POST' &&
+      /^\/media\/[0-9a-f-]+\/upload$/i.test(req.path);
+    if (
+      upload ? !photoType(req.get('content-type')) : !req.is('application/json')
+    )
+      throw new Fault(415, 'UNSUPPORTED_MEDIA');
   }
   async function issue(db: PoolClient, member: string | null) {
     const token = fresh(),
@@ -200,10 +218,15 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
       if (req.method !== 'GET' && req.method !== 'HEAD') check(req, s);
       // Background revocation checks must not keep an idle session alive.
       if (!(
-        role === 'owner' &&
         req.method === 'GET' &&
-        req.path === '/claims' &&
-        req.query.poll === '1'
+        ((role === 'owner' &&
+          req.path === '/claims' &&
+          req.query.poll === '1') ||
+          (simulationEnabled &&
+            role === 'team' &&
+            req.path === '/subscription-simulator') ||
+          (loyaltyEnabled && req.path.startsWith('/loyalty/')) ||
+          (waitEnabled && req.path.startsWith('/waits/')))
       ))
         await db.query(
           `UPDATE ${role}_session SET idle=now()+interval '30 minutes' WHERE digest=$1`,
@@ -237,6 +260,118 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
   team.use((req, res, next) =>
     req.method === 'GET' ? next() : writes(req, res, next),
   );
+  if (activityEnabled && role === 'owner') {
+    team.get('/activity/:id', async (req, res) => {
+      const data = await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.active || !s.member || s.member !== res.locals.actor)
+          throw new Fault(401, 'SESSION_EXPIRED');
+        return ownerActivity(db, s.member, req);
+      });
+      res.json({ data });
+    });
+  }
+  if (trailsEnabled && role === 'team') {
+    team.all('/trails', small, async (req, res) => {
+      if (req.method !== 'GET' && req.method !== 'POST')
+        throw new Fault(404, 'NOT_FOUND');
+      const data = await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.active || !s.member || s.member !== res.locals.actor)
+          throw new Fault(401, 'SESSION_EXPIRED');
+        if (req.method === 'POST') check(req, s);
+        return manageTrails(db, req, s.member);
+      });
+      res.json({ data });
+    });
+  }
+  if (simulationEnabled && role === 'team') {
+    team.all('/subscription-simulator', small, async (req, res) => {
+      if (req.method !== 'GET' && req.method !== 'POST')
+        throw new Fault(404, 'NOT_FOUND');
+      const data = await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.active || !s.member || s.member !== res.locals.actor)
+          throw new Fault(401, 'SESSION_EXPIRED');
+        if (req.method === 'POST') check(req, s);
+        return simulate(db, req, s.member);
+      });
+      res.json({ data });
+    });
+  }
+  if (promotionsEnabled && role === 'team') {
+    team.all('/promotions/:id', small, async (req, res) => {
+      if (req.method !== 'GET' && req.method !== 'POST')
+        throw new Fault(404, 'NOT_FOUND');
+      const data = await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.active || !s.member || s.member !== res.locals.actor)
+          throw new Fault(401, 'SESSION_EXPIRED');
+        if (req.method === 'POST') check(req, s);
+        return managePromotion(db, req, s.member);
+      });
+      res.json({ data });
+    });
+  }
+  if (loyaltyEnabled && role !== 'team') {
+    team.all('/loyalty/:id', throttle(45), small, async (req, res) => {
+      if (req.method !== 'POST' && req.method !== 'GET')
+        throw new Fault(404, 'NOT_FOUND');
+      const data = await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.active || !s.member || s.member !== res.locals.actor)
+          throw new Fault(401, 'SESSION_EXPIRED');
+        if (req.method === 'POST') check(req, s);
+        // A read must belong to the same signed-in tab as the displayed card.
+        if (req.method === 'GET' && req.get('X-CSRF-Token') !== s.csrf)
+          throw new Fault(403, 'CSRF_REJECTED');
+        return loyalty(db, req, role, s.member);
+      });
+      res.json({ data });
+    });
+  }
+  if (waitEnabled && role !== 'guest') {
+    team.all('/waits/:id', small, async (req, res) => {
+      if (req.method !== 'GET' && req.method !== 'POST')
+        throw new Fault(404, 'NOT_FOUND');
+      const data = await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.active || !s.member || s.member !== res.locals.actor)
+          throw new Fault(401, 'SESSION_EXPIRED');
+        if (req.method === 'POST') check(req, s);
+        return manageWait(db, req, role, s.member);
+      });
+      res.json({ data });
+    });
+  }
+  if (reviewsEnabled && role !== 'owner') {
+    team.all(
+      role === 'team' ? '/reviews' : '/reviews/:place',
+      small,
+      async (req, res) => {
+        const data = await atomic(async (db) => {
+          const s = await current(db, req);
+          if (!s?.active || !s.member || s.member !== res.locals.actor)
+            throw new Fault(401, 'SESSION_EXPIRED');
+          if (req.method !== 'GET') check(req, s);
+          const cookies = parseCookie(req.headers.cookie ?? '');
+          const other = (key: string) => {
+            const raw = cookies[baseName + '-' + key];
+            return raw ? digest(raw) : null;
+          };
+          return reviews(
+            db,
+            s.member,
+            req,
+            role === 'team'
+              ? { guest: other('guest'), owner: other('owner') }
+              : undefined,
+          );
+        });
+        res.json({ data });
+      },
+    );
+  }
   if (role === 'guest') {
     team.post('/delete', small, throttle(6, 900000), async (req, res) => {
       await atomic(async (db) => {
@@ -270,9 +405,17 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
     team.use((_req, _res, next) => next(new Fault(404, 'NOT_FOUND')));
     return team;
   }
+  if (role === 'team' && mediaEnabled)
+    mountPhotoInbox(team, async (db, req, actor) => {
+      const s = await current(db, req);
+      if (!s?.active || !s.member || s.member !== actor)
+        throw new Fault(401, 'SESSION_EXPIRED');
+      check(req, s);
+    });
   team.use(express.json({ limit: '512kb' }));
   team.all(
     [
+      ...(role === 'team' && mode === 'live' ? ['/intake'] : []),
       '/places',
       '/places/:id',
       '/places/:id/:action',
@@ -290,6 +433,8 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
         if (!s?.member || s.member !== res.locals.actor || !s.active)
           throw new Fault(401, 'SESSION_EXPIRED');
         if (req.method !== 'GET') check(req, s);
+        if (role === 'team' && req.path.replace(/\/$/, '') === '/intake')
+          return intake(db, req, s.member);
         if (role === 'team' && req.path.startsWith('/suggestions'))
           return inbox(db, req, s.member);
         if (role === 'team' && req.path.startsWith('/places'))

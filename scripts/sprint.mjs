@@ -122,6 +122,8 @@ Object.assign(process.env, {
   SERVE_CLIENT: '1',
   NODE_ENV: 'production',
   FYNWAY_GUEST_ACCOUNTS: '1',
+  FYNWAY_AMENITIES: process.env.FYNWAY_AMENITIES ?? '1',
+  FYNWAY_DISH_SEARCH: process.env.FYNWAY_DISH_SEARCH ?? '1',
 });
 console.log('Local Wi-Fi only. Use only the sample profile in ' + access);
 await import('../apps/server/dist/index.js');

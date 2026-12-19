@@ -1,20 +1,106 @@
+import { routingEnabled } from './routing.ts';
+import { trailsEnabled } from './trails.ts';
+import { citiesEnabled } from './cities.ts';
+import { mountIndexing } from './indexing.ts';
+import { noticesEnabled } from './notices.ts';
+import { loyaltyEnabled } from './loyalty.ts';
+import { mode, countersEnabled } from './db.ts';
+import { simulationEnabled } from './subscription.ts';
+import { promotionsEnabled } from './promotion.ts';
+import { activityEnabled, collecting } from './activity.ts';
+import { waitEnabled } from './wait.ts';
+import { reviewsEnabled } from './reviews.ts';
+import { calendarEnabled } from './calendar.ts';
+import { mediaEnabled } from './media.ts';
+import { amenitiesEnabled } from './amenities.ts';
+import { dishesEnabled } from './dishes.ts';
 import { mountOffline, offlineEnabled } from './pwa.ts';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+
+// Start downloading the discovery route alongside the entry module. Only
+// follow static imports, never the map, place details or staff tools.
+function discoveryHints(dir: string) {
+  const file = join(dir, '.vite', 'manifest.json');
+  if (!existsSync(file)) return '';
+  const chunks: Record<
+    string,
+    {
+      file: string;
+      name?: string;
+      imports?: string[];
+      dynamicImports?: string[];
+      css?: string[];
+    }
+  > = JSON.parse(readFileSync(file, 'utf8'));
+  const visited = new Set<string>();
+  const hints = new Set<string>();
+  function visit(key: string, preload: boolean) {
+    const chunk = chunks[key];
+    if (!chunk || visited.has(key)) return;
+    visited.add(key);
+    if (preload) {
+      hints.add(`<link rel="modulepreload" crossorigin href="/${chunk.file}">`);
+      for (const css of chunk.css ?? [])
+        hints.add(`<link rel="preload" as="style" crossorigin href="/${css}">`);
+    }
+    for (const dependency of chunk.imports ?? []) visit(dependency, preload);
+  }
+  // Vite already adds the entry's own dependencies to index.html.
+  visit('index.html', false);
+  // Rollup can key dynamic entries by source path or by a generated chunk ID.
+  const discovery = chunks['index.html']?.dynamicImports?.find(
+    (key) => chunks[key]?.name === 'App',
+  );
+  if (discovery) visit(discovery, true);
+  return [...hints].join('');
+}
 
 export function mountSite(app: express.Express) {
   const dir = fileURLToPath(new URL('../../client/dist/', import.meta.url));
   const entry = join(dir, 'index.html');
   if (!existsSync(entry)) throw Error('Build client first');
-  mountOffline(app, dir);
+  if (mode === 'live') {
+    // The separate Kyiv example must never render on public deployments.
+    app.get(
+      ['/catalog', '/venues/:slug', '/login', '/favorites'],
+      (req, res) => {
+        res
+          .set('Cache-Control', 'no-store')
+          .redirect(
+            req.path.replace(/\/$/, '').toLowerCase() === '/favorites'
+              ? '/saved'
+              : '/explore?view=list',
+          );
+      },
+    );
+  }
+  const discovery = discoveryHints(dir);
+  mountOffline(app, dir, noticesEnabled);
+  const indexing = mountIndexing(app, dir);
   app.get('/favicon.ico', (_req, res) =>
     res.redirect('/fynway-pin-app-icon.svg'),
   );
+  const assets = join(dir, 'assets');
+  const built = new Set(readdirSync(assets));
+  app.get(/^\/assets\/([\w.-]+\.(?:js|css))$/, (req, res, next) => {
+    const name = req.params[0];
+    if (!built.has(name)) return next();
+    res.vary('Accept-Encoding');
+    if (req.get('Range') || !req.get('Accept-Encoding')) return next();
+    const encoding = req.acceptsEncodings('br', 'gzip', 'identity');
+    if (encoding !== 'br' && encoding !== 'gzip') return next();
+    const file = name + (encoding === 'br' ? '.br' : '.gz');
+    if (!built.has(file)) return next();
+    res.type(name.endsWith('.css') ? 'css' : 'js');
+    res.set('Content-Encoding', encoding);
+    res.sendFile(join(assets, file), { immutable: true, maxAge: '1y' });
+  });
   app.use(
     '/assets',
-    express.static(join(dir, 'assets'), {
+    express.static(assets, {
       immutable: true,
       maxAge: '1y',
       index: false,
@@ -36,14 +122,58 @@ export function mountSite(app: express.Express) {
     if (
       offlineEnabled &&
       /^\/(?:explore|saved|places\/[^/]+(?:\/menu)?)?$/.test(req.path)
-    )
+    ) {
       tags +=
         '<link rel="manifest" href="/fynway.webmanifest"><meta name="fynway-offline" content="1">';
-    if (tags)
-      res
-        .type('html')
-        .send(readFileSync(entry, 'utf8').replace('<head>', '<head>' + tags));
-    else res.sendFile(entry);
+      if (noticesEnabled)
+        tags += '<meta name="fynway-notifications" content="local">';
+    }
+    if (routingEnabled)
+      tags += '<meta name="fynway-routing" content="local-ors">';
+    if (trailsEnabled) tags += '<meta name="fynway-trails" content="local">';
+    if (countersEnabled)
+      tags += '<meta name="fynway-station-food" content="local">';
+    if (citiesEnabled) tags += '<meta name="fynway-cities" content="local">';
+    if (activityEnabled && req.path.startsWith('/owner/places/'))
+      tags += '<meta name="fynway-activity" content="report">';
+    if (
+      collecting &&
+      /^\/(?:explore|saved|places\/[^/]+(?:\/menu)?)?$/.test(req.path)
+    )
+      tags += '<meta name="fynway-activity" content="consent">';
+    if (simulationEnabled && req.path === '/team/places')
+      tags += '<meta name="fynway-subscription-simulator" content="1">';
+    if (
+      mode === 'demo' &&
+      !process.env.FYNWAY_SPRINT_HOST &&
+      process.env.FYNWAY_DISCOVERY === '1' &&
+      ['/', '/explore', '/saved'].includes(req.path)
+    )
+      tags += '<meta name="fynway-discovery" content="1">';
+    if (
+      loyaltyEnabled &&
+      /^\/(?:explore|saved|places\/[^/]+(?:\/menu)?|owner\/places\/[^/]+)?$/.test(
+        req.path,
+      )
+    )
+      tags += '<meta name="fynway-loyalty" content="1">';
+    if (promotionsEnabled)
+      tags += '<meta name="fynway-promotions" content="1">';
+    if (waitEnabled) tags += '<meta name="fynway-wait" content="1">';
+    if (reviewsEnabled) tags += '<meta name="fynway-reviews" content="1">';
+    if (calendarEnabled) tags += '<meta name="fynway-calendar" content="1">';
+    if (mediaEnabled) tags += '<meta name="fynway-media" content="1">';
+    if (amenitiesEnabled) tags += '<meta name="fynway-amenities" content="1">';
+    if (dishesEnabled) tags += '<meta name="fynway-dishes" content="1">';
+    const indexPage = indexing?.matches(req) && req.path.startsWith('/places/');
+    if (['/', '/explore', '/saved'].includes(req.path)) tags += discovery;
+    if (!tags && !indexPage) return res.sendFile(entry);
+    const html = readFileSync(entry, 'utf8').replace(
+      '</head>',
+      tags + '</head>',
+    );
+    if (indexing && indexPage) return indexing.serve(req, res, html);
+    res.type('html').send(html);
   });
 }
 export const headers: express.RequestHandler = (_req, res, next) => {
@@ -65,6 +195,7 @@ export const headers: express.RequestHandler = (_req, res, next) => {
       "form-action 'self'",
       "frame-ancestors 'none'",
     ].join('; '),
+    'X-Robots-Tag': 'noindex',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',

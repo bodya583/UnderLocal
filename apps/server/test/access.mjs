@@ -73,6 +73,8 @@ const child = spawn(process.execPath, ['apps/server/dist/index.js'], {
   env: {
     ...env('.env'),
     FYNWAY_SUGGESTIONS: '1',
+    FYNWAY_LOYALTY: process.env.TEST_P28 === '1' ? '1' : '0',
+    FYNWAY_REVIEWS: process.env.TEST_P22 === '1' ? '1' : '0',
     ...(checkReports ? { SERVE_CLIENT: '1' } : {}),
   },
   windowsHide: true,
@@ -127,8 +129,23 @@ const sign = async (name = login) => {
   await call(path, 401, 'GET', undefined, before);
   return jar;
 };
-try {
+async function verify() {
   await once(child.stdout, 'data', { signal: AbortSignal.timeout(6000) });
+  if (process.env.TEST_P28 === '1') {
+    const operator = (...args) =>
+      execFileSync(
+        process.execPath,
+        ['apps/server/dist/operator.js', ...args],
+        { env: env('.env.migrate') },
+      );
+    operator('showcase');
+    return (await import('./loyalty.mjs')).loyaltyPilot({
+      call,
+      team: await sign(),
+      operator,
+      sql,
+    });
+  }
   for (const [url, m] of [
     [path, 'GET'],
     [one, 'GET'],
@@ -156,6 +173,8 @@ try {
     (await call(url, 200, 'GET', undefined, jar)).data;
   const send = async (url, data, status = 200, m = 'POST', jar = a) =>
     (await call(url, status, m, data, jar)).data;
+  if (process.env.TEST_P22 === '1')
+    await (await import('./reviews.mjs')).reviewPilot({ call, a, b, id });
   await call(path, 403, 'POST', {}, a, 'http://127.0.0.1:9999');
   await call(path, 403, 'POST', {}, { cookie: a.cookie });
   assert.equal((await get(path)).length, process.env.TEST_UI ? 7 : 6);
@@ -305,6 +324,9 @@ try {
       await import('../../../tests/offline.mjs')
     ).offlineFlow(env('.env'), sql, fixtureId);
   console.log('A1–A8 and synthetic A9 transitions passed. Isolated DB', db);
+}
+try {
+  await verify();
 } finally {
   child.kill();
 }

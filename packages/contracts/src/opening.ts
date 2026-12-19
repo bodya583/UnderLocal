@@ -1,3 +1,4 @@
+import { effectiveHours, kyivMinute } from './calendar.js';
 import { point, type PlaceDetail, type Point } from './models.js';
 export function directions(destination: Point, mode: 'live' | 'demo') {
   if (mode !== 'live' || !point.safeParse(destination).success) return null;
@@ -9,37 +10,25 @@ export function directions(destination: Point, mode: 'live' | 'demo') {
     })
   );
 }
-export function opening(
-  p: Pick<PlaceDetail, 'hours' | 'temporaryClosed'>,
-  at: number,
-) {
+type Schedule = Pick<PlaceDetail, 'hours' | 'temporaryClosed' | 'calendar'> &
+  Partial<Pick<PlaceDetail, 'checks' | 'zone'>>;
+export function opening(p: Schedule, at: number) {
   if (p.temporaryClosed) return 'temporary';
-  try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      weekday: 'short',
-      timeZone: 'Europe/Kyiv',
-      hourCycle: 'h23',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).formatToParts(at);
-    const part = (name: string) => parts.find((p) => p.type === name)?.value;
-    const day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(
-      part('weekday')!,
-    );
-    const time = part('hour') + ':' + part('minute');
-    const today = p.hours.find((d) => d.weekday === day + 1)!;
-    const before = p.hours.find((d) => d.weekday === (day || 7))!;
-    if (
-      today.intervals.some(
-        (i) => time >= i.start && (i.endDayOffset || time < i.end),
-      ) ||
-      before.intervals.some((i) => i.endDayOffset && time < i.end)
+  const local = kyivMinute(at, p.zone);
+  if (!local) return 'hourShort';
+  const checked = !p.calendar || !!p.checks?.hoursAt;
+  const today = effectiveHours(
+    local.slice(0, 10),
+    p.hours,
+    p.calendar?.overrides ?? [],
+    checked,
+  );
+  const time = local.slice(11);
+  if (
+    today.intervals.some(
+      (i) => i.start <= time && (i.endDayOffset || time < i.end),
     )
-      return 'opened';
-    return today.state === 'unknown' || before.state === 'unknown'
-      ? 'hourShort'
-      : 'closed';
-  } catch {
-    return 'hourShort';
-  }
+  )
+    return 'opened';
+  return today.state === 'unknown' ? 'hourShort' : 'closed';
 }

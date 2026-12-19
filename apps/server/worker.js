@@ -31,19 +31,20 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.search) return;
+  if (url.origin !== self.location.origin) return;
   const cached = (path) => caches.match(path, { cacheName: version });
   if (
     req.mode === 'navigate' &&
     ['/', '/explore', '/saved'].includes(url.pathname)
   ) {
+    // Always try the actual URL. Offline, only read the fixed shell, never store search URLs.
     event.respondWith(
       fetch(req).catch(async () => {
         const page = await cached('/offline.html');
         return page || Response.error();
       }),
     );
-  } else if (shell.includes(url.pathname)) {
+  } else if (!url.search && shell.includes(url.pathname)) {
     event.respondWith(cached(url.pathname).then((hit) => hit || fetch(req)));
   }
 });

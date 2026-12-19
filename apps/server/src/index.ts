@@ -2,9 +2,12 @@ import { createServer as httpServer } from 'node:http';
 import { createServer as httpsServer } from 'node:https';
 import { sprintHost, sprintTls } from './sprint.ts';
 import express, { type ErrorRequestHandler } from 'express';
+import { noticesEnabled, notices, startNoticeCleanup } from './notices.ts';
 import { mountSite, headers } from './site.ts';
 import { suggestions, suggestionsEnabled } from './suggestions.ts';
 import { team, owner, me } from './team.ts';
+import { activity, collecting, startActivityCleanup } from './activity.ts';
+import { mountPromotion, promotionsEnabled } from './promotion.ts';
 import { guest } from './public.ts';
 import { Fault, pool } from './db.ts';
 import { randomUUID } from 'node:crypto';
@@ -50,6 +53,10 @@ app.get('/api/health', (_req, res) => {
     .set('Cache-Control', 'no-store')
     .json({ data: { status: 'ok', mode } } satisfies Health);
 });
+if (noticesEnabled) app.use('/api/notifications', notices);
+startNoticeCleanup();
+if (collecting) app.use('/api/activity', activity);
+startActivityCleanup();
 app.use('/api/suggestions', suggestions);
 if (suggestionsEnabled) {
   const purge = () =>
@@ -61,6 +68,7 @@ if (suggestionsEnabled) {
   purge();
   setInterval(purge, 3600000).unref();
 }
+if (promotionsEnabled) mountPromotion(app);
 app.use('/api', guest);
 const failure = (code: string) => ({
   error: { code, requestId: randomUUID() },

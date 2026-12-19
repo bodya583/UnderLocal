@@ -9,7 +9,7 @@ export const offlineEnabled =
   (process.env.FYNWAY_MODE ?? 'demo') === 'demo' &&
   (!process.env.FYNWAY_SPRINT_HOST || process.env.PORT === '4175');
 
-function buildShell(dir: string) {
+function buildShell(dir: string, notices: boolean) {
   const read = (file: string) => readFileSync(join(dir, file), 'utf8');
   const html = read('offline.html');
   const shell = new Set([
@@ -30,7 +30,12 @@ function buildShell(dir: string) {
   }
   if (![...shell].some((file) => file.endsWith('.js')))
     throw Error('Missing offline entry');
-  const worker = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
+  const worker =
+    readFileSync(new URL('../worker.js', import.meta.url), 'utf8') +
+    (notices
+      ? '\n' +
+        readFileSync(new URL('../notice-worker.js', import.meta.url), 'utf8')
+      : '');
   const hash = createHash('sha256').update(worker);
   for (const file of shell) hash.update(readFileSync(join(dir, file)));
   return (
@@ -43,10 +48,10 @@ function buildShell(dir: string) {
   );
 }
 
-export function mountOffline(app: Express, dir: string) {
+export function mountOffline(app: Express, dir: string, notices = false) {
   // Keep a cleanup worker at the old URL when the experiment is disabled.
   const worker = offlineEnabled
-    ? buildShell(dir)
+    ? buildShell(dir, notices)
     : readFileSync(new URL('../retire.js', import.meta.url), 'utf8');
   app.get('/fynway-sw.js', (_req, res) => {
     res.set('Cache-Control', 'no-store').type('js').send(worker);

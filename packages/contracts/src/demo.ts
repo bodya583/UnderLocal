@@ -124,7 +124,10 @@ export function publicDemo(now: () => number = () => T) {
       const parsed = readSearch(input);
       if ('error' in parsed) return parsed;
       return searchPublished(
-        records.map((r) => r.place),
+        records.map(({ place, menu }) => ({
+          ...place,
+          menuItems: menu.sections.flatMap((section) => section.items),
+        })),
         parsed.data,
         'demo',
         'fixture-1',

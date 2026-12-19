@@ -2,6 +2,12 @@ import { readFileSync } from 'node:fs';
 import pg, { type PoolClient } from 'pg';
 import { mode as modeType } from '@underlocal/contracts/fynway';
 export const mode = modeType.parse(process.env.FYNWAY_MODE ?? 'demo');
+export const countersEnabled =
+  mode === 'demo' &&
+  process.env.FYNWAY_COUNTERS === '1' &&
+  process.env.PGHOST === '127.0.0.1' &&
+  !!process.env.PGDATABASE?.startsWith('fynway_demo') &&
+  !process.env.FYNWAY_SPRINT_HOST;
 export const pool = new pg.Pool({
   password: process.env.PGPASSFILE
     ? () =>
@@ -38,9 +44,16 @@ export async function atomic<T>(
     await db.query(
       readOnly ? 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY' : 'BEGIN',
     );
+    if (countersEnabled) await db.query("SET LOCAL fynway.counters = 'on'");
+    // The optional rehearsal uses the restricted app role. Owner connections
+    // bypass PostgreSQL row policies and are reserved for operator commands.
     const catalog = await db.query(
-      'SELECT version FROM catalogue WHERE mode=$1',
-      [mode],
+      mode === 'demo'
+        ? `SELECT version FROM catalogue WHERE mode=$1 AND
+         (to_regclass('food_counter') IS NULL OR (current_user='fynway_app' AND row_security_active('place')))
+          AND (NOT $2 OR to_regclass('food_counter') IS NOT NULL)`
+        : 'SELECT version FROM catalogue WHERE mode=$1',
+      mode === 'demo' ? [mode, countersEnabled] : [mode],
     );
     if (!catalog.rowCount) throw new Fault(503, 'UNAVAILABLE');
     const result = await fn(db, catalog.rows[0].version);

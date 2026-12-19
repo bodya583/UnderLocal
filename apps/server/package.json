@@ -15,11 +15,14 @@
     "cookie": "^2.0.2",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.6",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "qrcode-generator": "2.0.4",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@types/express": "^5",
     "@types/node": "^24",
-    "@types/pg": "^8.23.1"
+    "@types/pg": "^8.23.1",
+    "jsqr": "1.4.0"
   }
 }

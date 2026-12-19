@@ -14,6 +14,7 @@ import {
 } from '@underlocal/contracts/editor';
 import { Fault } from './db.ts';
 import { load, validate } from './edit.ts';
+import { citiesEnabled, checkCity } from './cities.ts';
 import { complete, saveRevision } from './revision.ts';
 
 const ok = (data: unknown = { saved: true }) => ({
@@ -51,7 +52,7 @@ const labels = `r.profile->'name' AS name,r.profile->'address' AS address`;
 async function home(db: PoolClient, actor: string) {
   const claims = await db.query(
     `SELECT c.id,c.place_id AS "placeId",c.state,c.channel,c.created,c.reason,m.revoked,m.reason AS "revocation",${labels}
- FROM owner_claim c JOIN revision r ON r.id=c.publication LEFT JOIN membership m ON m.claim_id=c.id
+ FROM owner_claim c JOIN place p ON p.id=c.place_id JOIN revision r ON r.id=c.publication LEFT JOIN membership m ON m.claim_id=c.id
  WHERE c.applicant=$1 ORDER BY c.created DESC LIMIT 60`,
     [actor],
   );
@@ -70,7 +71,7 @@ async function queue(db: PoolClient) {
  FROM owner_claim c JOIN revision r ON r.id=c.publication JOIN place p ON p.id=c.place_id JOIN owner_user u ON u.id=c.applicant AND u.active WHERE c.state='pending' ORDER BY c.created LIMIT 50`);
   const grants =
     await db.query(`SELECT m.id,m.place_id AS "placeId",m.created,u.login,${labels}
- FROM membership m JOIN owner_claim c ON c.id=m.claim_id JOIN revision r ON r.id=c.publication JOIN owner_user u ON u.id=m.applicant
+ FROM membership m JOIN place p ON p.id=m.place_id JOIN owner_claim c ON c.id=m.claim_id JOIN revision r ON r.id=c.publication JOIN owner_user u ON u.id=m.applicant
  WHERE m.revoked IS NULL ORDER BY m.created DESC`);
   const proposals =
     await db.query(`SELECT q.id,m.place_id AS "placeId",u.login,q.created,q.draft,q.publication,q.version,${labels},
@@ -215,6 +216,7 @@ async function stage(
       s.mediaPermission = true;
   }
   const d = await validate(db, id, { ...proposed, sources }, old);
+  if (citiesEnabled) await checkCity(db, id, prev.cityId, d);
   const revision = randomUUID();
   await saveRevision(db, id, revision, d);
   await db.query(
