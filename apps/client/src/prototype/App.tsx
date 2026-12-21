@@ -1,3 +1,4 @@
+import { useQuickPreferences, remember, personalFilters } from './personal';
 import {
   lazy,
   Suspense,
@@ -168,6 +169,26 @@ export default function Discovery() {
 
   const input = useRef<HTMLInputElement>(null);
   const screen = current.screen;
+  const preferred = useQuickPreferences(screen === 'home');
+  const prefetched = useRef('');
+  useEffect(() => {
+    if (!preferred || prefetched.current === preferred.name) return;
+    prefetched.current = preferred.name;
+    setDraft((old) =>
+      old.averageBillMinMinor != null || old.averageBillMaxMinor != null
+        ? old
+        : {
+            ...old,
+            averageBillMinMinor: preferred.filters.averageBillMinMinor,
+            averageBillMaxMinor: preferred.filters.averageBillMaxMinor ?? null,
+          },
+    );
+  }, [preferred]);
+  useEffect(() => {
+    if (screen !== 'results' || !query.trim() || dish) return;
+    const timer = window.setTimeout(() => void remember({ query }), 1400);
+    return () => window.clearTimeout(timer);
+  }, [screen, query, dish]);
   const notifications = useNotices(lang, screen === 'notices');
   const hasTrails = trailsEnabled && selectedCity.id === 'zhytomyr';
   const [trailMemory] = useState<TrailMemory>(() => ({
@@ -276,7 +297,10 @@ export default function Discovery() {
     setOrder({
       field,
       descending:
-        field !== 'standard' && order.field === field && !order.descending,
+        field !== 'standard' &&
+        (order.field === field
+          ? !order.descending
+          : field === 'byRating' || field === 'byPopularity'),
     });
   }
   function apply(changes: Partial<Filters>) {
@@ -305,9 +329,11 @@ export default function Discovery() {
       dishQuery: undefined,
       dishRequirements: undefined,
       amenities: undefined,
+      minRating: undefined,
       lateOpen: undefined,
       stationFood: undefined,
       itemPriceMaxMinor: undefined,
+      ...personalFilters(preferred?.filters),
     };
     if (dishesEnabled) {
       value.q = '';
@@ -680,6 +706,7 @@ export default function Discovery() {
                   JSON.stringify(applied.amenities),
                   applied.lateOpen,
                   applied.stationFood,
+                  applied.minRating,
                   applied.include?.join(','),
                   applied.exclude?.join(','),
                   applied.averageBillMinMinor,
@@ -822,11 +849,11 @@ export default function Discovery() {
                       ))}
                   </div>
                 )}
-              {view === 'map' && !message && !mapFailed && (
+              {view === 'map' && !message && !mapFailed && live.data && (
                 <Reel
                   {...listing}
                   current={spot}
-                  point={point}
+                  mode={live.data.meta.mode}
                   expand={expandPlace}
                   highlight={focusSpot}
                 />
@@ -1019,6 +1046,16 @@ export default function Discovery() {
             <Install />
             <MapSettings value={mapStyle} change={changeMapStyle} />
             <GuestBar />
+            <a className="settings-row" href="/zhytomyr">
+              <MapIcon />
+              {lang === 'uk' ? 'Меню Житомира' : 'Zhytomyr menus'}
+              <ArrowUpRight />
+            </a>
+            <a className="settings-row" href="/about">
+              <Info />
+              {lang === 'uk' ? 'Про Fynway' : 'About Fynway'}
+              <ArrowUpRight />
+            </a>
             <ActivityChoice />
             {catalog?.meta.mode === 'demo' && (
               <div className="preference-group">
@@ -1086,11 +1123,13 @@ export default function Discovery() {
             update={update}
             available={catalog?.data.map((c) => c.key)}
             point={() => open('origin')}
-            submit={() => {
-              if (pending) open('origin');
-              else {
-                if (draft.dishQuery?.trim()) setMenuSearch(true);
-                apply(draft);
+            submit={(choice = draft) => {
+              if (choice.radiusMeters && !choice.origin) {
+                update(choice);
+                open('origin');
+              } else {
+                setMenuSearch(!!choice.dishQuery?.trim());
+                apply(choice);
                 back();
               }
             }}

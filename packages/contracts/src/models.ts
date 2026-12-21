@@ -135,6 +135,12 @@ export const foodCounter = z.strictObject({
 });
 export type FoodCounter = z.infer<typeof foodCounter>;
 export const summary = z.strictObject({
+  rating: z
+    .strictObject({
+      count: z.int().nonnegative(),
+      average: z.number().min(1).max(5).nullable(),
+    })
+    .optional(),
   counter: foodCounter.optional(),
   cityId: cityId.optional(),
   cover: reviewedPhoto.optional(),

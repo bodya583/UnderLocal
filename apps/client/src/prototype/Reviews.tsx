@@ -1,3 +1,4 @@
+import { reviewAnchor } from './history';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Flag, MessageSquarePlus, RefreshCw } from 'lucide-react';
 import {
@@ -50,14 +51,25 @@ function ReviewSection({
   const [page, setPage] = useState(1);
   const [epoch, reload] = useState(0);
   const [editor, edit] = useState<Editor>();
+  const [photo, setPhoto] = useState<string | null>();
   const [report, flag] = useState<string>();
   const [saving, save] = useState(false);
   const [failure, fail] = useState('');
   const [notice, notify] = useState('');
   const [unavailable, failed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (
+      new URLSearchParams(location.search).get('tab') === 'reviews' ||
+      reviewAnchor === '#reviews-' + place
+    ) {
+      heading.current?.scrollIntoView({ block: 'start' });
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [place]);
   const path = 'reviews/' + place;
   const reset = () => {
+    setPhoto(undefined);
     edit(undefined);
     flag(undefined);
     fail('');
@@ -109,6 +121,7 @@ function ReviewSection({
     try {
       const result = myReview.parse(await guestRequest(path, payload, csrf));
       if (result.member !== member) throw Error('SESSION_EXPIRED');
+      window.dispatchEvent(new Event('fynway:reviews'));
       update();
       notify(
         payload.action === 'report'
@@ -143,7 +156,11 @@ function ReviewSection({
             ...(own ? target(own) : {}),
             ...(editor === 'remove' ? {} : { text: input.get('text') }),
             ...(editor === 'edit' || editor === 'submit'
-              ? { score: Number(input.get('score')), lang: input.get('lang') }
+              ? {
+                  score: Number(input.get('score')),
+                  lang: input.get('lang'),
+                  photo,
+                }
               : {}),
           },
     );
@@ -289,6 +306,81 @@ function ReviewSection({
                     <>
                       {editor !== 'appeal' && (
                         <>
+                          <label>
+                            {w('Фото страви', 'Dish photo')}
+                            <input
+                              type="file"
+                              disabled={saving}
+                              accept="image/jpeg,image/png,image/webp"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                e.target.value = '';
+                                fail('');
+                                save(true);
+                                try {
+                                  if (file.size > 5242880) throw Error();
+                                  const img = await createImageBitmap(file);
+                                  try {
+                                    const scale = Math.min(
+                                      1,
+                                      640 / Math.max(img.width, img.height),
+                                    );
+                                    const canvas =
+                                      document.createElement('canvas');
+                                    canvas.width = Math.round(
+                                      img.width * scale,
+                                    );
+                                    canvas.height = Math.round(
+                                      img.height * scale,
+                                    );
+                                    canvas
+                                      .getContext('2d')!
+                                      .drawImage(
+                                        img,
+                                        0,
+                                        0,
+                                        canvas.width,
+                                        canvas.height,
+                                      );
+                                    const data = canvas.toDataURL(
+                                      'image/jpeg',
+                                      0.76,
+                                    );
+                                    if (data.length > 440000) throw Error();
+                                    setPhoto(data);
+                                  } finally {
+                                    img.close();
+                                  }
+                                } catch {
+                                  fail(
+                                    w(
+                                      'Оберіть зображення до 5 МБ.',
+                                      'Choose an image up to 5 MB.',
+                                    ),
+                                  );
+                                } finally {
+                                  save(false);
+                                }
+                              }}
+                            />
+                          </label>
+                          {(photo === undefined ? own?.photo : photo) && (
+                            <div className="rv-line">
+                              <img
+                                width="96"
+                                src={photo ?? own?.photo ?? undefined}
+                                alt={w('Ваше фото', 'Your photo')}
+                              />
+                              <button
+                                type="button"
+                                className="rv-link"
+                                onClick={() => setPhoto(null)}
+                              >
+                                {w('Прибрати фото', 'Remove photo')}
+                              </button>
+                            </div>
+                          )}
                           <fieldset className="rv-score">
                             <legend>{w('Ваша оцінка', 'Your rating')}</legend>
                             {[1, 2, 3, 4, 5].map((score) => (

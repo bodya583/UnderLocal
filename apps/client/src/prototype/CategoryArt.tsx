@@ -4,7 +4,7 @@ import dessert from './dessert.svg';
 import breakfast from './breakfast.svg';
 import fastfood from './fastfood.svg';
 
-const artwork = { coffee, lunch, dessert, breakfast, fastfood };
+export const artwork = { coffee, lunch, dessert, breakfast, fastfood };
 export function FoodIllustration({ kind }: { kind: keyof typeof artwork }) {
   return (
     <span className={'food-art ' + kind} aria-hidden="true">

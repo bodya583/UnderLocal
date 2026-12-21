@@ -15,7 +15,7 @@ import { guestTrails, trailsEnabled } from './trails.ts';
 import { counterColumn, exposeCounter } from './counters.ts';
 import { cities, cityId, type CityId } from '@underlocal/contracts/fynway';
 import { waitEnabled, mountWait } from './wait.ts';
-import { reviewsEnabled, mountReviewFeed } from './reviews.ts';
+import { reviewsEnabled, mountReviewFeed, attachRatings } from './reviews.ts';
 import { calendarEnabled, publicCalendar } from './calendar.ts';
 import { menuOrigin, publishedAccess, mountMenuQr } from './menuLinks.ts';
 import { amenitiesEnabled, publicAmenities } from './amenities.ts';
@@ -315,19 +315,21 @@ guest.post('/places/search', async (req, res) => {
       });
       // F identifiers are searchable only on the synthetic records in the demo database.
       const fixture = mode === 'demo' && /^(test|тест) f[1-6]$/.test(s.q);
-      if (fixture)
-        return searchPublished(
-          places.filter(
-            (p) =>
-              p.id === '00000000-0000-4000-8000-00000000000' + s.q.slice(-1),
-          ),
-          { ...s, q: '' },
-          mode,
-          version,
-          undefined,
-          now,
-        );
-      return searchPublished(places, s, mode, version, undefined, now);
+      const page = fixture
+        ? searchPublished(
+            places.filter(
+              (p) =>
+                p.id === '00000000-0000-4000-8000-00000000000' + s.q.slice(-1),
+            ),
+            { ...s, q: '' },
+            mode,
+            version,
+            undefined,
+            now,
+          )
+        : searchPublished(places, s, mode, version, undefined, now);
+      await attachRatings(db, page.data);
+      return page;
     }, true),
   );
 });

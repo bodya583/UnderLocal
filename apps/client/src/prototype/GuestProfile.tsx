@@ -1,6 +1,14 @@
+import { ProfileTools } from './ProfileTools';
+import { lazy, Suspense } from 'react';
+const EmailForm = lazy(() =>
+  import('../auth/EmailForm').then((m) => ({ default: m.EmailForm })),
+);
+const mailMode = document.querySelector<HTMLMetaElement>(
+  'meta[name="fynway-email"]',
+)?.content;
 import { PilotWallet, hasLoyalty } from '../loyaltyGate';
 import { reviewsEnabled } from '../reviewsEnabled';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowLeft,
@@ -207,14 +215,16 @@ function Compare() {
   );
 }
 
-const sprint = !!document.querySelector('meta[name="fynway-sprint"]');
+const sprint =
+  !mailMode && !!document.querySelector('meta[name="fynway-sprint"]');
 export function GuestDialog() {
   const { t, lang } = useCopy();
   const { account, view, candidate, busy, error } = useGuest();
   const local = useLocal();
   const ref = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  useLayoutEffect(() => {
+  // Open after the parent panel has entered the modal stack on a direct sign-in link.
+  useEffect(() => {
     const d = ref.current;
     if (!view || !d) return;
     d.showModal();
@@ -254,17 +264,19 @@ export function GuestDialog() {
       >
         <X />
       </button>
-      <div className="guest-emblem">
-        {auth ? (
-          <Heart fill="currentColor" />
-        ) : view === 'merge' ? (
-          <Cloud />
-        ) : deleting ? (
-          <Trash2 />
-        ) : (
-          <UserRound />
-        )}
-      </div>
+      {view !== 'manage' && (
+        <div className="guest-emblem">
+          {auth ? (
+            <Heart fill="currentColor" />
+          ) : view === 'merge' ? (
+            <Cloud />
+          ) : deleting ? (
+            <Trash2 />
+          ) : (
+            <UserRound />
+          )}
+        </div>
+      )}
       <h2 id="guest-title" ref={title} tabIndex={-1}>
         {auth && candidate ? t.guestCap : label}
       </h2>
@@ -279,6 +291,7 @@ export function GuestDialog() {
           <Compare />
         ) : view === 'manage' ? (
           <>
+            <ProfileTools />
             <p>{t.guestLeave}</p>
             {account && <PilotWallet />}
             {!!local.ids.length && (
@@ -351,58 +364,70 @@ export function GuestDialog() {
                 </button>
               </div>
             )}
-            <form
-              key={view}
-              onSubmit={(e) => {
-                e.preventDefault();
-                const body = Object.fromEntries(new FormData(e.currentTarget));
-                void authenticate(
-                  deleting ? 'delete' : signup ? 'register' : 'login',
-                  deleting ? { ...body, confirm: true } : body,
-                  !!(local.ids.length || candidate),
-                );
-              }}
-            >
-              {!deleting && (
-                <label>
-                  {t.guestLogin}
-                  <input
-                    name="login"
-                    autoComplete={sprint ? 'off' : 'username'}
-                    defaultValue={sprint ? 'sprint1' : ''}
-                    required
-                    minLength={signup ? 4 : 1}
-                    maxLength={48}
-                    pattern={signup ? '[a-zA-Z0-9_\\-]{4,48}' : undefined}
-                    autoCapitalize="none"
-                    spellCheck={false}
-                  />
-                  {signup && <small>{t.guestRules}</small>}
-                </label>
-              )}
-              <label>
-                {t.guestPassword}
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete={
-                    sprint
-                      ? 'off'
-                      : signup
-                        ? 'new-password'
-                        : 'current-password'
-                  }
-                  minLength={signup ? 15 : 1}
-                  maxLength={signup ? 128 : 1024}
-                  required
+            {auth && mailMode && !sprint ? (
+              <Suspense fallback={<p>{t.loading}</p>}>
+                <EmailForm
+                  key={view}
+                  signup={signup}
+                  merge={!!(local.ids.length || candidate)}
                 />
-                {signup && <small>{t.passRules}</small>}
-              </label>
-              <button className={deleting ? 'danger' : 'primary'}>
-                {label}
-                {!deleting && <ArrowRight />}
-              </button>
-            </form>
+              </Suspense>
+            ) : (
+              <form
+                key={view}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const body = Object.fromEntries(
+                    new FormData(e.currentTarget),
+                  );
+                  void authenticate(
+                    deleting ? 'delete' : signup ? 'register' : 'login',
+                    deleting ? { ...body, confirm: true } : body,
+                    !!(local.ids.length || candidate),
+                  );
+                }}
+              >
+                {!deleting && (
+                  <label>
+                    {t.guestLogin}
+                    <input
+                      name="login"
+                      autoComplete={sprint ? 'off' : 'username'}
+                      defaultValue={sprint ? 'sprint1' : ''}
+                      required
+                      minLength={signup ? 4 : 1}
+                      maxLength={48}
+                      pattern={signup ? '[a-zA-Z0-9_\\-]{4,48}' : undefined}
+                      autoCapitalize="none"
+                      spellCheck={false}
+                    />
+                    {signup && <small>{t.guestRules}</small>}
+                  </label>
+                )}
+                <label>
+                  {t.guestPassword}
+                  <input
+                    name="password"
+                    type="password"
+                    autoComplete={
+                      sprint
+                        ? 'off'
+                        : signup
+                          ? 'new-password'
+                          : 'current-password'
+                    }
+                    minLength={signup ? 15 : 1}
+                    maxLength={signup ? 128 : 1024}
+                    required
+                  />
+                  {signup && <small>{t.passRules}</small>}
+                </label>
+                <button className={deleting ? 'danger' : 'primary'}>
+                  {label}
+                  {!deleting && <ArrowRight />}
+                </button>
+              </form>
+            )}
             {deleting ? (
               <button onClick={() => guestView('manage')}>
                 {t.guestCancel}
@@ -417,10 +442,12 @@ export function GuestDialog() {
                     {t.guestForgot}
                   </button>
                 )}
-                <small className="demo-auth">
-                  <LockKeyhole />
-                  {t.guestDemo}
-                </small>
+                {!mailMode && (
+                  <small className="demo-auth">
+                    <LockKeyhole />
+                    {t.guestDemo}
+                  </small>
+                )}
               </>
             )}
           </>

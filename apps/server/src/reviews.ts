@@ -1,7 +1,9 @@
 import type { Request, Router } from 'express';
 import type { PoolClient } from 'pg';
+import { ownerReply } from '@underlocal/contracts/reviews';
+import { processPhoto } from './photoProcessing.ts';
 import { atomic, Fault, mode } from './db.ts';
-import { sprintHost } from './sprint.ts';
+import { sprintHost, mobileProfiles } from './sprint.ts';
 import {
   reviewThreshold,
   reviewPageSize,
@@ -18,11 +20,11 @@ import {
 
 export const reviewsEnabled =
   mode === 'demo' &&
-  !sprintHost &&
+  (!sprintHost || mobileProfiles) &&
   process.env.FYNWAY_GUEST_ACCOUNTS !== '0' &&
   process.env.FYNWAY_REVIEWS === '1';
 
-const projection = `r.id,r.revision,r.score,r.body AS text,r.lang,r.updated`;
+const projection = `r.id,r.revision,r.score,r.body AS text,r.lang,r.updated,r.photo,CASE WHEN EXISTS(SELECT 1 FROM membership gr JOIN owner_user ow ON ow.id=gr.applicant AND ow.active WHERE gr.id=r.replied_by AND gr.place_id=r.place_id AND gr.revoked IS NULL) THEN r.reply END AS reply`;
 const privateFields = `${projection},r.state,r.reason,
  (r.state IN ('rejected','hidden') AND r.appeal IS NULL) AS "canAppeal"`;
 function page(req: Request) {
@@ -39,6 +41,25 @@ const iso = <T extends { updated: Date }>(row: T) => ({
   ...row,
   updated: row.updated.toISOString(),
 });
+
+// One query per result page. Apply the same publication rules as the review feed.
+export async function attachRatings(
+  db: PoolClient,
+  places: { id: string; rating?: { count: number; average: number | null } }[],
+) {
+  if (!reviewsEnabled || !places.length) return;
+  const { rows } = await db.query<{
+    id: string;
+    count: number;
+    average: number | null;
+  }>(
+    `SELECT r.place_id AS id,count(*)::int AS count,CASE WHEN count(*) >= $2 THEN round(avg(r.score),1)::float END AS average FROM place_review r JOIN guest_user u ON u.id=r.author AND u.active WHERE r.state='published' AND r.place_id=ANY($1::uuid[]) GROUP BY r.place_id`,
+    [places.map((p) => p.id), reviewThreshold],
+  );
+  const byPlace = new Map(rows.map(({ id, ...scores }) => [id, scores]));
+  for (const p of places)
+    p.rating = byPlace.get(p.id) ?? { count: 0, average: null };
+}
 
 export function mountReviewFeed(router: Router) {
   router.get('/places/:place/reviews', async (req, res) => {
@@ -135,11 +156,21 @@ async function writeReview(
     );
     if (quota.rowCount) throw new Fault(429, 'RATE_LIMITED');
   }
+  const photo =
+    (c.action === 'edit' || c.action === 'submit') && c.photo
+      ? 'data:image/webp;base64,' +
+        (
+          await processPhoto(
+            Buffer.from(c.photo.split(',')[1], 'base64'),
+            'image/jpeg',
+          )
+        ).preview.toString('base64')
+      : null;
   if (c.action === 'submit') {
     const created = await db.query(
-      `INSERT INTO place_review(place_id,author,score,body,lang) VALUES($1,$2,$3,$4,$5)
+      `INSERT INTO place_review(place_id,author,score,body,lang,photo) VALUES($1,$2,$3,$4,$5,$6)
      ON CONFLICT(author,place_id) DO NOTHING RETURNING id,place_id,revision`,
-      [id, actor, c.score, c.text, c.lang],
+      [id, actor, c.score, c.text, c.lang, photo],
     );
     if (!created.rowCount) conflict();
     return event(db, actor, created.rows[0], c);
@@ -167,9 +198,9 @@ async function writeReview(
   } else if (c.action === 'edit') {
     await closeReports(db, row.id);
     await db.query(
-      `UPDATE place_review SET score=$2,body=$3,lang=$4,state='pending',edition=edition+1,
+      `UPDATE place_review SET score=$2,body=$3,lang=$4,photo=CASE WHEN $5 THEN $6 ELSE photo END,reply=NULL,replied_by=NULL,state='pending',edition=edition+1,
     reason=NULL,appeal=NULL,moderator=NULL,revision=revision+1,updated=now() WHERE id=$1`,
-      [row.id, c.score, c.text, c.lang],
+      [row.id, c.score, c.text, c.lang, c.photo !== undefined, photo],
     );
   } else {
     if (!['hidden', 'rejected'].includes(row.state) || row.appeal !== null)
@@ -297,4 +328,22 @@ export async function reviews(
     [actor, id],
   );
   return myReview.parse({ member: actor, review: item ? iso(item) : null });
+}
+
+export async function answerReview(
+  db: PoolClient,
+  actor: string,
+  body: unknown,
+) {
+  const result = ownerReply.safeParse(body);
+  if (!result.success) throw new Fault(422, 'VALIDATION');
+  const { id, reply, revision } = result.data;
+  const { rowCount } = await db.query(
+    `UPDATE place_review r SET reply=$3,replied_by=CASE WHEN $3::text IS NULL THEN NULL ELSE m.id END,revision=r.revision+1
+ FROM membership m JOIN public_place p ON p.id=m.place_id
+ WHERE r.id=$1 AND r.revision=$2 AND r.place_id=m.place_id AND m.applicant=$4 AND m.revoked IS NULL AND r.state='published'`,
+    [id, revision, reply, actor],
+  );
+  if (!rowCount) conflict();
+  return { ok: true };
 }

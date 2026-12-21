@@ -41,13 +41,28 @@ type Guest = {
   notice?: Status;
   undo?: string[];
   error?:
+    | 'wrongCode'
+    | 'expiredCode'
+    | 'lockedCode'
     | 'guestAuthFailed'
     | 'guestTaken'
     | 'guestWait'
     | 'guestUnavailable'
     | 'guestInvalid';
 };
-let state: Guest = { available: enabled };
+const requestedView =
+  enabled &&
+  location.pathname === '/saved' &&
+  document.querySelector('meta[name="fynway-email"]')
+    ? new URLSearchParams(location.search).get('auth')
+    : null;
+let state: Guest = {
+  available: enabled,
+  view:
+    requestedView === 'register' || requestedView === 'login'
+      ? requestedView
+      : undefined,
+};
 let timer: number | undefined;
 let generation = 0;
 let channel: BroadcastChannel | undefined;
@@ -88,7 +103,7 @@ async function request<T>(
   const response = await fetch('/api/me/' + path, {
     cache: 'no-store',
     credentials: 'same-origin',
-    signal: AbortSignal.timeout(9000),
+    signal: AbortSignal.timeout(path.startsWith('email/') ? 30000 : 9000),
     ...(body
       ? {
           method: 'POST',
@@ -170,7 +185,7 @@ export function useGuest() {
   return useSyncExternalStore(subscribe, session);
 }
 export async function authenticate(
-  action: 'login' | 'register' | 'logout' | 'delete',
+  action: 'login' | 'register' | 'logout' | 'delete' | 'email/verify',
   data: Record<string, unknown>,
   review = false,
 ) {
@@ -213,15 +228,21 @@ export async function authenticate(
       ...state,
       busy: false,
       error:
-        code === 'INVALID_CREDENTIALS'
-          ? 'guestAuthFailed'
-          : code === 'LOGIN_UNAVAILABLE'
-            ? 'guestTaken'
-            : code === 'RATE_LIMITED'
-              ? 'guestWait'
-              : code === 'VALIDATION'
-                ? 'guestInvalid'
-                : 'guestUnavailable',
+        code === 'CODE_WRONG'
+          ? 'wrongCode'
+          : code === 'CODE_EXPIRED'
+            ? 'expiredCode'
+            : code === 'CODE_LOCKED'
+              ? 'lockedCode'
+              : code === 'INVALID_CREDENTIALS'
+                ? 'guestAuthFailed'
+                : code === 'LOGIN_UNAVAILABLE'
+                  ? 'guestTaken'
+                  : code === 'RATE_LIMITED'
+                    ? 'guestWait'
+                    : code === 'VALIDATION'
+                      ? 'guestInvalid'
+                      : 'guestUnavailable',
     });
   }
 }

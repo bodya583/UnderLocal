@@ -1,0 +1,211 @@
+.profile-tools {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.profile-tools details {
+  border-block-end: 1px solid var(--border);
+  padding: 4px 0;
+}
+.profile-tools summary,
+.profile-tools .pf-line,
+.profile-tools form,
+.guest-dialog .profile-tools label.pf-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.profile-tools summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--text);
+}
+.profile-tools summary::after {
+  content: '+';
+  font: 500 1.25rem var(--display);
+  margin-inline-start: auto;
+}
+.profile-tools details[open] > summary::after {
+  content: '−';
+}
+.profile-tools .pf-line > a,
+.profile-tools .pf-line > span,
+.profile-tools form input {
+  flex: 1;
+  min-width: 0;
+}
+.profile-tools form input {
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--paper);
+  font-size: 16px;
+}
+.profile-tools small,
+.profile-tools a {
+  display: block;
+  padding: 6px 0;
+}
+.profile-tools a {
+  color: var(--deep);
+}
+.profile-tools svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.profile-tools .pf-line button,
+.profile-tools form button {
+  min-width: 42px;
+  min-height: 42px;
+  padding-inline: 9px;
+}
+.profile-tools .preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.profile-tools .preset-row button {
+  border-radius: 22px;
+  min-height: 42px;
+  border: 1px solid var(--border);
+  padding: 8px 13px;
+  color: var(--deep);
+  background: var(--accent-soft);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.profile-tools .preset-row button[aria-pressed='true'] {
+  color: white;
+  background: var(--action);
+}
+.profile-tools .pf-toggle input {
+  width: 20px;
+  min-height: 20px;
+  accent-color: var(--action);
+}
+
+.share-place {
+  display: grid;
+  gap: 6px;
+  margin-block: 12px;
+}
+.share-place input {
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  padding: 12px;
+  color: var(--text);
+  background: var(--paper);
+}
+.profile-tools details > summary:focus-visible {
+  outline: 2px solid var(--deep);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.profile-tools small {
+  color: var(--sub);
+  line-height: 1.5;
+}
+.guest-dialog .profile-tools form {
+  display: flex;
+  gap: 6px;
+}
+.guest-dialog .profile-tools form input:not([type='checkbox']) {
+  width: 0;
+  flex: 1;
+}
+.profile-tools input:focus-visible {
+  outline: 2px solid var(--deep);
+}
+
+.pf-identity,
+.pf-avatars {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+}
+.pf-identity b {
+  font-size: 1.15rem;
+}
+.pf-identity small {
+  padding: 0;
+}
+.pf-avatar,
+.pf-avatars button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--deep);
+  font-weight: 800;
+  font-size: 1.4rem;
+}
+.pf-avatar {
+  width: 62px;
+  height: 62px;
+  background: var(--action);
+  color: white;
+}
+.pf-avatars {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pf-avatars button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--deep);
+}
+.pf-avatar img,
+.pf-avatars img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+.pf-account details[open] summary {
+  color: var(--deep);
+}
+.pf-account details a {
+  padding: 10px 0;
+}
+.pf-account details a img {
+  border-radius: 12px;
+  margin-top: 8px;
+}
+.pf-account .pf-line button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.pf-account details > button {
+  color: var(--deep);
+  min-height: 44px;
+}
+.pf-line button[aria-pressed='true'] {
+  color: var(--action);
+}
+.guest-dialog:has(.pf-account) {
+  padding-top: 26px;
+}
+.guest-dialog:has(.pf-account) h2 {
+  text-align: left;
+  padding-right: 44px;
+}
+.guest-dialog:has(.pf-account) .guest-login {
+  text-align: left;
+  display: block;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+  .guest-dialog .pf-account form {
+    flex-wrap: wrap;
+  }
+  .guest-dialog .pf-account form input:not([type='checkbox']) {
+    min-width: 115px;
+  }
+}

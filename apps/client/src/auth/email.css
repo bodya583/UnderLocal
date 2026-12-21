@@ -1,0 +1,112 @@
+.guest-dialog .strength {
+  --level: var(--negative);
+  --fill: 0%;
+  display: grid;
+  gap: 8px;
+}
+.guest-dialog .strength[data-score='0'] {
+  --fill: 25%;
+}
+.guest-dialog .strength[data-score='1'] {
+  --level: #a85400;
+  --fill: 50%;
+}
+.guest-dialog .strength[data-score='2'] {
+  --level: var(--blue);
+  --fill: 75%;
+}
+.guest-dialog .strength[data-score='3'] {
+  --level: var(--positive, #137350);
+  --fill: 100%;
+}
+.guest-dialog .strength-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.875rem;
+  color: var(--sub);
+}
+.guest-dialog .strength-row strong {
+  color: var(--level);
+  font-weight: 620;
+  text-align: right;
+}
+.guest-dialog .strength-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.guest-dialog .strength-bar span {
+  display: block;
+  height: 100%;
+  width: var(--fill);
+  border-radius: inherit;
+  background: var(--level);
+}
+.guest-dialog .strength small {
+  line-height: 1.4;
+}
+/* Код із листа: шість окремих комірок. */
+.guest-dialog .code-boxes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.guest-dialog .code-boxes legend {
+  padding: 0;
+  margin-bottom: 7px;
+  font-size: 0.875rem;
+  font-weight: 530;
+  color: var(--sub);
+}
+.guest-dialog .code-boxes div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.guest-dialog form .code-boxes input:not([type='checkbox']) {
+  margin: 0;
+  min-height: 62px;
+  padding: 0;
+  text-align: center;
+  font:
+    650 1.625rem 'Manrope Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--blue);
+}
+.guest-dialog form .code-boxes input[data-filled],
+.guest-dialog form .code-boxes input:focus {
+  border-color: var(--blue);
+}
+.guest-dialog form .code-boxes input:focus {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 0;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+@media (max-width: 760px) {
+  .guest-dialog .code-boxes div {
+    gap: 7px;
+  }
+  .guest-dialog form .code-boxes input:not([type='checkbox']) {
+    min-height: 54px;
+  }
+}
+
+.guest-dialog .email-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.guest-dialog .email-actions button {
+  color: var(--deep);
+  font-size: 0.88rem;
+  padding: 0 4px;
+  min-height: 44px;
+}
+.guest-dialog .email-actions button:disabled {
+  color: var(--sub);
+}

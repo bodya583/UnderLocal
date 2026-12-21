@@ -1,3 +1,6 @@
+import { Presets } from './ProfileTools';
+import { reviewsEnabled } from '../reviewsEnabled';
+import { Star } from 'lucide-react';
 import { counterLabels, countersEnabled } from './counterLabels';
 import { calendarEnabled, calendarLabels } from '../calendarLabels';
 import './calendar.css';
@@ -58,10 +61,12 @@ export const featureCount = (
   v: Selection &
     DishFilters & {
       amenities?: AmenitySelection;
+      minRating?: number;
       lateOpen?: true;
       stationFood?: true;
     },
 ) =>
+  Number(!!v.minRating) +
   Number(!!v.lateOpen) +
   Number(!!v.stationFood) +
   Object.keys(v.amenities ?? {}).length +
@@ -97,6 +102,16 @@ export function Tags({
     <>
       {dishesEnabled && (
         <DishTags value={value} update={update} showPlace={showPlace} />
+      )}
+      {value.minRating && (
+        <button
+          className="tag-include"
+          onClick={() => update({ minRating: undefined })}
+          aria-label={t.remove + ' · ' + t.byRating}
+        >
+          <Star />
+          {value.minRating.toLocaleString(lang)}+<X />
+        </button>
       )}
       {value.stationFood && (
         <button
@@ -158,7 +173,7 @@ export function FilterSheet({
   update: (v: Partial<Filters>) => void;
   available?: string[];
   point: () => void;
-  submit: () => void;
+  submit: (value?: Filters) => void;
 }) {
   const copy = useCopy(),
     { t, lang } = copy;
@@ -200,6 +215,7 @@ export function FilterSheet({
   const pendingChange = byDish
     ? base !== value
     : searchesMenu(base) ||
+      base.minRating !== value.minRating ||
       base.stationFood !== value.stationFood ||
       base.lateOpen !== value.lateOpen ||
       base.amenities !== value.amenities ||
@@ -235,7 +251,14 @@ export function FilterSheet({
             ),
           ).length;
   const pending = !!radiusMeters && !origin;
-  const any = featureCount(value) > 0 || (dishesEnabled && !!q.trim());
+  const any =
+    featureCount(value) > 0 ||
+    !!q.trim() ||
+    !!value.category ||
+    !!value.picks?.length ||
+    !!value.radiusMeters ||
+    !!value.averageBillMinMinor ||
+    value.averageBillMaxMinor != null;
   const labels = {
     include: lang === 'uk' ? 'Хочу' : 'Include',
     exclude: lang === 'uk' ? 'Виключити' : 'Exclude',
@@ -256,6 +279,9 @@ export function FilterSheet({
       'gas station',
       'кава на азс',
     ].some(match);
+  const showRating =
+    reviewsEnabled &&
+    ['рейтинг', 'оцінка', 'відгуки', 'reviews', 'rating'].some(match);
   const showTime =
     calendarEnabled &&
     [
@@ -305,6 +331,24 @@ export function FilterSheet({
         )}
       </div>
       <div className="filter-content" key={term ? 'search' : 'groups'}>
+        {!term && (
+          <Presets
+            disabled={invalid}
+            value={value}
+            apply={(filters, run) => {
+              if (run) {
+                submit(filters);
+                return;
+              }
+              update(filters);
+              setRaw(
+                filters.itemPriceMaxMinor == null
+                  ? ''
+                  : String(filters.itemPriceMaxMinor / 100),
+              );
+            }}
+          />
+        )}
         {any && (
           <div className="active-tags">
             <Tags value={value} update={update} />
@@ -317,6 +361,23 @@ export function FilterSheet({
             value={value}
             update={update}
           />
+        )}
+        {showRating && (
+          <div className="rating-filter" role="group" aria-label={t.byRating}>
+            <strong>{lang === 'uk' ? 'Оцінка від' : 'Minimum rating'}</strong>
+            {[3.5, 4, 4.5].map((n) => (
+              <button
+                key={n}
+                aria-pressed={value.minRating === n}
+                onClick={() =>
+                  update({ minRating: value.minRating === n ? undefined : n })
+                }
+              >
+                <Star aria-hidden size={14} fill="currentColor" />
+                {n.toLocaleString(lang)}+
+              </button>
+            ))}
+          </div>
         )}
         {menuSection && (
           <DishFilter
@@ -503,6 +564,7 @@ export function FilterSheet({
           );
         })}
         {!showCounter &&
+          !showRating &&
           !showTime &&
           !menuSection &&
           !sections.length &&
@@ -538,7 +600,7 @@ export function FilterSheet({
           className="primary"
           disabled={invalid}
           data-return="apply"
-          onClick={submit}
+          onClick={() => submit()}
         >
           {pending
             ? t.choose

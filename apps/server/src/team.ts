@@ -1,13 +1,16 @@
+import { profile } from './preferences.ts';
+import { startCode, checkCode } from './emailCodes.ts';
+import { mailMode } from './mail/index.ts';
 import { manageTrails, trailsEnabled } from './trails.ts';
 import { loyaltyEnabled, loyalty } from './loyalty.ts';
 import { simulationEnabled, simulate } from './subscription.ts';
 import { promotionsEnabled, managePromotion } from './promotion.ts';
 import { activityEnabled, ownerActivity } from './activity.ts';
 import { waitEnabled, manageWait } from './wait.ts';
-import { reviewsEnabled, reviews } from './reviews.ts';
+import { reviewsEnabled, reviews, answerReview } from './reviews.ts';
 import { mediaEnabled, mountPhotoInbox } from './media.ts';
 import { photoType } from './photoProcessing.ts';
-import { sprintHost, sprintLogin } from './sprint.ts';
+import { sprintHost, sprintLogin, mobileProfiles } from './sprint.ts';
 import express, { type Request, type Response } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
 import { parseCookie } from 'cookie';
@@ -145,6 +148,34 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
     );
   });
   const small = express.json({ limit: '16kb' });
+  if (role === 'guest' && mailMode) {
+    team.post(
+      ['/email/login', '/email/register', '/email/resend', '/email/verify'],
+      small,
+      throttle(30, 900000),
+      async (req, res) => {
+        const result = await atomic(async (db) => {
+          const s = await current(db, req);
+          check(req, s);
+          if (!s || s.member) throw new Fault(409, 'SESSION_EXPIRED');
+          const action = req.path.split('/')[2];
+          if (action !== 'verify')
+            return {
+              data: await startCode(db, s.digest, action, req.body ?? {}),
+            };
+          const outcome = await checkCode(db, s.digest, req.body ?? {});
+          if ('error' in outcome) return outcome;
+          return issue(db, outcome.member);
+        });
+        if ('error' in result) throw new Fault(400, result.error!);
+        if ('data' in result) {
+          res.json(result);
+          return;
+        }
+        send(res, result);
+      },
+    );
+  }
   team.post(
     role !== 'team' ? ['/login', '/register'] : '/login',
     small,
@@ -155,6 +186,12 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
         const s = await current(db, req);
         check(req, s);
         const parsed = login.safeParse(req.body);
+        if (
+          role === 'guest' &&
+          ((mailMode && req.path === '/register') ||
+            (parsed.success && normalize(parsed.data.login).includes('@')))
+        )
+          throw new Fault(401, 'INVALID_CREDENTIALS');
         if (
           !parsed.success ||
           (sprintHost &&
@@ -260,6 +297,33 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
   team.use((req, res, next) =>
     req.method === 'GET' ? next() : writes(req, res, next),
   );
+  if (
+    role === 'guest' &&
+    (!sprintHost || mobileProfiles) &&
+    process.env.FYNWAY_PROFILE === '1'
+  ) {
+    team.all(
+      '/preferences',
+      express.json({ limit: '96kb' }),
+      async (req, res) => {
+        if (!['GET', 'POST'].includes(req.method))
+          throw new Fault(404, 'NOT_FOUND');
+        const data = await atomic(async (db) => {
+          const s = await current(db, req);
+          if (!s?.active || !s.member || s.member !== res.locals.actor)
+            throw new Fault(401, 'SESSION_EXPIRED');
+          if (req.method === 'POST') check(req, s);
+          return profile(
+            db,
+            s.member,
+            req.method === 'POST' ? (req.body ?? null) : undefined,
+            req.query.details === '1',
+          );
+        });
+        res.json({ data });
+      },
+    );
+  }
   if (activityEnabled && role === 'owner') {
     team.get('/activity/:id', async (req, res) => {
       const data = await atomic(async (db) => {
@@ -344,10 +408,22 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
       res.json({ data });
     });
   }
+  if (reviewsEnabled && role === 'owner') {
+    team.post('/reply', small, async (req, res) => {
+      const data = await atomic(async (db) => {
+        const s = await current(db, req);
+        if (!s?.active || !s.member || s.member !== res.locals.actor)
+          throw new Fault(401, 'SESSION_EXPIRED');
+        check(req, s);
+        return answerReview(db, s.member, req.body);
+      });
+      res.json({ data });
+    });
+  }
   if (reviewsEnabled && role !== 'owner') {
     team.all(
       role === 'team' ? '/reviews' : '/reviews/:place',
-      small,
+      role === 'guest' ? express.json({ limit: '460kb' }) : small,
       async (req, res) => {
         const data = await atomic(async (db) => {
           const s = await current(db, req);

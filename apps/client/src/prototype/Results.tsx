@@ -1,3 +1,7 @@
+import { reviewsEnabled } from '../reviewsEnabled';
+import { Star } from 'lucide-react';
+import { RouteLink } from './RouteLink';
+import { placeDirections } from '../trails';
 import { offers } from './searchChoices';
 import type { Filters } from './Controls';
 import { options, groups, type Feature } from '@underlocal/contracts/fynway';
@@ -59,6 +63,28 @@ function Matched({ p, amount = false }: { p: PlaceSummary; amount?: boolean }) {
   ) : (
     <span className="dish-name">
       {name.lang === lang ? name.original : (name.translation ?? name.original)}
+    </span>
+  );
+}
+function Rating({ p }: { p: PlaceSummary }) {
+  const { lang } = useCopy();
+  const stats = p.rating;
+  if (!stats?.count || stats.average == null) return null;
+  const score = stats.average.toLocaleString(lang, {
+    minimumFractionDigits: 1,
+  });
+  return (
+    <span
+      className="place-score"
+      aria-label={
+        score +
+        ' / 5 · ' +
+        stats.count +
+        (lang === 'uk' ? ' відгуків' : ' reviews')
+      }
+    >
+      <Star aria-hidden size={13} fill="currentColor" />
+      {score} ({stats.count})
     </span>
   );
 }
@@ -128,7 +154,10 @@ const Row = memo(function Row({
       >
         <Photo tile={s.tile} fallback={s.fallback} media={p.cover} />
         <span className="info">
-          <span className="genre">{lang === 'uk' ? s.genre : s.en}</span>
+          <span className="genre">
+            <Rating p={p} />
+            {lang === 'uk' ? s.genre : s.en}
+          </span>
           <strong>
             <Title p={p} long={long} />
           </strong>
@@ -196,6 +225,7 @@ export function SortingMenu({
   }, [open]);
   const options: Sort[] = ['standard', 'byName', 'byBill'];
   if (origin) options.push('byRange');
+  if (reviewsEnabled) options.push('byRating', 'byPopularity');
   return (
     <div
       className="sorting"
@@ -525,7 +555,7 @@ export function Loading() {
 
 type ReelActions = {
   expand: (p: PlaceSummary) => void;
-  point: () => void;
+  mode: 'demo' | 'live';
 };
 const ReelTile = memo(function ReelTile({
   p,
@@ -533,9 +563,10 @@ const ReelTile = memo(function ReelTile({
   select,
   highlight,
   expand,
-  point,
+  mode,
 }: Entry & ReelActions) {
   const { lang, t, length } = useCopy();
+  const url = placeDirections(p.point, mode);
   const gesture = useRef<{ pointer: number; x: number; y: number } | null>(
     null,
   );
@@ -592,7 +623,10 @@ const ReelTile = memo(function ReelTile({
       >
         <Photo tile={info.tile} fallback={info.fallback} media={p.cover} />
         <span className="reel-text">
-          <strong>{info.title}</strong>
+          <span className="reel-title">
+            <strong>{info.title}</strong>
+            <Rating p={p} />
+          </span>
           {p.matchedDishes ? (
             <Matched p={p} />
           ) : (
@@ -610,15 +644,8 @@ const ReelTile = memo(function ReelTile({
         </span>
       </button>
       <HeartButton id={p.id} name={info.title} />
-      {p.distanceMeters === null && (
-        <button
-          className="distance-prompt"
-          onClick={point}
-          aria-label={t.choose}
-          title={t.choose}
-        >
-          <Navigation />
-        </button>
+      {url && (
+        <RouteLink id={p.id} name={info.title} mode={mode} url={url} compact />
       )}
     </div>
   );
@@ -631,7 +658,7 @@ export function Reel({
   select,
   highlight,
   expand,
-  point,
+  mode,
 }: Listing &
   ReelActions & {
     current: string;
@@ -689,7 +716,7 @@ export function Reel({
           select={select}
           highlight={highlight}
           expand={expand}
-          point={point}
+          mode={mode}
         />
       ))}
     </div>

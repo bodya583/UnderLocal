@@ -863,8 +863,7 @@ html[data-night]
     .marker small,
     .maplibregl-ctrl-attrib a,
     .zoom svg,
-    .route-link,
-    .distance-prompt
+    .route-link
   ) {
   color: var(--deep);
 }
@@ -1010,9 +1009,6 @@ html[data-night] body .fyn .floating-bar .search input::placeholder,
 html[data-night] .place-search input::placeholder {
   color: var(--sub);
   opacity: 1;
-}
-html[data-night] body .fyn .reel-tile .distance-prompt svg {
-  color: var(--sub);
 }
 html[data-night] body .fyn dialog .panel .language-setting .switch {
   background: var(--wash);
@@ -1419,4 +1415,60 @@ html body .fyn .saved .saved-list li {
   border: 1px solid var(--line);
   background: var(--paper);
   border-radius: 18px;
+}
+
+.fyn .mapbox .reel .reel-title {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.fyn .reel-title strong {
+  min-width: 0;
+}
+.fyn .mapbox .reel .reel-tile .place-score,
+.fyn .info .place-score {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  font: 670 0.76rem var(--display);
+  color: var(--text);
+  margin-inline-end: 5px;
+}
+.fyn .mapbox .reel-tile button .place-score svg,
+.fyn .info .place-score svg {
+  width: 13px;
+  height: 13px;
+  color: #d08700;
+  margin: 0;
+}
+.fyn .rating-filter {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.fyn .rating-filter strong {
+  font-size: 0.9rem;
+  margin-right: auto;
+}
+.fyn .rating-filter button {
+  min-height: 42px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 22px;
+  padding: 0 10px;
+  font-size: 0.86rem;
+  gap: 4px;
+}
+.fyn .rating-filter button[aria-pressed='true'] {
+  background: var(--action);
+  color: white;
+}
+.fyn .rating-filter svg {
+  width: 14px;
+  height: 14px;
 }

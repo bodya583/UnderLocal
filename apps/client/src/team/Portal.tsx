@@ -22,6 +22,8 @@ import { Brand, Loader } from '../Brand';
 import { useTitle } from '../Shell';
 import { useCopy } from '../prototype/locale';
 import { PreferencesButton } from '../PreferencesButton';
+import { OwnerReplies } from './OwnerReplies';
+import { reviewsEnabled } from '../reviewsEnabled';
 import { Photo } from '../prototype/art';
 import { Fields, type Form, useWords } from './fields';
 import { request, type Session, type Issue } from './request';
@@ -669,6 +671,9 @@ function Edit({
         session={session}
       />
       <ActivityPanel place={key} />
+      {reviewsEnabled && (
+        <OwnerReplies key={key} place={key} session={session} />
+      )}
       {waitEnabled && (
         <WaitEditor key={key} place={key} session={session} role="owner" />
       )}

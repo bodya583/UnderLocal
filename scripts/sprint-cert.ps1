@@ -1,9 +1,10 @@
 using namespace System.Security.Cryptography
 using namespace System.Security.Cryptography.X509Certificates
-param([Parameter(Mandatory)][ipaddress]$Address)
+param([Parameter(Mandatory)][ipaddress]$Address,[switch]$Profiles)
 $ErrorActionPreference = 'Stop'
 if ($Address.ToString() -notmatch '^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)') {throw 'Private IPv4 only'}
-$folder = Join-Path $env:LOCALAPPDATA "Fynway/gps-$Address"
+$prefix = if($Profiles){'mobile'}else{'gps'}
+$folder = Join-Path $env:LOCALAPPDATA "Fynway/$prefix-$Address"
 if(Test-Path -LiteralPath $folder){throw 'This preview already has certificate files.'}
 $start = [DateTimeOffset]::UtcNow.AddMinutes(-5)
 $until = $start.AddDays(3)

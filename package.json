@@ -24,6 +24,8 @@
     "db:city-unmap": "node --env-file=.env.migrate apps/server/dist/operator.js city-unmap",
     "db:migrate": "node --env-file=.env.migrate apps/server/dist/operator.js migrate",
     "sprint": "node scripts/sprint.mjs",
+    "preview:desktop": "node scripts/sprint.mjs --profiles --desktop",
+    "preview:phone": "node scripts/sprint.mjs --profiles --https",
     "db:showcase": "node --env-file=.env.migrate apps/server/dist/operator.js showcase",
     "db:seed": "node --env-file=.env.migrate apps/server/dist/operator.js seed",
     "db:restore-test": "node scripts/local-db.mjs restore-test",

@@ -16,6 +16,17 @@ const plain = (max: number) =>
           value,
         ),
     );
+const upload = z
+  .string()
+  .max(440000)
+  .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/)
+  .nullable()
+  .optional();
+export const ownerReply = z.strictObject({
+  id: z.uuid(),
+  revision: z.int().positive(),
+  reply: plain(600).nullable(),
+});
 const content = {
   score: z.int().min(1).max(5),
   text: plain(1000),
@@ -23,8 +34,13 @@ const content = {
 };
 const target = { id: z.uuid(), revision: z.int().positive() };
 export const reviewAction = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('submit'), ...content }),
-  z.strictObject({ action: z.literal('edit'), ...target, ...content }),
+  z.strictObject({ action: z.literal('submit'), photo: upload, ...content }),
+  z.strictObject({
+    action: z.literal('edit'),
+    photo: upload,
+    ...target,
+    ...content,
+  }),
   z.strictObject({ action: z.literal('remove'), ...target }),
   z.strictObject({ action: z.literal('appeal'), ...target, text: plain(400) }),
   z.strictObject({
@@ -54,6 +70,12 @@ const summary = z.strictObject({
   ...target,
   ...content,
   updated: z.iso.datetime(),
+  photo: z
+    .string()
+    .max(300000)
+    .regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/)
+    .nullish(),
+  reply: plain(600).nullish(),
 });
 export type Review = z.infer<typeof summary>;
 const own = summary.extend({

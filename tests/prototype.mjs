@@ -294,6 +294,16 @@ async function runFlow() {
     );
   }
   assert.equal(await $('.reel-open').count(), 1);
+  const route = $('.reel-route');
+  const url = new URL(await route.getAttribute('href'));
+  assert.equal(url.origin + url.pathname, 'https://www.google.com/maps/dir/');
+  assert.deepEqual([...url.searchParams.keys()], ['api', 'destination']);
+  assert.match(url.searchParams.get('destination'), /^-?[\d.]+,-?[\d.]+$/);
+  assert.equal(await route.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(
+    await route.locator('svg').evaluate((el) => getComputedStyle(el).color),
+    'rgb(255, 255, 255)',
+  );
   await $('.tab-list').tap();
   await check('.rows [data-place]');
   assert.equal(await $('.rows [data-place]').count(), 1);

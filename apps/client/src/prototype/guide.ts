@@ -59,7 +59,8 @@ export function story(p: PlaceSummary, lang = 'uk') {
         : undefined,
   };
 }
-export type Sort = 'standard' | 'byName' | 'byBill' | 'byRange';
+export type Sort =
+  'standard' | 'byName' | 'byBill' | 'byRange' | 'byRating' | 'byPopularity';
 export type Order = { field: Sort; descending: boolean };
 export function ordered(
   places: PlaceSummary[],
@@ -75,6 +76,21 @@ export function ordered(
       return (
         direction * names.compare(story(a, lang).title, story(b, lang).title)
       );
+    if (field === 'byRating' || field === 'byPopularity') {
+      const metric = (p: PlaceSummary) =>
+        field === 'byRating'
+          ? (p.rating?.average ?? null)
+          : (p.rating?.count ?? 0);
+      const x = metric(a),
+        y = metric(b);
+      return x === y
+        ? (b.rating?.count ?? 0) - (a.rating?.count ?? 0)
+        : x === null
+          ? 1
+          : y === null
+            ? -1
+            : direction * (x - y);
+    }
     const key = field === 'byBill' ? 'averageBillMinor' : 'distanceMeters';
     const x = a[key],
       y = b[key];

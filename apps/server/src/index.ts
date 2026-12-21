@@ -1,8 +1,9 @@
 import { createServer as httpServer } from 'node:http';
 import { createServer as httpsServer } from 'node:https';
-import { sprintHost, sprintTls } from './sprint.ts';
+import { sprintHost, sprintTls, mobileProfiles } from './sprint.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import { noticesEnabled, notices, startNoticeCleanup } from './notices.ts';
+import { setupMail } from './mail/setup.ts';
 import { mountSite, headers } from './site.ts';
 import { suggestions, suggestionsEnabled } from './suggestions.ts';
 import { team, owner, me } from './team.ts';
@@ -23,6 +24,7 @@ if (mode !== 'demo' && mode !== 'live') throw new Error('Invalid FYNWAY_MODE');
 const app = express();
 app.disable('x-powered-by');
 app.use(headers);
+setupMail(app);
 app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
@@ -35,7 +37,22 @@ if (sprintHost) {
   });
   app.use('/api/me', (req, _res, next) => {
     if (
-      !['/status', '/session', '/login', '/logout', '/saved'].includes(req.path)
+      !(mobileProfiles
+        ? [
+            '/status',
+            '/session',
+            '/logout',
+            '/saved',
+            '/preferences',
+            '/delete',
+            '/email/login',
+            '/email/register',
+            '/email/resend',
+            '/email/verify',
+          ].includes(req.path) || /^\/reviews\/[a-f0-9-]{36}$/.test(req.path)
+        : ['/status', '/session', '/login', '/logout', '/saved'].includes(
+            req.path,
+          ))
     )
       return next(new Fault(404, 'NOT_FOUND'));
     next();

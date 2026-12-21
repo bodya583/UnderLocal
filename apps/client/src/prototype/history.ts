@@ -54,9 +54,19 @@ function resume() {
     return false;
   }
 }
+export const reviewAnchor = location.hash;
 const params = new URLSearchParams(
   location.pathname === '/explore' ? location.search : '',
 );
+import { reviewsEnabled } from '../reviewsEnabled';
+const rawRating = params.get('rating');
+const minRating =
+  reviewsEnabled &&
+  params.getAll('rating').length === 1 &&
+  ['3.5', '4', '4.5'].includes(rawRating ?? '')
+    ? Number(rawRating)
+    : undefined;
+params.delete('rating');
 const startTrail =
   trailsEnabled &&
   selectedCity.id === 'zhytomyr' &&
@@ -84,6 +94,7 @@ const precise =
     : null;
 if (precise) params.delete('radiusMeters');
 const parsed = parseRoute(params.toString());
+if (rawRating !== null && !minRating) parsed.invalid.push('rating');
 if (precise) {
   parsed.filters.radiusMeters = precise;
   parsed.pending = true;
@@ -134,7 +145,11 @@ export const initial = {
   view: parsed.view,
   filters: {
     ...parsed.filters,
+    q:
+      new URLSearchParams(location.hash.slice(1)).get('recent')?.slice(0, 80) ??
+      parsed.filters.q,
     amenities,
+    minRating,
     lateOpen,
     stationFood,
     include,
@@ -261,6 +276,7 @@ export function useScreens(
                   : '') +
                 (current.screen === 'trails' ? '&trails=1' : '') +
                 amenityQuery(filters.amenities) +
+                (filters.minRating ? '&rating=' + filters.minRating : '') +
                 (filters.lateOpen ? '&lateOpen=1' : '') +
                 (filters.stationFood ? '&stationFood=1' : '') +
                 (filters.include?.length

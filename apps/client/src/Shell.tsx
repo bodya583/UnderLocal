@@ -9,6 +9,8 @@ import { PreferencesButton } from './PreferencesButton';
 import { favouritesEnabled } from './prototype/favourites';
 import { MapPinOff } from 'lucide-react';
 import './shell.css';
+const CityMenus = lazy(() => import('./CityMenus'));
+const About = lazy(() => import('./About'));
 const Portal = lazy(() => import('./team/Portal'));
 const Team = lazy(() => import('./team/Team'));
 import './prototype/style.css';
@@ -106,7 +108,11 @@ export function Shell() {
     <Locale>
       <Suggestions>
         <Suspense fallback={<Loader />}>
-          {missing || staleCity ? (
+          {path === '/zhytomyr' ? (
+            <CityMenus />
+          ) : path === '/about' ? (
+            <About />
+          ) : missing || staleCity ? (
             <Landing />
           ) : workspace ? (
             <Portal />

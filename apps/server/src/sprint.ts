@@ -10,9 +10,19 @@ import { mode, pool } from './db.ts';
 export const sprintHost = process.env.FYNWAY_SPRINT_HOST;
 export const sprintLogin = 'sprint1';
 const secure = process.env.PORT === '4175';
+// Separate TLS-only mobile preview. Never enable accounts on the shared Sprint 1 database.
+export const mobileProfiles =
+  !!sprintHost &&
+  secure &&
+  process.env.FYNWAY_PROFILE === '1' &&
+  process.env.PGDATABASE === 'fynway_demo_mobile';
 export function sprintTls() {
   if (!sprintHost || !secure) return;
-  const folder = join(process.env.LOCALAPPDATA!, 'Fynway', 'gps-' + sprintHost);
+  const folder = join(
+    process.env.LOCALAPPDATA!,
+    'Fynway',
+    (mobileProfiles ? 'mobile-' : 'gps-') + sprintHost,
+  );
   const cert = readFileSync(join(folder, 'site.pem'));
   const x = new X509Certificate(cert);
   if (!x.checkIP(sprintHost) || Date.parse(x.validTo) <= Date.now())
@@ -29,7 +39,7 @@ if (sprintHost) {
     !/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(sprintHost) ||
     mode !== 'demo' ||
     process.env.PGHOST !== '127.0.0.1' ||
-    process.env.PGDATABASE !== 'fynway_demo_sprint1' ||
+    (!mobileProfiles && process.env.PGDATABASE !== 'fynway_demo_sprint1') ||
     process.env.APP_ORIGIN !==
       (secure
         ? 'https://' + sprintHost + ':4175'
@@ -37,10 +47,14 @@ if (sprintHost) {
     (!secure && process.env.PORT !== '4174')
   )
     throw Error('Invalid Sprint 1 target');
-  const valid = await pool.query(
-    "SELECT 1 FROM catalogue WHERE mode='demo' AND current_database()='fynway_demo_sprint1' AND (SELECT count(*) FROM guest_user)=1 AND EXISTS(SELECT 1 FROM guest_user WHERE login=$1 AND active)",
-    [sprintLogin],
-  );
+  const valid = mobileProfiles
+    ? await pool.query(
+        "SELECT 1 FROM catalogue WHERE mode='demo' AND current_database()='fynway_demo_mobile' AND current_user='fynway_app' AND to_regclass('guest_preferences') IS NOT NULL",
+      )
+    : await pool.query(
+        "SELECT 1 FROM catalogue WHERE mode='demo' AND current_database()='fynway_demo_sprint1' AND (SELECT count(*) FROM guest_user)=1 AND EXISTS(SELECT 1 FROM guest_user WHERE login=$1 AND active)",
+        [sprintLogin],
+      );
   if (!valid.rowCount)
     throw Error('Expected a dedicated demo database and one sample profile');
 }

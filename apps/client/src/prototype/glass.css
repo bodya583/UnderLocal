@@ -540,7 +540,7 @@
   font-size: 0.8rem;
   color: #3d4b60;
 }
-.fyn .reel-tile :is(.heart, .distance-prompt) {
+.fyn .reel-tile :is(.heart, .reel-route) {
   position: absolute;
   right: 5px;
   top: 9px;
@@ -552,9 +552,25 @@
   background: none;
   justify-content: center;
 }
-.fyn .reel-tile .distance-prompt {
+.fyn .reel-tile .reel-route {
+  display: grid;
+  place-items: center;
   top: auto;
   bottom: 6px;
+  right: 7px;
+  color: white;
+  background: #0a3cff;
+  transition: transform 180ms var(--spring);
+}
+.fyn .reel-tile .reel-route:hover {
+  background: #002cdc;
+}
+.fyn .reel-tile .reel-route:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.fyn .reel-tile .reel-route:active {
+  transform: scale(0.93);
 }
 .fyn .reel-tile button svg {
   margin: 0;
@@ -562,9 +578,13 @@
   width: 21px;
   height: 21px;
 }
-.fyn .reel-tile .distance-prompt svg {
-  width: 17px;
-  color: #415879;
+.fyn .mapbox .reel-tile .reel-route svg {
+  margin: 0;
+  color: inherit;
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+  transform: translate(-1px, 1px);
 }
 .fyn .reel-tile[aria-current='true'] {
   box-shadow:
@@ -947,6 +967,14 @@
     width: 21px;
   }
 }
+@media (min-width: 560px) and (max-height: 560px) {
+  .fyn .mapbox .reel-tile .reel-route {
+    bottom: 2px;
+  }
+  .fyn .mapbox .reel-tile .heart {
+    top: 2px;
+  }
+}
 @media (min-width: 720px) and (max-height: 560px) {
   .fyn.view-map .mapbox .reel {
     display: flex;
@@ -970,12 +998,7 @@
     width: 66px;
     height: 66px;
   }
-  .fyn .mapbox .reel-tile .distance-prompt {
-    bottom: 1px;
-  }
-  .fyn .mapbox .reel-tile .heart {
-    top: 1px;
-  }
+
   .fyn .view-switch.glass-rail {
     top: var(--rail-center);
   }

@@ -1,3 +1,4 @@
+import { remember } from './personal';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -176,6 +177,7 @@ function Form({
       });
       if (r.status === 202 && (await r.json()).data?.received === true) {
         setSent(true);
+        void remember({ place: place?.id ?? null });
         return;
       }
       if (r.status === 409 || r.status === 404) {

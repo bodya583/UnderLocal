@@ -68,7 +68,7 @@ export async function fetchCatalogue(
   previous?: Results,
   onChanged?: () => void,
 ): Promise<Results> {
-  const { averageBillMinMinor: floor, picks, ...server } = filters;
+  const { averageBillMinMinor: floor, picks, minRating, ...server } = filters;
   const ceiling = server.averageBillMaxMinor;
   const extended = ceiling !== null && ceiling > limits.averageBillMaxMinor.max;
   if (extended) server.averageBillMaxMinor = null;
@@ -94,6 +94,7 @@ export async function fetchCatalogue(
       ? Math.max(min, Math.ceil(exact / step) * step)
       : null;
   const local =
+    !!minRating ||
     exact !== outer ||
     checkCategory ||
     collectAll ||
@@ -130,6 +131,7 @@ export async function fetchCatalogue(
     );
     const withinBudget = matches.filter(
       (p) =>
+        (!minRating || (p.rating?.average ?? 0) >= minRating) &&
         (exact === outer ||
           (exact !== null &&
             filters.origin !== null &&
@@ -315,6 +317,12 @@ export function useCatalogue(
       document.removeEventListener('visibilitychange', schedule);
     };
   }, [data, enabled, filters]);
+  useEffect(() => {
+    if (!enabled) return;
+    const refresh = () => void load();
+    window.addEventListener('fynway:reviews', refresh);
+    return () => window.removeEventListener('fynway:reviews', refresh);
+  }, [enabled, filters, collectAll]);
   return {
     data,
     issue,

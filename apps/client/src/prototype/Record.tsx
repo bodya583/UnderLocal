@@ -1,3 +1,5 @@
+import { SharePlace } from './SharePlace';
+import { VisitActions } from './ProfileTools';
 import { placeDirections } from '../trails';
 import { counterLabels, countersEnabled } from './counterLabels';
 import { CounterHours } from './CounterHours';
@@ -18,7 +20,8 @@ import { groups, options, ingredientKeys } from '@underlocal/contracts/fynway';
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { GuestPass } from '../loyaltyGate';
 import { reviewsEnabled } from '../reviewsEnabled';
-import { recordActivity, useProfileActivity } from '../activity';
+import { RouteLink } from './RouteLink';
+import { useProfileActivity } from '../activity';
 import { waitEnabled, WaitIndicator } from '../wait';
 import {
   MapPin,
@@ -595,26 +598,13 @@ function Facts({
         ) : null}
         {url && (
           <div className="route-action">
-            <a
-              className="secondary route-link"
-              onClick={(e) => {
-                if (mode === 'demo' && e.isTrusted && !e.defaultPrevented)
-                  recordActivity(p.id, 'directions');
-              }}
-              aria-label={t.routeLabel}
-              title={t.routeLabel}
-              href={url}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <Navigation />
-              {canPlan
-                ? 'Google Maps'
-                : lang === 'uk'
-                  ? 'Маршрут'
-                  : 'Directions'}
-              <ArrowUpRight />
-            </a>
+            <RouteLink
+              id={p.id}
+              name={title(p.name)}
+              url={url}
+              mode={mode}
+              showProvider={canPlan}
+            />
           </div>
         )}
       </div>
@@ -809,6 +799,10 @@ function Facts({
       {full && mode === 'demo' && (
         <GuestPass place={p.id} label={title(p.name) + ' · ' + address} />
       )}
+      {full && (
+        <SharePlace key={'share-' + p.id} id={p.id} name={title(p.name)} />
+      )}
+      {full && <VisitActions key={p.id} id={p.id} />}
       {full && reviewsEnabled && mode === 'demo' && (
         <Suspense fallback={<p role="status">{t.loading}</p>}>
           <Reviews key={p.id} place={p.id} />

@@ -1,3 +1,4 @@
+import qrcode from 'qrcode-generator';
 import { routingEnabled } from './routing.ts';
 import { trailsEnabled } from './trails.ts';
 import { citiesEnabled } from './cities.ts';
@@ -9,6 +10,8 @@ import { simulationEnabled } from './subscription.ts';
 import { promotionsEnabled } from './promotion.ts';
 import { activityEnabled, collecting } from './activity.ts';
 import { waitEnabled } from './wait.ts';
+import { mobileProfiles } from './sprint.ts';
+import { mailMode } from './mail/index.ts';
 import { reviewsEnabled } from './reviews.ts';
 import { calendarEnabled } from './calendar.ts';
 import { mediaEnabled } from './media.ts';
@@ -62,6 +65,14 @@ export function mountSite(app: express.Express) {
   const dir = fileURLToPath(new URL('../../client/dist/', import.meta.url));
   const entry = join(dir, 'index.html');
   if (!existsSync(entry)) throw Error('Build client first');
+  if (mailMode && process.env.FYNWAY_GUEST_ACCOUNTS !== '0') {
+    app.get(['/login', '/register'], (req, res) => {
+      const action = req.path.toLowerCase().startsWith('/register')
+        ? 'register'
+        : 'login';
+      res.set('Cache-Control', 'no-store').redirect('/saved?auth=' + action);
+    });
+  }
   if (mode === 'live') {
     // The separate Kyiv example must never render on public deployments.
     app.get(
@@ -78,6 +89,17 @@ export function mountSite(app: express.Express) {
     );
   }
   const discovery = discoveryHints(dir);
+  app.get('/app-qr.svg', (_req, res) => {
+    const target = process.env.APP_ORIGIN;
+    if (!target) return res.sendStatus(404);
+    const qr = qrcode(0, 'M');
+    qr.addData(new URL('/', target).href, 'Byte');
+    qr.make();
+    res
+      .type('image/svg+xml')
+      .set('Cache-Control', 'no-store')
+      .send(qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true }));
+  });
   mountOffline(app, dir, noticesEnabled);
   const indexing = mountIndexing(app, dir);
   app.get('/favicon.ico', (_req, res) =>
@@ -160,6 +182,14 @@ export function mountSite(app: express.Express) {
     if (promotionsEnabled)
       tags += '<meta name="fynway-promotions" content="1">';
     if (waitEnabled) tags += '<meta name="fynway-wait" content="1">';
+    if (
+      mode === 'demo' &&
+      (!process.env.FYNWAY_SPRINT_HOST || mobileProfiles) &&
+      process.env.FYNWAY_PROFILE === '1'
+    )
+      tags += '<meta name="fynway-profile" content="1">';
+    if (mailMode)
+      tags += '<meta name="fynway-email" content="' + mailMode + '">';
     if (reviewsEnabled) tags += '<meta name="fynway-reviews" content="1">';
     if (calendarEnabled) tags += '<meta name="fynway-calendar" content="1">';
     if (mediaEnabled) tags += '<meta name="fynway-media" content="1">';

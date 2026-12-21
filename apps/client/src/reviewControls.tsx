@@ -100,6 +100,28 @@ export function ReviewText({ item }: { item: Review }) {
       <p lang={item.lang} dir="auto">
         {item.text}
       </p>
+      {item.photo && (
+        <img
+          src={item.photo}
+          width="160"
+          loading="lazy"
+          style={{ maxWidth: '100%', borderRadius: 14 }}
+          alt={w('Фото до відгуку', 'Review photo')}
+        />
+      )}
+      {item.reply && (
+        <blockquote
+          style={{
+            borderInlineStart: '3px solid var(--action)',
+            margin: '12px 0',
+            paddingInlineStart: 12,
+            overflowWrap: 'anywhere',
+          }}
+        >
+          <strong>{w('Відповідь закладу', 'Venue response')}</strong>
+          <p>{item.reply}</p>
+        </blockquote>
+      )}
     </div>
   );
 }
