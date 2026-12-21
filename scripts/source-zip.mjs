@@ -29,6 +29,7 @@ const rootFiles = [
   '.prettierrc',
   'AGENTS.md',
   'README.md',
+  'render.yaml',
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
@@ -62,7 +63,7 @@ for (const file of [
   'apps/client/src/prototype/zhytomyr.bin',
   'apps/client/src/prototype/zhytomyr.json',
   ...Array.from(
-    { length: 15 },
+    { length: 19 },
     (_, i) =>
       'apps/server/migrations/' + String(i + 1).padStart(3, '0') + '.sql',
   ),

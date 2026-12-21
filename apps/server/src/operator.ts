@@ -2,10 +2,10 @@ import { dishFeatures, profileFeatures } from './features.ts';
 import { migratePilot } from './cities.ts';
 import { addCityListings } from './localVenues.ts';
 import { insertShowcase } from './showcase.ts';
-import { readFileSync, readdirSync } from 'node:fs';
+import { migrate } from './migrate.ts';
 import { randomUUID } from 'node:crypto';
 import { pilotPlace } from '@underlocal/contracts/loyalty';
-import { categories, normalize } from '@underlocal/contracts/fynway';
+import { normalize } from '@underlocal/contracts/fynway';
 import {
   publishedFixtures,
   fixtureText as text,
@@ -15,38 +15,6 @@ import { pool, mode, countersEnabled } from './db.ts';
 import { saveRevision } from './revision.ts';
 
 const db = await pool.connect();
-async function migrate() {
-  await db.query(
-    'CREATE TABLE IF NOT EXISTS migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())',
-  );
-  const dir = new URL('../migrations/', import.meta.url);
-  for (const name of readdirSync(dir)
-    .filter((x) => /^\d+\.sql$/.test(x))
-    .sort()) {
-    if (
-      (await db.query('SELECT 1 FROM migrations WHERE name=$1', [name]))
-        .rowCount
-    )
-      continue;
-    await db.query(readFileSync(new URL(name, dir), 'utf8'));
-    if (name === '001.sql') {
-      await db.query('INSERT INTO catalogue(mode) VALUES($1)', [mode]);
-      for (const c of categories)
-        await db.query('INSERT INTO category VALUES($1,$2,$3,$4)', [
-          c.key,
-          c.label,
-          c.illustrationKey,
-          c.order,
-        ]);
-    }
-    await db.query('INSERT INTO migrations(name) VALUES($1)', [name]);
-    console.log('Applied', name);
-  }
-  if (
-    !(await db.query('SELECT 1 FROM catalogue WHERE mode=$1', [mode])).rowCount
-  )
-    throw Error('Mode mismatch');
-}
 const names: Record<string, string[]> = {
   '1': [
     'Жовток і хліб',
@@ -262,7 +230,7 @@ async function prepareLoyalty() {
 try {
   await db.query('BEGIN');
   await db.query('SELECT pg_advisory_xact_lock(542392)');
-  if (process.argv[2] === 'migrate') await migrate();
+  if (process.argv[2] === 'migrate') await migrate(db, mode);
   else if (['loyalty-pilot', 'purge-loyalty'].includes(process.argv[2]))
     await prepareLoyalty();
   else if (['counter-samples', 'counter-hide-host'].includes(process.argv[2])) {

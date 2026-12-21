@@ -1,3 +1,4 @@
+import { postgresConfig } from './postgresConfig.ts';
 import { readFileSync } from 'node:fs';
 import pg, { type PoolClient } from 'pg';
 import { mode as modeType } from '@underlocal/contracts/fynway';
@@ -8,46 +9,19 @@ export const countersEnabled =
   process.env.PGHOST === '127.0.0.1' &&
   !!process.env.PGDATABASE?.startsWith('fynway_demo') &&
   !process.env.FYNWAY_SPRINT_HOST;
-// URL-based connections are restricted to the hosted web process. Local
-// migrations and imports must always use the configured local role and database.
-function hostedConnection(): pg.PoolConfig | undefined {
-  const source = process.env.DATABASE_URL;
-  if (
-    process.env.RENDER !== 'true' ||
-    process.env.SERVE_CLIENT !== '1' ||
-    !source
-  )
-    return;
-  let url: URL;
-  try {
-    url = new URL(source);
-  } catch {
-    throw Error('Invalid PostgreSQL configuration');
-  }
-  if (
-    !['postgres:', 'postgresql:'].includes(url.protocol) ||
-    !url.hostname ||
-    !url.password ||
-    decodeURIComponent(url.username) !== 'fynway_app' ||
-    url.pathname.length < 2
-  )
-    throw Error('Provide the application PostgreSQL role and database');
-  return {
-    host: url.hostname,
-    port: Number(url.port || 5432),
-    user: 'fynway_app',
-    password: decodeURIComponent(url.password),
-    database: decodeURIComponent(url.pathname.slice(1)),
-    ssl: { rejectUnauthorized: true },
-  };
-}
+const hosted =
+  process.env.RENDER === 'true' &&
+  process.env.SERVE_CLIENT === '1' &&
+  process.env.DATABASE_URL
+    ? postgresConfig(process.env.DATABASE_URL, 'app')
+    : undefined;
 export const pool = new pg.Pool({
   password: process.env.PGPASSFILE
     ? () =>
         readFileSync(process.env.PGPASSFILE!, 'utf8').trim().split(':').at(-1)!
     : process.env.PGPASSWORD,
-  ...hostedConnection(),
   connectionTimeoutMillis: 3000,
+  ...hosted,
   statement_timeout: 5000,
   max: 8,
 });
