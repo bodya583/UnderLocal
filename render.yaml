@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: fynway-preview
+    runtime: node
+    plan: free
+    autoDeployTrigger: off
+    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm build
+    startCommand: node scripts/serve.mjs
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: FYNWAY_MODE
+        value: demo
+      - key: FYNWAY_REQUIRE_EMAIL
+        value: "1"
+      - key: FYNWAY_GUEST_ACCOUNTS
+        value: "1"
+      - key: FYNWAY_PROFILE
+        value: "1"
+      - key: FYNWAY_REVIEWS
+        value: "1"
+      - key: FYNWAY_CALENDAR
+        value: "1"
+      - key: FYNWAY_DISH_SEARCH
+        value: "1"
+      - key: FYNWAY_AMENITIES
+        value: "1"
+      - key: FYNWAY_SUGGESTIONS
+        value: "1"
+      - key: FYNWAY_PWA
+        value: "1"

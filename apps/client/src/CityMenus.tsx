@@ -4,55 +4,12 @@ import { Brand } from './Brand';
 import { useCopy } from './prototype/locale';
 import './cityMenus.css';
 
-// Official menu extracts. Never translate an item price into a bill or invent a pin.
-type Choice = [string, number];
-type Chain = { name: string; url: string; address: string; items: Choice[] };
-const fries: Choice = ['Картопля фрі люкс · 300 г', 200];
-const oki = 'https://okidoki.zt.ua/menyu/';
-const venues: Chain[] = [
-  {
-    name: 'Nexx Pizza',
-    url: 'https://nexxpizza.com/',
-    address: 'майдан Визволення, 8а',
-    items: [
-      ['Італійська м’ясна · 540 г', 249],
-      ['Сторі чіз з горіхами та грушею · 540 г', 275],
-      ['Гостра з ананасами та курчам · 590 г', 269],
-    ],
-  },
-  {
-    name: 'OKI DOKI',
-    url: oki,
-    address: 'вул. Домбровського, 17',
-    items: [['Піца «Тропічна»', 280], fries, ['Сирні кульки', 235]],
-  },
-  { name: 'OKI DOKI', url: oki, address: 'вул. Київська, 86', items: [fries] },
-  {
-    name: 'Fiche Pizza',
-    url: 'https://fichepizza.com.ua/zhytomyr/',
-    address: 'вул. Театральна, 3',
-    items: [
-      ['Картопля фрі з курячим попкорном та сиром · 250 г', 149],
-      ['Кріспбургер', 189],
-      ['Курячий попкорн', 159],
-    ],
-  },
-  ...[
-    'майдан Перемоги, 3',
-    'вул. Київська, 77',
-    'площа Житній ринок, 1',
-    'просп. Миру, 15-А',
-  ].map((address) => ({
-    name: 'Час Поїсти',
-    url: 'https://chaspoisty.com/',
-    address,
-    items: [],
-  })),
-];
+import { localVenues as venues } from '@underlocal/contracts/fynway';
 const clean = (s: string) => s.toLocaleLowerCase('uk').replaceAll(/[’ʼ']/g, '');
 export default function CityMenus() {
   const { lang } = useCopy(),
     uk = lang === 'uk';
+  const linked = !!document.querySelector('meta[name=fynway-city-listings]');
   const [query, search] = useState('');
   const [budget, limit] = useState(0);
   const rows = useMemo(
@@ -82,7 +39,7 @@ export default function CityMenus() {
             }
           />
         </a>
-        <a href="/explore?view=map">
+        <a href={linked ? '/explore?view=map&local=1' : '/explore?view=map'}>
           <Map size={19} />
           {uk ? 'Карта' : 'Map'}
         </a>
@@ -135,7 +92,9 @@ export default function CityMenus() {
       <div className="city-grid">
         {rows.map((p) => (
           <article key={p.address}>
-            <h2>{p.name}</h2>
+            <h2>
+              {linked ? <a href={'/places/' + p.id}>{p.name}</a> : p.name}
+            </h2>
             <p>{p.address}</p>
             <dl>
               {p.items.map(([dish, price]) => (
@@ -145,6 +104,15 @@ export default function CityMenus() {
                 </div>
               ))}
             </dl>
+            {linked && (
+              <a
+                className="city-pin"
+                href={'/explore?view=map&local=1&selected=' + p.id}
+              >
+                <Map size={16} />
+                {uk ? 'Показати на карті' : 'Find on map'}
+              </a>
+            )}
             <footer>
               <a href={p.url} target="_blank" rel="noopener noreferrer">
                 {uk ? 'Сайт закладу' : 'Venue website'}

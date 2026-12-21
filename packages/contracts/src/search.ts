@@ -66,6 +66,10 @@ export const searchSchema = z
     dishRequirements: requirements.optional(),
     amenities: amenitySelection.optional(),
     lateOpen: z.literal(true).optional(),
+    openAt: z
+      .string()
+      .regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
     stationFood: z.literal(true).optional(),
     include: features.optional(),
     exclude: features.optional(),
@@ -80,6 +84,7 @@ export const searchSchema = z
     page: pagination.page.default(1),
     pageSize: pagination.pageSize.default(50),
   })
+  .refine((s) => !(s.lateOpen && s.openAt), { path: ['openAt'] })
   .refine((s) => !s.dishCategories || searchesMenu(s), {
     path: ['dishCategories'],
     message: 'DISH_REQUIRED',
@@ -142,14 +147,17 @@ export function searchPublished(
   const dish = searchesMenu(s);
   const criteria = dish ? venueSelection(s) : s;
   const zone = s.cityId ? cities[s.cityId].zone : undefined;
-  const date = s.lateOpen ? kyivMinute(now, zone)?.slice(0, 10) : undefined;
-  const tonight = date ? kyivInstant(date + 'T22:00', zone) : null;
+  const date =
+    s.lateOpen || s.openAt ? kyivMinute(now, zone)?.slice(0, 10) : undefined;
+  const tonight = date
+    ? kyivInstant(date + 'T' + (s.openAt ?? '22:00'), zone)
+    : null;
   const matches = places
     .filter(
       (p) =>
         (!s.cityId || p.cityId === s.cityId) &&
         (!s.stationFood || p.counter?.kind === 'station-food') &&
-        (!s.lateOpen ||
+        (!(s.lateOpen || s.openAt) ||
           (tonight !== null && opening(p, tonight) === 'opened')) &&
         matchesAmenities(p.amenities, s.amenities, now) &&
         matchesFeatures(p.features, criteria, p.dishFeatures) &&

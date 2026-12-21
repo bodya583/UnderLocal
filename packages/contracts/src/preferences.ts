@@ -10,6 +10,7 @@ const {
   dishRequirements,
   itemPriceMaxMinor,
   lateOpen,
+  openAt,
   stationFood,
 } = searchSchema.shape;
 const budget = z.int().min(0).max(1000000).nullable().optional();
@@ -24,6 +25,7 @@ export const savedFilters = z
     dishRequirements,
     itemPriceMaxMinor,
     lateOpen,
+    openAt,
     stationFood,
     picks: z
       .array(z.enum(['coffee', 'lunch', 'dessert', 'fastfood', 'breakfast']))
@@ -32,12 +34,14 @@ export const savedFilters = z
     averageBillMinMinor: budget,
     averageBillMaxMinor: budget,
     radiusMeters: z.int().positive().multipleOf(10).nullable().optional(),
+    cityListings: z.literal(true).optional(),
     minRating: z
       .union([z.literal(3.5), z.literal(4), z.literal(4.5)])
       .optional(),
   })
   .refine(
     (f) =>
+      !(f.lateOpen && f.openAt) &&
       !f.include?.some((k) => f.exclude?.includes(k)) &&
       (f.averageBillMinMinor ?? 0) <= (f.averageBillMaxMinor ?? 1000000),
   );
@@ -74,4 +78,30 @@ export const defaults: Preferences = {
   recent: [],
   visited: [],
   wanted: [],
+};
+
+export const sharedAction = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('create'), name, ids }),
+  z.strictObject({
+    action: z.literal('join'),
+    token: z.string().regex(/^[a-f0-9]{48}$/),
+  }),
+  z.strictObject({ action: z.literal('rename'), id: z.uuid(), name }),
+  z.strictObject({
+    action: z.enum(['remove', 'add']),
+    id: z.uuid(),
+    place: z.uuid(),
+  }),
+  z.strictObject({
+    action: z.enum(['invite', 'private', 'delete', 'leave']),
+    id: z.uuid(),
+  }),
+]);
+export type SharedAction = z.infer<typeof sharedAction>;
+export type SharedGroup = {
+  id: string;
+  name: string;
+  owner: boolean;
+  members: number;
+  venues: { id: string; name: string }[];
 };

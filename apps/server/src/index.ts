@@ -44,6 +44,7 @@ if (sprintHost) {
             '/logout',
             '/saved',
             '/preferences',
+            '/collections',
             '/delete',
             '/email/login',
             '/email/register',

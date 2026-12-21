@@ -1,5 +1,6 @@
 import { dishFeatures, profileFeatures } from './features.ts';
 import { migratePilot } from './cities.ts';
+import { addCityListings } from './localVenues.ts';
 import { insertShowcase } from './showcase.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -274,7 +275,10 @@ try {
     if (process.env.FYNWAY_SPRINT_HOST) throw Error();
     await migratePilot(db, process.argv[2] === 'city-unmap');
   } else if (process.argv[2] === 'showcase') await seed(true);
-  else if (process.argv[2] === 'purge-media') await purgeMedia();
+  else if (process.argv[2] === 'city-listings') {
+    await requireLocalDemo();
+    console.log('City listings added:', await addCityListings(db));
+  } else if (process.argv[2] === 'purge-media') await purgeMedia();
   else if (process.argv[2] === 'seed') await seed();
   else if (process.argv[2] === 'purge-notes' && mode === 'demo') {
     await db.query(

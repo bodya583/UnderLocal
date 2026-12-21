@@ -239,6 +239,29 @@ function ReviewSection({
           )}
         </p>
       ) : null}
+      {feed?.distribution && feed.average != null && (
+        <div
+          className="rv-bars"
+          role="group"
+          aria-label={w('Розподіл оцінок', 'Rating distribution')}
+        >
+          {[5, 4, 3, 2, 1].map((n) => {
+            const votes = feed.distribution![n - 1];
+            return (
+              <div key={n}>
+                <span>{n} ★</span>
+                <meter
+                  aria-label={n + ' / 5'}
+                  min={0}
+                  max={feed.count}
+                  value={votes}
+                />
+                <b>{votes}</b>
+              </div>
+            );
+          })}
+        </div>
+      )}
       {notice && (
         <p className="rv-ok" role="status">
           {notice}

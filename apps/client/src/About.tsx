@@ -1,4 +1,11 @@
-import { useState } from 'react';
+import { cities } from '@underlocal/contracts/fynway';
+import { blank } from './prototype/Controls';
+import { useCatalogue } from './prototype/catalogue';
+import { useMapSettings } from './prototype/MapSettings';
+import { Report } from './prototype/Report';
+import { story } from './prototype/guide';
+import './prototype/map.css';
+import { useMemo, useEffect, lazy, Suspense, useState } from 'react';
 import { ArrowUpRight, ArrowRight, MapPin, Plus } from 'lucide-react';
 import { Brand } from './Brand';
 import { useCopy } from './prototype/locale';
@@ -8,6 +15,102 @@ import lunch from './prototype/lunch.svg';
 import cake from './prototype/dessert.svg';
 import './about.css';
 
+const MapPreview = lazy(() => import('./prototype/VectorMap'));
+function Preview({
+  bill,
+  radius,
+  category,
+  href,
+}: {
+  bill: number;
+  radius: number;
+  category: string;
+  href: string;
+}) {
+  const { lang } = useCopy(),
+    uk = lang === 'uk';
+  const [preference] = useMapSettings();
+  const [selected, select] = useState('');
+  const [failed, fail] = useState(false);
+  const [price, settle] = useState(bill);
+  useEffect(() => {
+    const timer = setTimeout(() => settle(bill), 220);
+    return () => clearTimeout(timer);
+  }, [bill]);
+  const filters = useMemo(
+    () => ({
+      ...blank,
+      category: category as 'coffee' | 'lunch' | 'dessert',
+      averageBillMaxMinor: price * 100,
+      origin: radius ? cities.zhytomyr.viewport.center : null,
+      radiusMeters: radius || null,
+    }),
+    [category, price, radius],
+  );
+  const { data, loading, issue, retry } = useCatalogue(filters, true, true);
+  const places = data?.data ?? [];
+  const active = places.find((p) => p.id === selected) ?? places[0];
+  if (issue)
+    return (
+      <button onClick={retry}>{uk ? 'Повторити пошук' : 'Retry search'}</button>
+    );
+  if (!active)
+    return (
+      <p role="status">
+        {loading
+          ? uk
+            ? 'Шукаємо…'
+            : 'Searching…'
+          : uk
+            ? 'Збігів немає. Збільште відстань або бюджет.'
+            : 'No matches. Increase the distance or budget.'}
+      </p>
+    );
+  const place = story(active, lang);
+  return (
+    <div className="intro-results">
+      {!failed && (
+        <div className="intro-map">
+          <Suspense
+            fallback={<p>{uk ? 'Завантажуємо карту…' : 'Loading map…'}</p>}
+          >
+            <MapPreview
+              preference={preference}
+              places={places}
+              active={active.id}
+              focusPlace={selected || undefined}
+              drawer={false}
+              origin={filters.origin}
+              radius={filters.radiusMeters}
+              highlight={() => {}}
+              point={() => location.assign(href)}
+              fail={() => fail(true)}
+              useCenter={() => location.assign(href)}
+              choose={(rows) => {
+                if (rows.length) select(rows[0].id);
+              }}
+            />
+          </Suspense>
+        </div>
+      )}
+      <div className="intro-result" aria-live="polite">
+        <a href={'/places/' + active.id}>
+          <b>{place.title}</b>
+          <small>{place.address}</small>
+        </a>
+        <button
+          onClick={() =>
+            select(places[(places.indexOf(active) + 1) % places.length].id)
+          }
+          disabled={places.length < 2}
+        >
+          {places.indexOf(active) + 1} / {places.length}
+          <ArrowRight size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
 export default function About() {
   const { lang } = useCopy(),
     w = (uk: string, en: string) => (lang === 'uk' ? uk : en);
@@ -18,7 +121,28 @@ export default function About() {
   ];
   const [selected, choose] = useState(0),
     [bill, set] = useState(300);
+  const [preview, show] = useState(false),
+    [radius, setRadius] = useState(0);
+  const href =
+    '/explore?view=map&category=' +
+    options[selected].key +
+    '&averageBillMaxMinor=' +
+    bill * 100;
   const faq = [
+    [
+      w('Як встановити застосунок?', 'How do I install the app?'),
+      w(
+        'Відкрийте сайт через HTTPS. На iPhone у Safari натисніть «Поділитися» і «На початковий екран». На Android відкрийте меню Chrome та виберіть «Додати на головний екран».',
+        'Open the HTTPS site. In Safari on iPhone, tap Share and Add to Home Screen. On Android, choose Add to Home screen in Chrome.',
+      ),
+    ],
+    [
+      w('Що зберігається в профілі?', 'What can I save?'),
+      w(
+        'Збережіть фільтри та заклади, створіть добірки або поверніться до відгуків. Історія пошуку вмикається окремо.',
+        'Save searches and places, create collections and manage your reviews. Search history is opt-in.',
+      ),
+    ],
     [
       w('Як рахується відстань?', 'How is distance measured?'),
       w(
@@ -104,18 +228,63 @@ export default function About() {
               onChange={(e) => set(e.target.valueAsNumber)}
             />
           </label>
-          <a
-            href={
-              '/explore?view=map&category=' +
-              options[selected].key +
-              '&averageBillMaxMinor=' +
-              bill * 100
-            }
-          >
+          <a href={href}>
             {w('Знайти на карті', 'Find on map')}
             <ArrowRight />
           </a>
         </section>
+      </section>
+      <section className="intro-map-story">
+        <div>
+          <span>{w('Пошук наживо', 'Live search')}</span>
+          <h2>
+            {options[selected].text} · {w('до', 'up to')} {bill} ₴
+          </h2>
+          <p>
+            {w(
+              'Відкрийте карту, виберіть позначку або перегортайте заклади за вашим бюджетом.',
+              'Open the map and select a pin or browse venues within your budget.',
+            )}
+          </p>
+          {preview && (
+            <fieldset className="intro-distance">
+              <legend>
+                {w('Від центру Житомира', 'From central Zhytomyr')}
+              </legend>
+              {[0, 1000, 2000, 5000].map((m) => (
+                <button
+                  key={m}
+                  aria-pressed={radius === m}
+                  onClick={() => setRadius(m)}
+                >
+                  {m ? m / 1000 + w(' км', ' km') : w('Усе місто', 'Citywide')}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          <button
+            className="intro-test"
+            onClick={() => show(!preview)}
+            aria-expanded={preview}
+          >
+            {preview
+              ? w('Згорнути карту', 'Close map')
+              : w('Спробувати тут', 'Try here')}{' '}
+            <MapPin size={18} />
+          </button>
+        </div>
+        {preview ? (
+          <Preview
+            radius={radius}
+            category={options[selected].key}
+            bill={bill}
+            href={href}
+          />
+        ) : (
+          <div className="intro-art" aria-hidden="true">
+            <img key={selected} src={options[selected].icon} alt="" />
+          </div>
+        )}
       </section>
       <section className="intro-read">
         <div>
@@ -131,13 +300,24 @@ export default function About() {
             <ArrowUpRight />
           </a>
           <br />
+          <h3>{w('Маєте заклад у Житомирі?', 'Run a venue in Zhytomyr?')}</h3>
+          <p>
+            {w(
+              'Запропонуйте нове місце для перевірки або подайте заявку на керування опублікованою сторінкою.',
+              'Suggest a new listing for review or request access to an existing page.',
+            )}
+          </p>
+          <Report />
           {staffPortals && (
             <a href="/owner/places">
               {w('Для власників закладів', 'For venue owners')}
               <ArrowUpRight />
             </a>
           )}
-          {!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && (
+          {(!!document.querySelector('meta[name=fynway-share]') ||
+            !['localhost', '127.0.0.1', '[::1]'].includes(
+              location.hostname,
+            )) && (
             <img
               loading="lazy"
               width="124"

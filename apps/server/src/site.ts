@@ -11,7 +11,8 @@ import { promotionsEnabled } from './promotion.ts';
 import { activityEnabled, collecting } from './activity.ts';
 import { waitEnabled } from './wait.ts';
 import { mobileProfiles } from './sprint.ts';
-import { mailMode } from './mail/index.ts';
+import { mailMode, windowsGmail } from './mail/index.ts';
+import { configured } from './mail/gmail.ts';
 import { reviewsEnabled } from './reviews.ts';
 import { calendarEnabled } from './calendar.ts';
 import { mediaEnabled } from './media.ts';
@@ -65,6 +66,10 @@ export function mountSite(app: express.Express) {
   const dir = fileURLToPath(new URL('../../client/dist/', import.meta.url));
   const entry = join(dir, 'index.html');
   if (!existsSync(entry)) throw Error('Build client first');
+  if (windowsGmail)
+    app.get('/mail-status.json', (_req, res) =>
+      res.set('Cache-Control', 'no-store').json({ ready: configured() }),
+    );
   if (mailMode && process.env.FYNWAY_GUEST_ACCOUNTS !== '0') {
     app.get(['/login', '/register'], (req, res) => {
       const action = req.path.toLowerCase().startsWith('/register')
@@ -89,8 +94,16 @@ export function mountSite(app: express.Express) {
     );
   }
   const discovery = discoveryHints(dir);
+  const phone = process.env.FYNWAY_PHONE_ORIGIN;
+  const shareOrigin =
+    process.env.APP_ORIGIN === 'http://127.0.0.1:4180' &&
+    process.env.PGDATABASE === 'fynway_demo_mobile' &&
+    phone &&
+    /^https:\/\/(?:\d{1,3}\.){3}\d{1,3}:4175$/.test(phone)
+      ? phone
+      : undefined;
   app.get('/app-qr.svg', (_req, res) => {
-    const target = process.env.APP_ORIGIN;
+    const target = shareOrigin ?? process.env.APP_ORIGIN;
     if (!target) return res.sendStatus(404);
     const qr = qrcode(0, 'M');
     qr.addData(new URL('/', target).href, 'Byte');
@@ -141,6 +154,8 @@ export function mountSite(app: express.Express) {
     let tags = process.env.FYNWAY_SPRINT_HOST
       ? '<meta name="fynway-sprint" content="1">'
       : '';
+    if (shareOrigin)
+      tags += '<meta name="fynway-share" content="' + shareOrigin + '">';
     if (
       offlineEnabled &&
       /^\/(?:explore|saved|places\/[^/]+(?:\/menu)?)?$/.test(req.path)
@@ -188,6 +203,10 @@ export function mountSite(app: express.Express) {
       process.env.FYNWAY_PROFILE === '1'
     )
       tags += '<meta name="fynway-profile" content="1">';
+    if (mode === 'demo' && process.env.FYNWAY_CITY_LISTINGS === '1')
+      tags += '<meta name="fynway-city-listings" content="1">';
+    if (windowsGmail && !configured())
+      tags += '<meta name="fynway-mail-setup" content="required">';
     if (mailMode)
       tags += '<meta name="fynway-email" content="' + mailMode + '">';
     if (reviewsEnabled) tags += '<meta name="fynway-reviews" content="1">';

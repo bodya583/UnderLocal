@@ -11,3 +11,4 @@ export * from './calendar.js';
 export * from './trails.js';
 export * from './routing.js';
 export * from './preferences.js';
+export * from './zhytomyr.js';

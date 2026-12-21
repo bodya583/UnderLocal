@@ -5,7 +5,7 @@ import {
   type Preferences,
 } from '@underlocal/contracts/fynway';
 import { Fault } from './db.ts';
-import { reviewsEnabled } from './reviews.ts';
+import { reviewsEnabled, publicReply } from './reviews.ts';
 export async function profile(
   db: PoolClient,
   member: string,
@@ -50,7 +50,7 @@ export async function profile(
     details && reviewsEnabled
       ? (
           await db.query(
-            'SELECT r.place_id AS id,r.score,r.body AS text,r.state,r.updated,r.reply,r.photo FROM place_review r JOIN public_place p ON p.id=r.place_id WHERE author=$1 ORDER BY r.updated DESC LIMIT 20',
+            `SELECT r.place_id AS id,r.score,r.body AS text,r.state,r.updated,${publicReply},r.photo IS NOT NULL AS photo FROM place_review r JOIN public_place p ON p.id=r.place_id WHERE author=$1 ORDER BY r.updated DESC LIMIT 100`,
             [member],
           )
         ).rows

@@ -68,6 +68,7 @@ export function reasonFor(place: PlaceSummary, filters: Criteria) {
     filters.exclude?.length ||
     filters.include?.length ||
     filters.lateOpen ||
+    filters.openAt ||
     Object.keys(filters.amenities ?? {}).length
   )
     return { key: 'filters' } as const;

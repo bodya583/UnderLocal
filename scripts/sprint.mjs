@@ -25,8 +25,19 @@ const addresses = Object.values(networkInterfaces())
   )
   .map((a) => a.address);
 const https = process.argv.includes('--https');
+const hasProfileCertificate = (address) =>
+  existsSync(
+    join(
+      process.env.LOCALAPPDATA || homedir(),
+      'Fynway',
+      'mobile-' + address,
+      'site.pem',
+    ),
+  );
 const ip =
-  process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? addresses[0];
+  process.argv.slice(2).find((arg) => !arg.startsWith('--')) ??
+  (profiles ? addresses.find(hasProfileCertificate) : undefined) ??
+  addresses[0];
 if (!desktop && (!ip || !addresses.includes(ip)))
   throw Error('Choose a local Wi-Fi address: pnpm sprint <ip>');
 const origin = https ? 'https://' + ip + ':4175' : 'http://' + ip + ':4174';
@@ -90,7 +101,11 @@ if (!sql("SELECT 1 FROM pg_database WHERE datname='" + db + "'")) {
       ' TO fynway_app',
   );
 }
-for (const op of ['migrate', 'showcase'])
+for (const op of [
+  'migrate',
+  'showcase',
+  ...(profiles ? ['city-listings'] : []),
+])
   execFileSync(process.execPath, ['apps/server/dist/operator.js', op], {
     stdio: 'inherit',
     env: { ...process.env, ...admin },
@@ -104,6 +119,8 @@ if (profiles) {
     FYNWAY_GUEST_ACCOUNTS: '1',
     FYNWAY_REVIEWS: '1',
     FYNWAY_PROFILE: '1',
+    FYNWAY_CITY_LISTINGS: '1',
+    FYNWAY_CALENDAR: '1',
     FYNWAY_SUGGESTIONS: '1',
     FYNWAY_AMENITIES: '1',
     FYNWAY_DISH_SEARCH: '1',
@@ -113,6 +130,9 @@ if (profiles) {
     PORT: desktop ? '4180' : '4175',
     APP_ORIGIN: desktop ? 'http://127.0.0.1:4180' : origin,
   });
+  if (desktop && ip && addresses.includes(ip) && hasProfileCertificate(ip))
+    process.env.FYNWAY_PHONE_ORIGIN = 'https://' + ip + ':4175';
+  else delete process.env.FYNWAY_PHONE_ORIGIN;
   if (!desktop) process.env.FYNWAY_SPRINT_HOST = ip;
   else delete process.env.FYNWAY_SPRINT_HOST;
   await import('../apps/server/dist/index.js');

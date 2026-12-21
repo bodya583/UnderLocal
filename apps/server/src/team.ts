@@ -1,3 +1,4 @@
+import { collections } from './collections.ts';
 import { profile } from './preferences.ts';
 import { startCode, checkCode } from './emailCodes.ts';
 import { mailMode } from './mail/index.ts';
@@ -303,7 +304,7 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
     process.env.FYNWAY_PROFILE === '1'
   ) {
     team.all(
-      '/preferences',
+      ['/preferences', '/collections'],
       express.json({ limit: '96kb' }),
       async (req, res) => {
         if (!['GET', 'POST'].includes(req.method))
@@ -313,6 +314,12 @@ function privateRouter(role: 'team' | 'owner' | 'guest') {
           if (!s?.active || !s.member || s.member !== res.locals.actor)
             throw new Fault(401, 'SESSION_EXPIRED');
           if (req.method === 'POST') check(req, s);
+          if (req.path === '/collections')
+            return collections(
+              db,
+              s.member,
+              req.method === 'POST' ? (req.body ?? null) : undefined,
+            );
           return profile(
             db,
             s.member,

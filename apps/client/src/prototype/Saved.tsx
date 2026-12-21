@@ -1,3 +1,4 @@
+import { Shared } from './Shared';
 import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -283,6 +284,7 @@ export function Saved({ open, browse }: { open: Open; browse: () => void }) {
   if (disconnected) return <Cards embedded />;
   return (
     <>
+      <Shared inbox />
       <div className={ids.length || damaged ? 'saved-head' : 'sr-only'}>
         <h3 ref={heading} tabIndex={-1}>
           {count(ids.length)}

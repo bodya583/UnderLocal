@@ -90,6 +90,7 @@ export const myReview = z.strictObject({
 export type OwnReview = z.infer<typeof own>;
 export const publicReviews = z.strictObject({
   data: z.strictObject({
+    distribution: z.array(z.int().nonnegative()).length(5).optional(),
     count: z.int().nonnegative(),
     average: z.number().min(1).max(5).nullable(),
     items: z.array(summary).max(reviewPageSize),

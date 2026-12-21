@@ -1,3 +1,4 @@
+import { localVenue } from '@underlocal/contracts/fynway';
 import { reviewsEnabled } from '../reviewsEnabled';
 import { Star } from 'lucide-react';
 import { RouteLink } from './RouteLink';
@@ -89,7 +90,19 @@ function Rating({ p }: { p: PlaceSummary }) {
   );
 }
 export function Bill({ p }: { p: PlaceSummary }) {
-  const { price, t } = useCopy();
+  const { price, t, lang } = useCopy();
+  const listing = localVenue(p.id);
+  if (listing && p.averageBillMinor === null)
+    return (
+      <span className="bill">
+        {listing.items.length
+          ? (lang === 'uk' ? 'Страви від ' : 'Items from ') +
+            price(Math.min(...listing.items.map((i) => i[1])) * 100)
+          : lang === 'uk'
+            ? 'Чек невідомий'
+            : 'Bill unknown'}
+      </span>
+    );
   return (
     <span className="bill">
       {p.averageBillMinor === null ? t.unknownBill : price(p.averageBillMinor)}
@@ -675,7 +688,7 @@ export function Reel({
       const card = el.children[Math.max(0, i)] as HTMLElement;
       el.scrollLeft = card.offsetLeft - first.offsetLeft;
     }
-    lastScroll.current = current;
+    lastScroll.current = i < 0 ? '' : current;
     return () => window.clearTimeout(settle.current);
   }, [current, places]);
   return (

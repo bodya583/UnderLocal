@@ -1,3 +1,4 @@
+import { localVenue } from '@underlocal/contracts/fynway';
 import { Navigation, ArrowUpRight } from 'lucide-react';
 import { recordActivity } from '../activity';
 import { useCopy } from './locale';
@@ -27,7 +28,9 @@ export function RouteLink({
       rel="noopener noreferrer"
       title={label}
       aria-label={label}
-      aria-description={compact && mode === 'demo' ? t.pinNote : undefined}
+      aria-description={
+        compact && mode === 'demo' && !localVenue(id) ? t.pinNote : undefined
+      }
       onClick={(e) => {
         if (mode === 'demo' && e.isTrusted && !e.defaultPrevented)
           recordActivity(id, 'directions');

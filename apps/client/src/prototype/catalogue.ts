@@ -1,3 +1,4 @@
+import { localVenue } from '@underlocal/contracts/fynway';
 import { multiCity, selectedCity } from '../city';
 import { allMatches, CatalogueChanged } from '@underlocal/contracts/discovery';
 import {
@@ -68,7 +69,13 @@ export async function fetchCatalogue(
   previous?: Results,
   onChanged?: () => void,
 ): Promise<Results> {
-  const { averageBillMinMinor: floor, picks, minRating, ...server } = filters;
+  const {
+    averageBillMinMinor: floor,
+    picks,
+    minRating,
+    cityListings,
+    ...server
+  } = filters;
   const ceiling = server.averageBillMaxMinor;
   const extended = ceiling !== null && ceiling > limits.averageBillMaxMinor.max;
   if (extended) server.averageBillMaxMinor = null;
@@ -94,6 +101,7 @@ export async function fetchCatalogue(
       ? Math.max(min, Math.ceil(exact / step) * step)
       : null;
   const local =
+    !!cityListings ||
     !!minRating ||
     exact !== outer ||
     checkCategory ||
@@ -131,6 +139,7 @@ export async function fetchCatalogue(
     );
     const withinBudget = matches.filter(
       (p) =>
+        (!cityListings || !!localVenue(p.id)) &&
         (!minRating || (p.rating?.average ?? 0) >= minRating) &&
         (exact === outer ||
           (exact !== null &&
@@ -285,11 +294,16 @@ export function useCatalogue(
   // Expired evidence may remove a hit from the result set. Refresh the
   // complete search at that boundary, including after a suspended tab wakes.
   useEffect(() => {
-    if (!enabled || !data || (!filters.lateOpen && !searchesMenu(filters)))
+    if (
+      !enabled ||
+      !data ||
+      (!filters.openAt && !filters.lateOpen && !searchesMenu(filters))
+    )
       return;
-    let deadline = filters.lateOpen
-      ? (nextKyivDay(Date.now()) ?? Infinity)
-      : Infinity;
+    let deadline =
+      filters.openAt || filters.lateOpen
+        ? (nextKyivDay(Date.now()) ?? Infinity)
+        : Infinity;
     for (const place of data.data)
       for (const hit of place.matchedDishes ?? []) {
         if (hit.declaration)

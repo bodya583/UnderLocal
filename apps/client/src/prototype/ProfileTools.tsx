@@ -1,3 +1,4 @@
+import { Shared } from './Shared';
 import { useEffect, useRef, useState } from 'react';
 import {
   BookmarkPlus,
@@ -30,7 +31,7 @@ type Data = {
     state: string;
     updated: string;
     reply?: string;
-    photo?: string;
+    photo?: boolean;
   }[];
 };
 function useProfile(details = false) {
@@ -40,7 +41,15 @@ function useProfile(details = false) {
   const [value, set] = useState<Data>(),
     [error, fail] = useState(''),
     [busy, lock] = useState(false);
+  const [conflict, setConflict] = useState(false);
   const [version, change] = useState(0);
+  const [confirmed, confirm] = useState(false);
+  useEffect(() => {
+    if (confirmed) {
+      const timer = setTimeout(() => confirm(false), 2200);
+      return () => clearTimeout(timer);
+    }
+  }, [confirmed]);
   const member = enabled ? account?.member : undefined;
   const data = member && value?.member === member ? value : undefined;
   useEffect(() => {
@@ -66,6 +75,8 @@ function useProfile(details = false) {
     if (!account || !data || busy || session().account?.member !== member)
       return false;
     fail('');
+    setConflict(false);
+    confirm(false);
     lock(true);
     try {
       const next = await guestRequest<Data>(
@@ -75,9 +86,17 @@ function useProfile(details = false) {
       );
       if (next.member !== member) return false;
       set(next);
+      confirm(true);
+      window.dispatchEvent(
+        new CustomEvent('fynway:preferences', { detail: next }),
+      );
       return true;
     } catch (err) {
-      if ((err as Error).message === 'CONFLICT') change((v) => v + 1);
+      if ((err as Error).message === 'CONFLICT') {
+        setConflict(true);
+        change((v) => v + 1);
+        return false;
+      }
       fail(
         lang === 'uk'
           ? 'Не вдалося зберегти. Оновіть дані.'
@@ -93,12 +112,44 @@ function useProfile(details = false) {
       <small role="status">
         {lang === 'uk' ? 'Завантажуємо профіль…' : 'Loading profile…'}
       </small>
+    ) : conflict ? (
+      <small role="alert">
+        {lang === 'uk'
+          ? 'Профіль змінився. Дані оновлено, повторіть дію.'
+          : 'Profile updated elsewhere. Please retry your change.'}
+      </small>
     ) : error ? (
       <button className="profile-error" onClick={() => change((v) => v + 1)}>
         {error}
       </button>
     ) : null;
-  return { data, save, busy, account, uk: lang === 'uk', status };
+  useEffect(() => {
+    const sync = (ev: Event) => {
+      const next = (ev as CustomEvent<Data>).detail;
+      if (next.member !== member) return;
+      set((old) =>
+        old && old.version < next.version
+          ? { ...old, settings: next.settings, version: next.version }
+          : old,
+      );
+    };
+    window.addEventListener('fynway:preferences', sync);
+    return () => window.removeEventListener('fynway:preferences', sync);
+  }, [member]);
+  return {
+    data,
+    save,
+    busy,
+    account,
+    uk: lang === 'uk',
+    status:
+      status ??
+      (confirmed ? (
+        <small className="pf-success" role="status">
+          {lang === 'uk' ? 'Збережено' : 'Saved'}
+        </small>
+      ) : null),
+  };
 }
 
 export function Presets({
@@ -340,6 +391,7 @@ export function VisitActions({ id }: { id: string }) {
   return (
     <section className="profile-tools">
       {status}
+      <Shared place={id} />
       <div className="preset-row">
         {(['wanted', 'visited'] as const).map((key) => (
           <button
@@ -416,7 +468,9 @@ export function VisitActions({ id }: { id: string }) {
               busy ||
               !name.trim() ||
               s.collections.length >= 15 ||
-              s.collections.some((c) => c.name === name.trim())
+              s.collections.some(
+                (c) => c.name.toLowerCase() === name.trim().toLowerCase(),
+              )
             }
           >
             {uk ? 'Створити' : 'Create'}
@@ -471,7 +525,7 @@ export function ProfileTools() {
           </small>
         </div>
       </div>
-      <details>
+      <details className="pf-edit">
         <summary>
           <UserRound />
           {uk ? 'Ім’я, аватар і приватність' : 'Name, avatar and privacy'}
@@ -535,6 +589,44 @@ export function ProfileTools() {
             : 'Turning this off clears your history.'}
         </small>
       </details>
+      <details>
+        <summary>
+          <BookmarkPlus />
+          {uk ? 'Мої фільтри' : 'My filters'} · {s.presets.length}
+        </summary>
+        <small>
+          {uk
+            ? 'Натисніть зірочку, щоб використовувати кухню, харчові обмеження й бюджет у швидкому пошуку.'
+            : 'Star a preset to use its cuisine, dietary choices and budget in quick search.'}
+        </small>
+        {s.presets.map((p) => (
+          <div key={p.name} className="pf-line">
+            <span>
+              {p.name}
+              {p.filters.averageBillMaxMinor != null && (
+                <small>
+                  {uk ? 'До ' : 'Up to '}
+                  {p.filters.averageBillMaxMinor / 100} ₴
+                </small>
+              )}
+            </span>
+            <button
+              aria-label={p.name}
+              disabled={busy}
+              aria-pressed={s.preferred === p.name}
+              onClick={() =>
+                save({ preferred: s.preferred === p.name ? undefined : p.name })
+              }
+            >
+              <Star fill={s.preferred === p.name ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+        ))}
+        <a href="/explore?filters=1">
+          {uk ? 'Налаштувати фільтри' : 'Manage filters'} →
+        </a>
+      </details>
+      <Shared />
       {s.history && (
         <details>
           <summary>
@@ -701,7 +793,11 @@ export function ProfileTools() {
                   {uk ? 'Відповідь закладу' : 'Venue reply'} · {r.reply}
                 </small>
               )}
-              {r.photo && <img width="80" src={r.photo} alt="" />}
+              {r.photo && (
+                <small>
+                  {uk ? 'Відкрити фото й відгук →' : 'View photo and review →'}
+                </small>
+              )}
             </a>
           ))
         ) : (

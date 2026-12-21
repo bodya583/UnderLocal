@@ -5,7 +5,11 @@ export function SharePlace({ id, name }: { id: string; name: string }) {
   const { lang } = useCopy(),
     uk = lang === 'uk';
   const [state, show] = useState<'copied' | 'manual'>();
-  const url = new URL('/places/' + id, location.origin).href;
+  const url = new URL(
+    '/places/' + id,
+    document.querySelector<HTMLMetaElement>('meta[name=fynway-share]')
+      ?.content || location.origin,
+  ).href;
   return (
     <div className="share-place">
       <button

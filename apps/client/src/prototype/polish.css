@@ -1472,3 +1472,112 @@ html body .fyn .saved .saved-list li {
   width: 14px;
   height: 14px;
 }
+
+@supports (content-visibility: auto) {
+  .rows > li:nth-child(n + 9) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 120px;
+  }
+  .reel .reel-tile {
+    content-visibility: auto;
+    contain-intrinsic-height: auto 110px;
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  .reel .reel-tile:not([aria-current='true']) {
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.96);
+  }
+  [data-night] .reel .reel-tile:not([aria-current='true']) {
+    background: rgba(23, 30, 45, 0.97);
+  }
+}
+
+.city-filter {
+  border-bottom: 1px solid var(--border);
+  padding-block: 6px 10px;
+}
+.city-filter button {
+  width: 100%;
+  min-height: 48px;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
+  font-weight: 620;
+  color: var(--text);
+}
+.city-filter button i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.city-filter button[aria-pressed='true'] i {
+  color: white;
+  background: var(--action);
+  border-color: var(--action);
+}
+.city-filter small {
+  display: block;
+  line-height: 1.45;
+  color: var(--sub);
+  margin: 0 26px 8px 0;
+}
+.listing-source {
+  color: var(--deep);
+  font-size: 0.92rem;
+  font-weight: 620;
+  min-height: 44px;
+}
+
+.choose-hour {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+.choose-hour label,
+.choose-hour div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-weight: 650;
+}
+.choose-hour div,
+.choose-hour small {
+  grid-column: 1/-1;
+}
+.choose-hour input,
+.choose-hour button {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--text);
+  min-height: 42px;
+  font-size: 16px;
+  padding: 5px 8px;
+}
+.choose-hour input {
+  max-width: 135px;
+}
+.choose-hour button {
+  border-radius: 30px;
+  min-width: 40px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.choose-hour button[aria-pressed='true'] {
+  color: white;
+  background: #0a3cff;
+  border-color: #0a3cff;
+}
+.choose-hour small {
+  line-height: 1.4;
+}

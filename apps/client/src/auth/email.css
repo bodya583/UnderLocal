@@ -110,3 +110,16 @@
 .guest-dialog .email-actions button:disabled {
   color: var(--sub);
 }
+
+.mail-setup {
+  border-inline-start: 3px solid var(--deep);
+  padding-inline-start: 12px;
+  line-height: 1.45;
+}
+.mail-setup a,
+.mail-setup button {
+  color: var(--deep);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -179,8 +179,14 @@ export default function Discovery() {
         ? old
         : {
             ...old,
-            averageBillMinMinor: preferred.filters.averageBillMinMinor,
-            averageBillMaxMinor: preferred.filters.averageBillMaxMinor ?? null,
+            averageBillMinMinor:
+              Math.min(preferred.filters.averageBillMinMinor ?? 0, 500000) ||
+              null,
+            averageBillMaxMinor:
+              preferred.filters.averageBillMaxMinor != null &&
+              preferred.filters.averageBillMaxMinor > 500000
+                ? null
+                : (preferred.filters.averageBillMaxMinor ?? null),
           },
     );
   }, [preferred]);
@@ -225,7 +231,11 @@ export default function Discovery() {
   }, [screen, applied]);
   const { catalog, retry: retryCats } = useCategories();
   // The default order is paginated on the server. For a local sort we need one complete snapshot.
-  const live = useCatalogue(applied, results, order.field !== 'standard');
+  const live = useCatalogue(
+    applied,
+    results,
+    view === 'map' || order.field !== 'standard',
+  );
   const [mapFailed, flagMap] = useState(false);
   const [groupIds, setGroup] = useState<string[]>([]);
   const busy = live.loading && !live.data;
@@ -329,8 +339,10 @@ export default function Discovery() {
       dishQuery: undefined,
       dishRequirements: undefined,
       amenities: undefined,
+      cityListings: undefined,
       minRating: undefined,
       lateOpen: undefined,
+      openAt: undefined,
       stationFood: undefined,
       itemPriceMaxMinor: undefined,
       ...personalFilters(preferred?.filters),
@@ -705,6 +717,7 @@ export default function Discovery() {
                   keys.join(','),
                   JSON.stringify(applied.amenities),
                   applied.lateOpen,
+                  applied.openAt,
                   applied.stationFood,
                   applied.minRating,
                   applied.include?.join(','),

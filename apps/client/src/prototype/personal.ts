@@ -36,6 +36,8 @@ export function personalFilters(filters: FilterSet | undefined) {
     dishRequirements,
     minRating,
     lateOpen,
+    openAt,
+    cityListings,
     itemPriceMaxMinor,
   } = filters;
   return {
@@ -45,6 +47,8 @@ export function personalFilters(filters: FilterSet | undefined) {
     dishRequirements,
     minRating,
     lateOpen,
+    openAt,
+    cityListings,
     itemPriceMaxMinor,
   };
 }
@@ -75,7 +79,14 @@ export async function remember(
         { id: event.place, at: new Date().toISOString() },
         ...(settings.reports ?? []),
       ].slice(0, 20);
-    await guestRequest('preferences', { settings, version }, user.csrf);
+    const next = await guestRequest<Saved>(
+      'preferences',
+      { settings, version },
+      user.csrf,
+    );
+    window.dispatchEvent(
+      new CustomEvent('fynway:preferences', { detail: next }),
+    );
   } catch {
     /* History is optional and never blocks search or a suggestion. */
   }

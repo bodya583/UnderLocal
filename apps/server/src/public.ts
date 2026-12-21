@@ -13,7 +13,12 @@ import {
 import { routingEnabled, mountRouting } from './routing.ts';
 import { guestTrails, trailsEnabled } from './trails.ts';
 import { counterColumn, exposeCounter } from './counters.ts';
-import { cities, cityId, type CityId } from '@underlocal/contracts/fynway';
+import {
+  cities,
+  localVenues,
+  cityId,
+  type CityId,
+} from '@underlocal/contracts/fynway';
 import { waitEnabled, mountWait } from './wait.ts';
 import { reviewsEnabled, mountReviewFeed, attachRatings } from './reviews.ts';
 import { calendarEnabled, publicCalendar } from './calendar.ts';
@@ -45,7 +50,28 @@ import type { QueryResultRow } from 'pg';
 export const guest = Router();
 const meta = { mode };
 guest.get('/ready', async (_req, res) => {
-  await atomic(async () => {}, true);
+  await atomic(async (db) => {
+    if (
+      mode === 'demo' &&
+      process.env.FYNWAY_GUEST_ACCOUNTS !== '0' &&
+      process.env.FYNWAY_PROFILE === '1'
+    ) {
+      await db.query(
+        'SELECT p.preferences, c.label, m.member, v.place_id FROM guest_preferences p, shared_collection c, collection_member m, collection_place v LIMIT 0',
+      );
+    }
+    if (reviewsEnabled)
+      await db.query(
+        'SELECT photo, reply, replied_by FROM place_review LIMIT 0',
+      );
+    if (mode === 'demo' && process.env.FYNWAY_CITY_LISTINGS === '1') {
+      const city = await db.query(
+        'SELECT 1 FROM public_place WHERE id=ANY($1::uuid[]) LIMIT 1',
+        [localVenues.map((v) => v.id)],
+      );
+      if (!city.rowCount) throw new Fault(503, 'UNAVAILABLE');
+    }
+  }, true);
   res.json({ data: { status: 'ok', mode } });
 });
 guest.use(
@@ -272,6 +298,10 @@ guest.post('/places/search', async (req, res) => {
     throw new Fault(422, 'VALIDATION', [
       { path: 'stationFood', code: 'UNKNOWN_FIELD' },
     ]);
+  if (!calendarEnabled && req.body && Object.hasOwn(req.body, 'openAt'))
+    throw new Fault(422, 'VALIDATION', [
+      { path: 'openAt', code: 'UNKNOWN_FIELD' },
+    ]);
   if (!calendarEnabled && req.body && Object.hasOwn(req.body, 'lateOpen'))
     throw new Fault(422, 'VALIDATION', [
       { path: 'lateOpen', code: 'UNKNOWN_FIELD' },
@@ -304,7 +334,7 @@ guest.post('/places/search', async (req, res) => {
       );
       const now = Date.now();
       const places = rows.map((row) => {
-        const p = project(row, false, now, s.lateOpen);
+        const p = project(row, false, now, !!(s.lateOpen || s.openAt));
         if (!row.menu_items) return p;
         const menuItems = (
           row.menu_items as Parameters<typeof publicDish>[0][]

@@ -1,3 +1,4 @@
+import { localVenue } from '@underlocal/contracts/fynway';
 import type { MapPreference } from './MapSettings';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Map as Renderer, setWorkerUrl, AttributionControl } from 'maplibre-gl';
@@ -211,7 +212,15 @@ function CityMap(props: Props & { retry: () => void }) {
       if (e.originalEvent) autoFrame = false;
     });
     renderer.touchZoomRotate.disableRotation();
+    let moving = 0;
     function move() {
+      if (moving) return;
+      moving = requestAnimationFrame(() => {
+        moving = 0;
+        drawPins();
+      });
+    }
+    function drawPins() {
       const mid = renderer.getCenter();
       camera = { center: [mid.lng, mid.lat], zoom: renderer.getZoom() };
       positionPins(renderer, projected.current);
@@ -285,10 +294,16 @@ function CityMap(props: Props & { retry: () => void }) {
     });
     renderer.on('webglcontextlost', props.fail);
     renderer.on('resize', move);
+    let resizeFrame = 0;
     const observer = new ResizeObserver(() => {
-      renderer.resize();
-      resized((v) => v + 1);
-      measure((v) => v + 1);
+      if (resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        if (!el.clientWidth || !el.clientHeight) return;
+        renderer.resize();
+        resized((v) => v + 1);
+        measure((v) => v + 1);
+      });
     });
     observer.observe(el);
     const timer = setTimeout(() => {
@@ -297,6 +312,10 @@ function CityMap(props: Props & { retry: () => void }) {
     return () => {
       clearTimeout(timer);
       observer.disconnect();
+      renderer.off('move', move);
+      renderer.off('resize', move);
+      cancelAnimationFrame(moving);
+      cancelAnimationFrame(resizeFrame);
       map.current = null;
       window.removeEventListener('popstate', stop);
       el.removeEventListener('pointerdown', stop);
@@ -477,7 +496,7 @@ function CityMap(props: Props & { retry: () => void }) {
               ? t.noPrice
               : price(first.priceMinor)
             : p.averageBillMinor === null
-              ? t.pinBillUnknown
+              ? (localVenue(p.id)?.name ?? t.pinBillUnknown)
               : price(p.averageBillMinor);
           return (
             <div

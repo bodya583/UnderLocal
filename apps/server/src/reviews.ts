@@ -24,7 +24,8 @@ export const reviewsEnabled =
   process.env.FYNWAY_GUEST_ACCOUNTS !== '0' &&
   process.env.FYNWAY_REVIEWS === '1';
 
-const projection = `r.id,r.revision,r.score,r.body AS text,r.lang,r.updated,r.photo,CASE WHEN EXISTS(SELECT 1 FROM membership gr JOIN owner_user ow ON ow.id=gr.applicant AND ow.active WHERE gr.id=r.replied_by AND gr.place_id=r.place_id AND gr.revoked IS NULL) THEN r.reply END AS reply`;
+export const publicReply = `CASE WHEN EXISTS(SELECT 1 FROM membership gr JOIN owner_user ow ON ow.id=gr.applicant AND ow.active WHERE gr.id=r.replied_by AND gr.place_id=r.place_id AND gr.revoked IS NULL) THEN r.reply END AS reply`;
+const projection = `r.id,r.revision,r.score,r.body AS text,r.lang,r.updated,r.photo,${publicReply}`;
 const privateFields = `${projection},r.state,r.reason,
  (r.state IN ('rejected','hidden') AND r.appeal IS NULL) AS "canAppeal"`;
 function page(req: Request) {
@@ -76,7 +77,8 @@ export function mountReviewFeed(router: Router) {
       const {
         rows: [stats],
       } = await db.query(
-        `SELECT count(*)::int AS count,
+        `SELECT count(*)::int AS count, ARRAY[
+        count(*) FILTER(WHERE r.score=1),count(*) FILTER(WHERE r.score=2),count(*) FILTER(WHERE r.score=3),count(*) FILTER(WHERE r.score=4),count(*) FILTER(WHERE r.score=5)]::int[] AS distribution,
     CASE WHEN count(*)>=$2 THEN round(avg(r.score),1)::float END AS average${eligible}`,
         [id, reviewThreshold],
       );

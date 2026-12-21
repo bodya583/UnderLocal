@@ -28,6 +28,29 @@ export function EmailForm({
   const [wait, countdown] = useState(0);
   const emailOnly =
     signup || !!document.querySelector('meta[name=fynway-sprint]');
+  const [needsSender, setNeedsSender] = useState(
+    !!document.querySelector('meta[name=fynway-mail-setup]'),
+  );
+  async function refreshSender() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch('/mail-status.json', {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (response.ok && (await response.json()).ready) {
+        document.querySelector('meta[name=fynway-mail-setup]')?.remove();
+        setNeedsSender(false);
+        setError('');
+      } else
+        setError(uk ? 'Пошту ще не підключено.' : 'Email setup still pending.');
+    } catch {
+      setError(uk ? 'Перевірте з’єднання.' : 'Check your connection.');
+    } finally {
+      setBusy(false);
+    }
+  }
   const [email, change] = useState('');
   useEffect(() => {
     if (wait <= 0) return;
@@ -139,6 +162,25 @@ export function EmailForm({
         </>
       ) : (
         <>
+          {needsSender && (
+            <p role="status" className="mail-setup">
+              {uk
+                ? 'Надсилання кодів на пошту ще не налаштоване.'
+                : 'Email delivery is not configured yet.'}{' '}
+              {location.origin === 'http://127.0.0.1:4180' ? (
+                <a href="/setup-mail" target="_blank" rel="noopener noreferrer">
+                  {uk ? 'Підключити Gmail' : 'Connect Gmail'}
+                </a>
+              ) : uk ? (
+                'Відкрийте налаштування пошти на комп’ютері, де запущено Fynway.'
+              ) : (
+                'Set up mail on the computer running Fynway.'
+              )}{' '}
+              <button type="button" disabled={busy} onClick={refreshSender}>
+                {uk ? 'Перевірити ще раз' : 'Check again'}
+              </button>
+            </p>
+          )}
           {mailMode === 'local' && (
             <small>
               {uk
@@ -191,7 +233,12 @@ export function EmailForm({
               </label>
             </>
           )}
-          <button className="primary" disabled={busy}>
+          <button
+            className="primary"
+            disabled={
+              busy || (needsSender && (emailOnly || email.includes('@')))
+            }
+          >
             {busy ? c.sendingCode : signup ? c.register : c.login}
           </button>
         </>

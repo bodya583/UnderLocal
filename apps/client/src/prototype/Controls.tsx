@@ -27,6 +27,7 @@ import { searchChoices, menuChoice, type Category } from './searchChoices';
 export type Filters = SearchFilters & {
   averageBillMinMinor?: number | null;
   picks?: Category[];
+  cityListings?: true;
   minRating?: number;
 };
 export const chosen = (value: Filters) =>
@@ -39,9 +40,11 @@ export function withPicks(keys: Category[]) {
   };
 }
 export const blank: Filters = {
+  cityListings: undefined,
   minRating: undefined,
   amenities: undefined,
   lateOpen: undefined,
+  openAt: undefined,
   stationFood: undefined,
   dishQuery: undefined,
   itemPriceMaxMinor: undefined,

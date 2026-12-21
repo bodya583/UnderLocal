@@ -61,13 +61,16 @@ export const featureCount = (
   v: Selection &
     DishFilters & {
       amenities?: AmenitySelection;
+      cityListings?: true;
       minRating?: number;
       lateOpen?: true;
+      openAt?: string;
       stationFood?: true;
     },
 ) =>
+  Number(!!v.cityListings) +
   Number(!!v.minRating) +
-  Number(!!v.lateOpen) +
+  Number(!!v.lateOpen || !!v.openAt) +
   Number(!!v.stationFood) +
   Object.keys(v.amenities ?? {}).length +
   Number(!!v.dishQuery?.trim()) +
@@ -103,6 +106,15 @@ export function Tags({
       {dishesEnabled && (
         <DishTags value={value} update={update} showPlace={showPlace} />
       )}
+      {value.cityListings && (
+        <button
+          className="tag-include"
+          onClick={() => update({ cityListings: undefined })}
+        >
+          {lang === 'uk' ? 'Заклади Житомира' : 'Local venues'}
+          <X />
+        </button>
+      )}
       {value.minRating && (
         <button
           className="tag-include"
@@ -124,14 +136,18 @@ export function Tags({
           <X />
         </button>
       )}
-      {value.lateOpen && (
+      {(value.lateOpen || value.openAt) && (
         <button
           className="tag-include"
-          onClick={() => update({ lateOpen: undefined })}
-          aria-label={t.remove + ' · ' + calendarLabels[lang].late}
+          onClick={() => update({ lateOpen: undefined, openAt: undefined })}
+          aria-label={
+            t.remove +
+            ' · ' +
+            calendarLabels[lang].late.replace('22:00', value.openAt ?? '22:00')
+          }
         >
           <Clock3 />
-          {calendarLabels[lang].late}
+          {calendarLabels[lang].late.replace('22:00', value.openAt ?? '22:00')}
           <X />
         </button>
       )}
@@ -215,9 +231,11 @@ export function FilterSheet({
   const pendingChange = byDish
     ? base !== value
     : searchesMenu(base) ||
+      base.cityListings !== value.cityListings ||
       base.minRating !== value.minRating ||
       base.stationFood !== value.stationFood ||
       base.lateOpen !== value.lateOpen ||
+      base.openAt !== value.openAt ||
       base.amenities !== value.amenities ||
       base.q !== q ||
       base.origin !== origin ||
@@ -288,6 +306,10 @@ export function FilterSheet({
       'пізно',
       'відчинено',
       'графік',
+      'час',
+      'сьогодні',
+      'time',
+      'today',
       'hours',
       'late',
       'open',
@@ -362,6 +384,36 @@ export function FilterSheet({
             update={update}
           />
         )}
+        {!term &&
+          !!document.querySelector('meta[name=fynway-city-listings]') && (
+            <div className="city-filter">
+              <button
+                type="button"
+                aria-pressed={!!value.cityListings}
+                onClick={() =>
+                  update({
+                    cityListings: value.cityListings ? undefined : true,
+                  })
+                }
+              >
+                <span>
+                  {lang === 'uk'
+                    ? 'Лише заклади з адресами на сайтах'
+                    : 'Only venues with listed addresses'}
+                </span>
+                <i aria-hidden="true">
+                  {value.cityListings && <Check size={15} />}
+                </i>
+              </button>
+              {value.cityListings && (
+                <small>
+                  {lang === 'uk'
+                    ? 'Дані з відкритих меню. Для пошуку за ціною оберіть страву або приберіть обмеження середнього чека.'
+                    : 'Public menus. Filter by dish price or clear the average bill limit.'}
+                </small>
+              )}
+            </div>
+          )}
         {showRating && (
           <div className="rating-filter" role="group" aria-label={t.byRating}>
             <strong>{lang === 'uk' ? 'Оцінка від' : 'Minimum rating'}</strong>
@@ -432,21 +484,58 @@ export function FilterSheet({
           </button>
         )}
         {showTime && (
-          <button
-            type="button"
-            className="late-choice"
-            aria-pressed={!!value.lateOpen}
-            onClick={() =>
-              update({ lateOpen: value.lateOpen ? undefined : true })
-            }
-          >
-            <Clock3 />
-            <span>
-              {calendarLabels[lang].late}
-              <small>{calendarLabels[lang].lateHint}</small>
-            </span>
-            <i aria-hidden="true">{value.lateOpen && <Check />}</i>
-          </button>
+          <section className="choose-hour">
+            <label htmlFor="time-today">
+              <Clock3 size={18} />
+              {lang === 'uk' ? 'Відчинено сьогодні о' : 'Open today at'}
+            </label>
+            <input
+              id="time-today"
+              lang={lang}
+              type="time"
+              value={value.openAt ?? (value.lateOpen ? '22:00' : '')}
+              onChange={(e) =>
+                update({
+                  openAt: e.currentTarget.value || undefined,
+                  lateOpen: undefined,
+                })
+              }
+            />
+            <div>
+              {['08:00', '13:00', '18:00', '22:00'].map((time) => {
+                const active =
+                  value.openAt === time ||
+                  (!!value.lateOpen && time === '22:00');
+                return (
+                  <button
+                    key={time}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      update({
+                        lateOpen: undefined,
+                        openAt: active ? undefined : time,
+                      })
+                    }
+                  >
+                    {time}
+                  </button>
+                );
+              })}
+              {(value.openAt || value.lateOpen) && (
+                <button
+                  type="button"
+                  aria-label={t.remove}
+                  onClick={() =>
+                    update({ openAt: undefined, lateOpen: undefined })
+                  }
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+            <small>{calendarLabels[lang].lateHint}</small>
+          </section>
         )}
         {!!visibleAmenities.length && (
           <AmenityFilters

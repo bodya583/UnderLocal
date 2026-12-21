@@ -55,6 +55,10 @@ function resume() {
   }
 }
 export const reviewAnchor = location.hash;
+export const inviteCode =
+  location.pathname === '/saved' && /^#join=[a-f0-9]{48}$/.test(location.hash)
+    ? location.hash.slice(6)
+    : '';
 const params = new URLSearchParams(
   location.pathname === '/explore' ? location.search : '',
 );
@@ -93,7 +97,26 @@ const precise =
     ? +meters
     : null;
 if (precise) params.delete('radiusMeters');
+const cityListings =
+  params.get('local') === '1' &&
+  document.querySelector('meta[name=fynway-city-listings]')
+    ? true
+    : undefined;
+params.delete('local');
+const openFilters = params.get('filters') === '1';
+params.delete('filters');
+const time = params.get('openAt');
+const openAt =
+  calendarEnabled &&
+  time &&
+  /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) &&
+  params.getAll('openAt').length === 1 &&
+  !params.has('lateOpen')
+    ? time
+    : undefined;
+params.delete('openAt');
 const parsed = parseRoute(params.toString());
+if (time !== null && !openAt) parsed.invalid.push('openAt');
 if (rawRating !== null && !minRating) parsed.invalid.push('rating');
 if (precise) {
   parsed.filters.radiusMeters = precise;
@@ -149,8 +172,10 @@ export const initial = {
       new URLSearchParams(location.hash.slice(1)).get('recent')?.slice(0, 80) ??
       parsed.filters.q,
     amenities,
+    cityListings,
     minRating,
     lateOpen,
+    openAt,
     stationFood,
     include,
     exclude,
@@ -185,7 +210,8 @@ if (
     new URLSearchParams(location.search).get('quick') !== '1')
 ) {
   entries.push({ screen: 'results' });
-  if (startTrail) entries.push({ screen: 'trails' });
+  if (openFilters && !initial.selected) entries.push({ screen: 'filters' });
+  else if (startTrail) entries.push({ screen: 'trails' });
   else if (initial.selected)
     entries.push({ screen: 'preview', id: initial.selected });
   if (!startTrail && initial.selected && params.get('compare') === '1') {
@@ -276,8 +302,13 @@ export function useScreens(
                   : '') +
                 (current.screen === 'trails' ? '&trails=1' : '') +
                 amenityQuery(filters.amenities) +
+                (filters.cityListings ? '&local=1' : '') +
                 (filters.minRating ? '&rating=' + filters.minRating : '') +
-                (filters.lateOpen ? '&lateOpen=1' : '') +
+                (filters.lateOpen
+                  ? '&lateOpen=1'
+                  : filters.openAt
+                    ? '&openAt=' + encodeURIComponent(filters.openAt)
+                    : '') +
                 (filters.stationFood ? '&stationFood=1' : '') +
                 (filters.include?.length
                   ? '&include=' + filters.include.join(',')

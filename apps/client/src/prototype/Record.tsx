@@ -1,3 +1,4 @@
+import { localVenue } from '@underlocal/contracts/fynway';
 import { SharePlace } from './SharePlace';
 import { VisitActions } from './ProfileTools';
 import { placeDirections } from '../trails';
@@ -525,6 +526,17 @@ function Facts({
           <HeartButton id={id} name={title(p.name)} />
         </div>
       </div>
+      {localVenue(p.id) && (
+        <a
+          className="listing-source"
+          href={localVenue(p.id)!.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {lang === 'uk' ? 'Меню на сайті закладу' : 'View venue menu'}{' '}
+          <ArrowUpRight size={15} />
+        </a>
+      )}
       {matches?.length ? (
         matches[0].revisionId !== p.revisionId ? (
           <p role="status" className="dish-changed">
@@ -608,7 +620,7 @@ function Facts({
           </div>
         )}
       </div>
-      {url && mode === 'demo' && (
+      {url && mode === 'demo' && !localVenue(p.id) && (
         <small className="route-warning">
           {p.counter && counter.sample + ' · '}
           {t.pinNote}
