@@ -1,0 +1,226 @@
+.path-block {
+  min-width: 0;
+  margin: 10px 0;
+  align-self: stretch;
+}
+.path-plan {
+  border: 1px solid var(--border);
+  background: var(--paper);
+  padding: 16px;
+  border-radius: 20px;
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.path-plan .path-title,
+.path-title h3,
+.path-pair > div,
+.path-options,
+.path-options button,
+.path-privacy,
+.path-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.path-plan .path-title {
+  background: none;
+  position: static;
+  padding: 0;
+  border: 0;
+  justify-content: space-between;
+  min-height: 0;
+  box-shadow: none;
+}
+.path-title h3 {
+  margin: 0;
+  scroll-margin-top: 56px;
+  font: 800 1.14rem/1.3 var(--display);
+}
+.path-plan svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.path-title button,
+.path-options button,
+.path-change {
+  min-height: 44px;
+  color: var(--deep);
+  font-size: 0.91rem;
+  font-weight: 600;
+}
+.path-title button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+}
+.path-pair {
+  padding: 8px 0;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.path-pair > div {
+  min-height: 42px;
+  font-size: 0.95rem;
+  gap: 12px;
+}
+.path-pair i,
+.path-endpoint {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--action, var(--blue));
+  color: white;
+  font: 800 0.84rem/1 var(--display);
+  height: 28px;
+  width: 28px;
+  border-radius: 50%;
+}
+.path-pair > div + div i,
+.path-map .path-endpoint:last-of-type {
+  background: var(--text);
+  color: var(--paper);
+}
+.path-change {
+  margin-left: auto;
+}
+.path-options {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.path-options button {
+  border-radius: 22px;
+  background: var(--accent-soft);
+  padding: 0 13px;
+}
+.path-options button:hover,
+.path-change:hover {
+  text-decoration: underline;
+}
+.path-plan p {
+  font-size: 0.88rem;
+  color: var(--sub);
+  margin: 12px 0;
+}
+.path-plan p.path-error {
+  color: var(--red);
+}
+.path-privacy {
+  align-items: start;
+}
+.path-privacy svg {
+  margin-top: 2px;
+}
+.path-plan .primary,
+.path-plan .secondary {
+  width: 100%;
+  margin-top: 8px;
+}
+.path-stats {
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+  margin: 14px 0;
+}
+.path-stats small {
+  display: block;
+  color: var(--sub);
+  font-size: 0.85rem;
+}
+.path-stats strong {
+  font: 800 1.4rem/1.4 var(--display);
+  color: var(--deep);
+  font-variant-numeric: tabular-nums;
+}
+.path-map,
+.path-plan .pick-surface {
+  height: clamp(212px, 31dvh, 320px);
+  border-radius: 15px;
+  isolation: isolate;
+  background: var(--surface);
+  overflow: hidden;
+}
+.path-map .path-endpoint {
+  height: 34px;
+  width: 34px;
+  border: 2px solid var(--paper);
+  box-shadow: 0 2px 6px #18234149;
+}
+.path-plan .maplibregl-ctrl-attrib {
+  line-height: 16px;
+  font-size: 10px;
+  background: #fffffff0;
+  color: #152131;
+  max-width: 100%;
+}
+.path-plan p.path-credits {
+  font-size: 0.8rem;
+}
+.path-credits a {
+  text-decoration: underline;
+}
+
+.path-loading {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 10px;
+}
+.path-loading:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  border-radius: 4px;
+  left: 0;
+  width: 100%;
+  background: var(--blue);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .path-loading:after {
+    width: 50%;
+    animation: path-load 1s var(--ease) alternate infinite;
+  }
+  .path-result {
+    animation: path-show 0.25s var(--ease) both;
+  }
+}
+@keyframes path-load {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes path-show {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 360px) {
+  .path-plan {
+    padding: 12px;
+  }
+  .path-pair > div {
+    gap: 7px;
+  }
+  .path-pair b {
+    font-size: 0.86rem;
+  }
+  .path-title h3 {
+    font-size: 1rem;
+  }
+  .path-options button {
+    font-size: 0.84rem;
+  }
+}

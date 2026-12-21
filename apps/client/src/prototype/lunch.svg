@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+<defs>
+ <linearGradient id="bowl"><stop stop-color="#bddcff"/><stop offset=".15" stop-color="#fff"/><stop offset=".4" stop-color="#f4faff"/><stop offset=".85" stop-color="#8ab5ff"/><stop offset="1" stop-color="#d2ecff"/></linearGradient>
+ <linearGradient id="rim" x2=".25" y2="1"><stop stop-color="#7198ea"/><stop offset=".65" stop-color="#f9fcff"/></linearGradient>
+ <radialGradient id="soup" cx=".42" cy=".36" r=".66"><stop stop-color="#ff8a37"/><stop offset=".52" stop-color="#ff4a21"/><stop offset=".9" stop-color="#d51d14"/><stop offset="1" stop-color="#960f12"/></radialGradient>
+ <linearGradient id="spoon" x2="1" y2="0"><stop stop-color="#80aaff"/><stop offset=".52" stop-color="#eef9ff"/><stop offset="1" stop-color="#bbd5ff"/></linearGradient>
+ <linearGradient id="cream" x2=".15" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fffcee"/><stop offset="1" stop-color="#ffd09d"/></linearGradient>
+ <linearGradient id="greens" x2=".3" y2="1"><stop stop-color="#cef346"/><stop offset=".5" stop-color="#62be18"/><stop offset="1" stop-color="#25850f"/></linearGradient>
+</defs>
+<g fill="none" stroke="#fff" stroke-width="4.5" opacity=".82" stroke-linecap="round">
+ <path d="M58 43C45 33 64 28 58 18M81 38C69 29 87 23 82 12"/>
+</g>
+<g transform="rotate(-6 90 95)">
+ <ellipse cx="90" cy="144" rx="40" ry="12" fill="url(#bowl)" stroke="#e2efff" stroke-width="2"/>
+ <path fill="url(#bowl)" d="M14 81C22 171 158 171 166 81Z"/>
+ <ellipse cx="90" cy="81" rx="76" ry="31" fill="url(#rim)" stroke="white" stroke-width="4"/>
+ <ellipse cx="90" cy="85" rx="69" ry="25" fill="url(#soup)"/>
+ <path d="M112 84 154 29Q160 21 167 27T165 40L119 86Z" fill="url(#spoon)" stroke="#e5f2ff" stroke-width="1.5"/>
+ <ellipse cx="115" cy="85" rx="14" ry="4" fill="#ff722c"/>
+ <path d="m34 82 13-5 9 6-13 4zm26 9 11 3-5 5-12-3zm71-6 11-5 7 4-12 6z" fill="#ffbc56"/>
+ <path d="M45 91q4 4 14 3m41 6 14-3m-65-25 11-3" stroke="#ff9642" stroke-width="4" stroke-linecap="round"/>
+ <ellipse cx="88" cy="85" rx="28" ry="11" fill="#b21810" opacity=".7"/>
+ <path d="M62 83Q60 76 73 73Q86 72 89 62Q94 70 106 72C139 88 70 101 62 83" fill="url(#cream)"/>
+ <path d="M88 79Q67 81 65 63Q83 59 88 74Q87 55 108 54Q107 73 88 79" fill="url(#greens)"/>
+ <path d="m44 79 7-2m19 10 5-3m41 9 6-3m-26-9 6 1m-19 18 6 1" stroke="#74c41f" stroke-width="4.5" stroke-linecap="round"/>
+ <path d="M38 115Q45 124 55 127" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+</g></svg>

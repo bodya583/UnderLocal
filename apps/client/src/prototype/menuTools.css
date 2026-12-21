@@ -1,0 +1,175 @@
+.menu-tools {
+  margin-block: 16px;
+  font-size: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.menu-tools :is(button, a) {
+  color: var(--deep);
+  font-weight: 600;
+}
+.menu-tools :is(button, a):focus-visible {
+  outline: 2px solid var(--deep);
+  outline-offset: -3px;
+}
+.menu-tools svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+.menu-tools small {
+  color: var(--sub);
+  font-size: 0.81rem;
+  line-height: 1.45;
+}
+.menu-triggers,
+.qr-output,
+.qr-address {
+  display: flex;
+  align-items: stretch;
+}
+.menu-triggers {
+  padding: 4px;
+  gap: 4px;
+}
+.menu-triggers button,
+.qr-output :is(button, a),
+.qr-address button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  border-radius: 12px;
+  flex: 1;
+  padding: 6px;
+  transition: transform 0.16s var(--ease);
+}
+.menu-triggers small {
+  flex: 1;
+  align-self: center;
+  text-align: center;
+  padding: 2px;
+}
+.menu-triggers button[aria-expanded='true'] {
+  color: var(--deep);
+  background: var(--accent-soft);
+}
+.menu-tools :is(button, a):active {
+  transform: scale(0.98);
+}
+.menu-tool-body {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--line);
+  animation: appear 0.2s var(--ease);
+}
+.menu-tools .sample-link,
+.menu-tools p {
+  display: block;
+  text-align: center;
+  margin-block: 4px 8px;
+}
+.qr-panel img {
+  display: block;
+  width: min(100%, 236px);
+  aspect-ratio: 1;
+  height: auto;
+  margin: 0 auto 12px;
+  border-radius: 10px;
+}
+.qr-address {
+  align-items: center;
+  background: var(--surface);
+  border-radius: 12px;
+  padding-left: 12px;
+}
+.qr-address a {
+  font-size: 0.81rem;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 470;
+  padding-block: 8px;
+  user-select: all;
+  flex: 1;
+}
+.qr-address button {
+  flex: 0 0 46px;
+}
+.qr-output {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.qr-output :is(button, a) {
+  flex: 1 0 auto;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+}
+.qr-output button {
+  background: var(--action);
+  color: white;
+  border-color: transparent;
+}
+.order-routes a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.order-routes a span {
+  flex: 1;
+  min-width: 0;
+}
+.order-routes small {
+  display: block;
+  font-weight: 420;
+}
+.order-routes > small {
+  margin-top: 12px;
+}
+@media (hover: hover) {
+  .menu-triggers button:hover,
+  .order-routes a:hover,
+  .qr-output a:hover,
+  .qr-address button:hover {
+    background: var(--accent-soft);
+  }
+  .qr-output button:hover {
+    text-decoration: underline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-tools :is(button, a):active {
+    transform: none;
+  }
+  .menu-tool-body {
+    animation: none;
+  }
+}
+.print-menu-qr {
+  display: none;
+}
+@media print {
+  body:has(> .print-menu-qr) {
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+  body:has(> .print-menu-qr) > :not(.print-menu-qr),
+  body:has(> .print-menu-qr) dialog {
+    display: none !important;
+  }
+  body > .print-menu-qr {
+    display: block;
+    break-inside: avoid;
+  }
+  .print-menu-qr img {
+    display: block;
+    width: 110mm;
+    max-width: 100%;
+    margin: 10mm auto;
+  }
+}

@@ -1,0 +1,57 @@
+.counter-hours {
+  border-block: 1px solid var(--border);
+  margin-block: 12px 16px;
+  padding: 12px 0;
+  display: grid;
+  gap: 10px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.counter-hours > div {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 9px;
+  row-gap: 3px;
+}
+.counter-hours svg {
+  height: 18px;
+  width: 18px;
+}
+.counter-hours .counter-kitchen {
+  font-weight: 600;
+  color: var(--text);
+}
+.counter-kitchen svg,
+.counter-kitchen b {
+  color: var(--deep);
+}
+.counter-hours .counter-host,
+.counter-hours small {
+  color: var(--sub);
+}
+.counter-hours .counter-host span:nth-child(3),
+.counter-kitchen b {
+  text-align: right;
+  max-width: 155px;
+}
+@container (max-width:300px) {
+  .counter-hours > div {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .counter-hours > div > :nth-child(3) {
+    grid-column: 2;
+    max-width: none;
+    text-align: left;
+  }
+}
+
+.preview > .counter-heading,
+.preview > .counter-hours {
+  grid-column: 1/-1;
+}
+.preview > .counter-hours {
+  margin: 4px 0 0;
+}

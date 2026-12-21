@@ -1,0 +1,219 @@
+.fyn .headline .draw-start,
+.fyn.view-map .selected-kinds .draw-start {
+  min-height: 44px;
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 620;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 24px;
+  padding-inline: 14px;
+  color: var(--deep);
+  white-space: nowrap;
+}
+.fyn .headline .draw-start {
+  margin-left: auto;
+  background: var(--accent-soft);
+}
+.fyn .draw-start svg {
+  width: 19px;
+  height: 19px;
+  transition: transform 0.18s var(--ease);
+}
+.fyn .draw-start:hover svg {
+  transform: rotate(-12deg);
+}
+.fyn .selected-kinds:has(.draw-start) {
+  justify-content: safe center;
+}
+.fyn .panel[data-screen='surprise'] {
+  background: var(--paper);
+}
+.draw-content,
+.draw-summary,
+.draw-why,
+.draw-actions,
+.draw-empty,
+.draw-alternatives {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.draw-content {
+  gap: 20px;
+}
+.draw-summary {
+  gap: 16px;
+  border-radius: 12px;
+}
+.draw-content button[aria-disabled='true'] {
+  cursor: wait;
+  opacity: 0.75;
+}
+.fyn .headline:has(.draw-start) {
+  gap: 6px;
+}
+.draw-alternatives button:focus-visible {
+  border-radius: 8px;
+}
+.draw-count,
+.draw-place,
+.draw-place > div > span,
+.draw-facts,
+.draw-facts span,
+.draw-alternatives button {
+  display: flex;
+  align-items: center;
+}
+.draw-count {
+  color: var(--deep);
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 630;
+}
+.draw-place {
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.draw-place .photo {
+  width: clamp(86px, 26vw, 126px);
+  aspect-ratio: 1;
+  border-radius: 18px;
+}
+.draw-place h3 {
+  font-size: clamp(1.28rem, 5.6vw, 1.72rem);
+  margin-bottom: 8px;
+}
+.draw-place > div {
+  min-width: 0;
+}
+.draw-place > div > span {
+  align-items: flex-start;
+  color: var(--sub);
+  gap: 5px;
+  font-size: 0.91rem;
+}
+.draw-closed {
+  display: block;
+  font-size: 0.86rem;
+  margin-top: 5px;
+  color: var(--red);
+}
+.draw-place > div > span svg,
+.draw-facts svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--deep);
+}
+.draw-facts {
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 0.9rem;
+  font-weight: 530;
+}
+.draw-facts span {
+  gap: 6px;
+}
+.draw-why {
+  gap: 7px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.draw-why h4,
+.draw-alternatives h4 {
+  font: 780 1rem/1.4 var(--display);
+}
+.draw-why p {
+  color: var(--sub);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.draw-actions {
+  gap: 9px;
+}
+.draw-actions .draw-more {
+  font-weight: 580;
+  color: var(--deep);
+}
+.draw-actions button:hover:not([aria-disabled='true']) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.draw-alternatives {
+  gap: 6px;
+}
+.draw-alternatives button {
+  gap: 12px;
+  text-align: left;
+  padding: 10px 0;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.draw-alternatives button + button {
+  border-top: 1px solid var(--line);
+}
+.draw-alternatives .photo {
+  width: 62px;
+  height: 62px;
+  border-radius: 14px;
+}
+.draw-alternatives button > span:nth-child(2) {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.draw-alternatives button > svg {
+  color: var(--deep);
+  margin-left: auto;
+}
+.draw-alternatives .draw-explanation {
+  color: var(--sub);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.draw-alternatives button:hover > span > strong {
+  color: var(--deep);
+}
+.draw-empty {
+  justify-items: center;
+  text-align: center;
+  gap: 18px;
+  margin: 12vh 0;
+}
+.draw-empty > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--deep);
+}
+.draw-empty h3 {
+  font-size: 1.2rem;
+  max-width: 28ch;
+}
+@media (max-width: 365px) {
+  .fyn .headline .draw-start {
+    padding-inline: 10px;
+    font-size: 0.815rem;
+  }
+  .draw-place {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draw-place {
+    animation: draw-in 220ms var(--ease) both;
+  }
+}
+@keyframes draw-in {
+  from {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fyn .draw-start:hover svg {
+    transform: none;
+  }
+}

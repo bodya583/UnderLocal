@@ -1,0 +1,38 @@
+P12 | Add a verified owner workspace with restricted editing
+NEXT STAGE | Owner dashboard confirmed for later. Workflow proposed.
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Run only when this module is explicitly commissioned. Verify the evidence and prerequisites below. If a decision blocks activation, complete safe local preparation, document the gap and leave the feature off. Do not silently add adjacent modules.
+
+START AND OWNERSHIP
+Read the applicable AGENTS.md and PROGRESS.md. Recheck the shipped code and open a separate record for this module. Use the v3.0 review and evidence workflow in MASTER_PROMPT.txt.
+After P11, once the team commissions this stage. Inspect working team sessions, account provisioning, revision isolation and audit trail. Confirm owner authentication, verification evidence, retention, moderation authority and appeal policy before real enrollment.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus BACKLOG.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+D owns server membership, claims and authorization. C owns owner UI, E reviews proof and abuse workflows, A reviews migrations. Preserve the anonymous guest and protected team paths.
+
+CONTRACT TO USE OR EXTEND BY AGREEMENT
+Propose separate OwnerAccount, Claim(placeId, applicantId, state, reviewedAt) and revocable Membership. Keep owner authority scoped to one place per grant. Proposed /claim/:id, /owner/places and /owner/places/:id plus private /api/owner/claims, /api/owner/places/:id, /api/team/claims/:id/decision and revocation APIs. No implicit team role.
+
+Optional label proposal after approval: expose only an agreed public boolean for active verified authority at this location. Show a localized explanation. Revoke it when the last qualifying grant ends. Test pending, revoked and unrelated locations. Never imply menu freshness, quality or ownership of other branches.
+
+WORK TO COMPLETE
+1. Implement the agreed non-team identity flow with secure session separation, rate limits and recovery. Allow an authenticated applicant to claim an existing published place. Distinguish a request for a missing location from an ownership claim. Use the moderated suggestion path only if P15 is already enabled. Otherwise explain the team-managed intake process without inventing an endpoint. Require proportionate verification through an agreed business channel. Verify that the outlet exists and separately verify the applicant’s authority for this location. Review address changes, unrelated businesses, repeat spam and duplicate listings. No automatic access from suggesting a place. Do not request legal documents by default.
+2. Model pending, approved, rejected and withdrawn claims with duplicate prevention, private notes, reasoned rejection and bounded reapplication. Authorize only active reviewers to decide. Avoid disclosing other applicants. Use no real outbound messages without authorization.
+3. Link approval and scoped membership atomically. Check active membership on every read, edit and asset action, including nested child IDs. Permit multiple explicit grants later without global access. Revocation immediately blocks pending sessions.
+4. Build a dashboard showing only granted locations. Let owners propose changes to profile, verified photos where supported, menu, hours and prices. Store owner submissions separately from the active team draft. Queue for team review, compare versions and publish only through the agreed process.
+5. Handle concurrent team updates, rejection and resubmission. Log reviewer and timestamps, minimize private proof data, implement agreed retention and revocation. Keep owner-submitted facts distinct from team checks.
+
+UX AND FAILURE BEHAVIOR
+Show claim status, what proof is needed, private rejection reason and next action in both languages. Keep pending submissions invisible to guests. On lost access close private views safely. No account is required to browse.
+
+ACCEPTANCE CRITERIA
+[ ] Unverified applicants cannot edit, owners cannot access another location, and disabled membership stops further use.
+[ ] Approval, proposal, team review, rejection, revision conflict, publication and revocation are independently observable.
+[ ] Guest and team regressions pass. No sensitive proof or unrestricted upload appears in public responses.
+
+VERIFICATION
+Test two synthetic owners, two places, one team reviewer and an anonymous browser in isolation. Check every role/place pairing, a missing location, one applicant with two independent grants, revocation of only one grant, duplicate claim race, nested item ownership, stale team update, rejected reapplication and an already-open tab after revocation. Exercise consent, keyboard and both languages.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Review abuse workload and verified demand before expanding to chains or commercial tools.

@@ -1,0 +1,41 @@
+P04 | Implement the tactile Quick Search form and reusable filter panel
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires P02 filter schemas and P03 primitives. Inspect category data source, router, motion defaults and shared state. P05 and P06 may still be in progress. Use only the agreed development adapter until integrated.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+B owns quick-search components, draft/applied transitions and filter panel. Coordinate the point picker and search dispatch interface with C. A owns shared bounds and URL changes.
+
+V3.0 CHECKPOINT
+Reuse and harden the P02.5 controls. Verify cancellation and vertical scroll on a phone where possible.
+
+CONTRACT TO USE
+API_CONTRACT §2. Use the same nullable category, averageBillMaxMinor, radiusMeters, origin and q in both forms. No limit is null. Read proposed bounds from shared config. Use MOTION_SPEC gesture geometry. Never use cheapest menu item or an average of dish prices.
+
+CHECK BEFORE EDITING
+Test the budget conversion and radius endpoints before gesture wiring. Record a separate cancellation check on a touch device if available. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Create illustrated, labelled circular toggles from categories. One optional choice, reselect clears. Offer immediate Browse all, which clears constraints and opens exploration. Restore recent choices on Back.
+2. Implement a one-finger budget strip with a visible amount, explicit estimated average per-person label, no-limit state, track tap, keyboard and step controls. Convert UAH to kopiykas at a single boundary.
+3. Implement the 240-degree radius arc with pointer capture, center dead zone, clamped endpoints, gap hysteresis, explicit no limit and equivalent non-drag entry. Indicate straight-line distance and origin state.
+4. Wire point selection via C’s shared interface. Provide an accessible manual coordinate path even without a renderer. Validate before applying. No automatic device prompt. Returning from point selection must retain all draft values.
+5. Commit once on the explicit action, dispatch search independently of navigation animation and expose the transition trigger to P09. Filter-panel Apply resets pagination, Cancel restores applied values. Add immediate category ring, thumb and radius feedback now.
+
+UX AND FAILURE BEHAVIOR
+Handle slow categories, invalid input, Escape, pointer cancellation, out-of-bounds motion, second pointer, screen rotation and normal vertical scroll. Show no invented result count. Preserve focus and edits when switching language. Leave map animation finalization to P09.
+
+ACCEPTANCE CRITERIA
+[ ] Cap at 200 UAH produces 20000 minor units. No limit produces null. Arc endpoints and top produce 500, 5000 and 2750 meters in their respective positions.
+[ ] No accidental reveal, request per drag or state loss on cancel. A radius requires an explicit origin or removal.
+[ ] Direct all, touch, mouse, keyboard and equivalent single taps lead to the same applied filters.
+
+VERIFICATION
+Add value mapping and cancellation tests. Run relevant scripts. Manually drag both controls beyond bounds, cross the lower gap, scroll beside each, disable motion, switch language mid-form, cancel the panel, use Back and count network dispatches on double-tap. Verify TEST_MATRIX cases S1–S4.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Handoff the single commit event and picker contract to C and P09.

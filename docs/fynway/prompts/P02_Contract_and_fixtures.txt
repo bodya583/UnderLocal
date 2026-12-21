@@ -1,0 +1,41 @@
+P02 | Freeze one domain model and a shared synthetic test set
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires working P01 entrypoints. Inspect shared package exports, compiler targets, API entry and route configuration. There is no assumption of a database schema or approved commercial service.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+A coordinates the contract. D reviews persistence and privacy, B and C review control semantics and navigation, E reviews examples. Only A merges shared schemas and lockfile updates. D will own migration files.
+
+V3.0 CHECKPOINT
+Compare DATABASE_SCHEMA.md and DATA_COLLECTION.md against the API. Resolve proposed mappings and prepare a development-only synthetic adapter for P02.5 without exposing private fixture fields.
+
+CONTRACT TO USE
+Use API_CONTRACT §§1–5, I18N_SPEC and TEST_MATRIX F1–F6. Record any coordinated change before consumers branch. One currency unit, one set of limits, one ID type and one set of API codes. D11 confirms OpenFreeMap and MapLibre GL JS. Freeze the API Point shape and the map boundary conversion in API_CONTRACT §2. The fixture O must round-trip as [28.65,50.25] on the map and {lat:50.25,lng:28.65} on the wire. A category describes food offered. Place kind is independent.
+
+CHECK BEFORE EDITING
+Start with a synthetic S2 example and an invalid radius case. Specify the exact expected IDs and field error before implementing the rules. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Implement shared public shapes and runtime validators for filters, results, categories, detail, menu and error envelopes. Define private draft/session boundaries in a server-safe module. Never include private fields in a public DTO via spreading.
+2. Implement one filter config, URL allowlist and parsing rules. Specify draft, applied, pending radius, view, selected ID, in-memory origin and page state transitions. Freeze sorting, late-response handling, missing-value and history behavior.
+3. Write the database relationship and publication plan, revision isolation, validation, permissions, timezone and source rules. Before consumer work, record the role, request schema, server decision, permitted output and failure for every endpoint. Explain the operational trade-off of one Express deployment versus the separate administrative backend advised in the lecture. Keep distinct public and team modules. Model rechecking a changed address with the existing private review evidence. No accessible unprotected write stubs.
+4. Build one deterministic, explicitly synthetic fixture factory and expected results from TEST_MATRIX. Expose sanitized test responses through an opt-in development adapter only. Include an injectable clock and a path for DB seeding from the same records in P05.
+5. Add runnable contract tests and a documented root test entry if absent. Record the contract version, folder owners, fixture imports and change protocol in repository docs.
+
+UX AND FAILURE BEHAVIOR
+Define bilingual keys for result counts, field errors and pending filters. Agree on loading, denied location, empty, tile failure, no menu, unknown bill, temporary closure, hidden place, expired login and conflict states. Never make mock data the production fallback.
+
+ACCEPTANCE CRITERIA
+[ ] A consumer can parse one search response, one menu response and one structured failure using shared definitions.
+[ ] Fixtures distinguish average bill from item price, exact boundary from over-limit, missing values and hidden revisions.
+[ ] Origin never appears in the serialized browser route. All parallel areas have compatible contracts and a known version.
+
+VERIFICATION
+Run the new tests plus existing build and typecheck. Round-trip a valid safe URL, reject invalid ranges, exercise a missing point, check both languages resolve the same IDs, confirm private notes are absent and compare fixture results against hand-written expectations. Inspect production import paths.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Release P02.5 and P05 in parallel. P03 follows the P02.5 walkthrough. C can prepare adapters and E can begin scenario review.

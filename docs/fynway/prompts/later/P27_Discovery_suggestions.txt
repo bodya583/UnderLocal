@@ -1,0 +1,35 @@
+P27 | Try a random matching place and explainable suggestions
+FUTURE HYPOTHESIS | Outside the MVP. No approval implied.
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Run only when this module is explicitly commissioned. Verify the evidence and prerequisites below. If a decision blocks activation, complete safe local preparation, document the gap and leave the feature off. Do not silently add adjacent modules.
+
+START AND OWNERSHIP
+Read the applicable AGENTS.md and PROGRESS.md. Recheck the shipped code and open a separate record for this module. Use the v3.0 review and evidence workflow in MASTER_PROMPT.txt.
+After P11. Requires a validated discovery problem and approved rules for empty, incomplete and sponsored data. Inspect the shipped version and migrations before assuming any proposed path exists.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus BACKLOG.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+C owns controls, D owns eligible-set selection. A coordinates schema changes, versioning and rollout. Preserve existing contracts for disabled modules.
+
+CONTRACT TO USE OR EXTEND BY AGREEMENT
+Reuse the complete public search predicate and catalogVersion. Propose a read-only pick operation that samples the entire matching set, not just the visible page. No AI provider or hidden personalization.
+
+WORK TO COMPLETE
+1. Add a voluntary pick action using current filters. Return a stable public ID and a simple fact-based reason by translation key. Handle no match, one match and a withdrawn result.
+2. If requested, offer a short list based only on disclosed matching criteria. Keep sponsored material separate. Do not store a guest profile or exact origin.
+3. Preserve ordinary results and Back state. Allow another pick without an endless animation.
+4. Document the opt-in or rollout condition, failure recovery and a reversible way to disable this module without breaking the MVP.
+
+UX AND FAILURE BEHAVIOR
+Explain why a suggestion fits. Offer reset on no matches and avoid claiming a place is the best, safest or open when evidence is incomplete.
+
+ACCEPTANCE CRITERIA
+[ ] Every returned ID belongs to the eligible published set including later pages. Empty and single-item cases terminate.
+[ ] A suggestion never bypasses the active cap, category or radius.
+[ ] Disabling the feature restores the core guest and team flows without changing existing publication rules.
+
+VERIFICATION
+Use a deterministic test chooser across multiple pages. Change publication between pick and open. Check no personal data is retained and reduced motion is respected. Run the relevant existing checks and repeat the affected phone and desktop flow in uk and en, including keyboard and disabled states.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Return the feature decision, remaining risks and regression evidence to the team. Stop here.

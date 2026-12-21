@@ -1,0 +1,32 @@
+.team .entry .order-editor {
+  gap: 14px;
+}
+.order-editor small {
+  line-height: 1.5;
+}
+.order-editor > div {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  min-width: 0;
+}
+.order-editor a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--deep);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.order-editor a svg {
+  width: 18px;
+  flex: none;
+}
+.order-editor a:hover {
+  text-decoration: underline;
+}
+.order-editor select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}

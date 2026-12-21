@@ -1,0 +1,20 @@
+SECURITY REVIEW
+Independent review | Read only | Fynway Prompt Kit v3.0
+Use the task ID, checkout, branch and baseline supplied by the team. Inspect Git status, scoped staged and unstaged changes and untracked files. For a committed task use the agreed base-to-head range. If the baseline is unknown, describe the current snapshot and avoid attributing old issues to this task. Read applicable AGENTS.md, docs/fynway/MASTER_PROMPT.txt, PROGRESS.md, the assigned brief and its contracts. Read implementation prompts as criteria only. Do not implement them.
+
+Give a fresh assessment. Do not edit files, update progress, install dependencies, change Git state, publish, contact services for testing, access real customer data or print secrets. Use authorized local views, existing evidence and non-mutating checks only. Inspect commands before running. Where a test writes data, ask the implementer for disposable test evidence and mark the result unverified until observed. Compare final status to starting status.
+
+SCOPE AND PREREQUISITES
+Defensive review of the owned Fynway changes. Use local source, configuration names, API_CONTRACT §§1, 4–5, DATABASE_SCHEMA.md, DATA_COLLECTION.md and sanitized evidence from isolated A1–A9 tests. No live requests, scanning, credential attempts, exploit development, production changes or external targets.
+
+CHECKS
+1. Inventory each changed operation, allowed caller, server decision, allowed response fields and safe refusal. Separate anonymous session bootstrap and login from protected reads and mutations. Trace active membership, origin, CSRF, session rotation, expiry, logout and revocation. Assess trusted proxy and cookie assumptions for local versus HTTPS release.
+2. Verify server-side input bounds, parameter binding, link and media policy, throttling and structured errors. Compare public output for guest and team. F5 must be absent, F6 must expose only its public revision. Neither private source references nor hashes or identifiers of editors belong in public responses.
+3. Inspect atomic writes, stale versions, ownership of nested IDs, audit and rollback. Review grant boundaries, demo/live separation and restore procedures. Check that evidence, logs, client bundle and history do not intentionally persist location, credentials, tokens or private notes. Report only sanitized locations of suspected exposure.
+4. For UI and map changes check authorization remains server-side, permission prompts are intentional, external navigation is explicit and private fields stay out of URL, telemetry and persistent storage. Separate external tile visibility from application data.
+
+ACCEPTANCE AND VERIFICATION
+For each relevant route list positive and denied test evidence or the missing isolated check. Flag unverified release configuration. Prioritize containment for suspected secret exposure through the authorized maintainer. Never claim a complete security guarantee.
+
+REPORT IN UKRAINIAN
+Lead with material findings ordered by impact. Use Blocker for exposure, data loss or an unusable core path, Major for a broken supported flow with a workaround, Minor for limited defects. Keep optional improvements separate. For each give a stable ID, exact path and line or UI state, evidence, minimal reproduction, expected and actual result, user impact, smallest correction and a regression check. Distinguish observed, inferred and untested. Never invent a defect count. If nothing is confirmed, describe coverage and blind spots. End with reviewed version, commands or observations, pending checks, and one of ready for this scope, changes required or insufficient evidence. Provide a short handoff for PROGRESS.md without writing it. For a re-review reconcile every earlier ID, check adjacent behavior and report any new issue.

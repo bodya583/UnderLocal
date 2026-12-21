@@ -1,0 +1,20 @@
+DESIGN REVIEW
+Independent review | Read only | Fynway Prompt Kit v3.0
+Use the task ID, checkout, branch and baseline supplied by the team. Inspect Git status, scoped staged and unstaged changes and untracked files. For a committed task use the agreed base-to-head range. If the baseline is unknown, describe the current snapshot and avoid attributing old issues to this task. Read applicable AGENTS.md, docs/fynway/MASTER_PROMPT.txt, PROGRESS.md, the assigned brief and its contracts. Read implementation prompts as criteria only. Do not implement them.
+
+Give a fresh assessment. Do not edit files, update progress, install dependencies, change Git state, publish, contact services for testing, access real customer data or print secrets. Use authorized local views, existing evidence and non-mutating checks only. Inspect commands before running. Where a test writes data, ask the implementer for disposable test evidence and mark the result unverified until observed. Compare final status to starting status.
+
+SCOPE AND PREREQUISITES
+Review the rendered UI for the assigned task against DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, PERFORMANCE_SPEC.md and V1–V5. Use an authorized local demo URL with synthetic data or supplied sanitized captures. Record viewport, browser, locale, motion mode and whether physical, emulated or static. If only source is available, return a limited implementation review and mark visual acceptance pending. Never infer motion or touch quality from a still.
+
+WALKTHROUGH
+1. At 320 and 390 CSS px, then 1280, find the dominant action before interacting. Check original food illustrations, organic negative space, readable typography and a distinct active state. Flag inherited presentation layouts with concrete visible evidence.
+2. Run coffee, 200 UAH, O and 1 km. Try touch, buttons, keyboard, vertical scroll and cancellation. Observe the contour at rest, opening and settlement. Repeat with Back mid-reveal and reduced motion. Record actual obstructions, layout jumps and lost focus.
+3. Inspect right glass navigation against detailed and pale map regions. Check 48 px targets, fallback contrast, accessible names, safe areas, attribution, pin overlap, the alternative list and delayed or missing tiles. In P02.5 require a labeled simulation and defer live map checks to P06.
+4. Follow card to price, change language, inspect long Ukrainian and English labels, zoom to 200%, return and verify state. Try unknown bill, stale menu and empty results. For editor work inspect unsaved forms, errors and keyboard reach without changing records.
+
+ACCEPTANCE AND VERIFICATION
+Name the first point of hesitation or obstruction if observed. Give repeatable before/after acceptance steps for each fix. Recommend reuse, revision or pending evidence. A reviewer cannot supply a human decision.
+
+REPORT IN UKRAINIAN
+Lead with material findings ordered by impact. Use Blocker for exposure, data loss or an unusable core path, Major for a broken supported flow with a workaround, Minor for limited defects. Keep optional improvements separate. For each give a stable ID, exact path and line or UI state, evidence, minimal reproduction, expected and actual result, user impact, smallest correction and a regression check. Distinguish observed, inferred and untested. Never invent a defect count. If nothing is confirmed, describe coverage and blind spots. End with reviewed version, commands or observations, pending checks, and one of ready for this scope, changes required or insufficient evidence. Provide a short handoff for PROGRESS.md without writing it. For a re-review reconcile every earlier ID, check adjacent behavior and report any new issue.

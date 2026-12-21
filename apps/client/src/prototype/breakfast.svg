@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+<defs>
+ <linearGradient id="crust" x2=".25" y2="1"><stop stop-color="#ffd073"/><stop offset=".6" stop-color="#e47113"/><stop offset="1" stop-color="#a9410b"/></linearGradient>
+ <radialGradient id="bread" cy=".43" r=".65"><stop stop-color="#fff4ce"/><stop offset=".75" stop-color="#ffcd70"/><stop offset="1" stop-color="#f78e18"/></radialGradient>
+ <linearGradient id="white" x2=".25" y2="1"><stop stop-color="#fff1cf"/><stop offset=".28" stop-color="#fff"/><stop offset=".77" stop-color="#fffdf8"/><stop offset="1" stop-color="#ccdfff"/></linearGradient>
+ <radialGradient id="yolk" cx=".35" cy=".22" r=".77"><stop stop-color="#fff394"/><stop offset=".54" stop-color="#ffbc07"/><stop offset="1" stop-color="#fa6b02"/></radialGradient>
+</defs>
+<g transform="rotate(10 90 98)">
+ <path fill="url(#crust)" d="M31 87C5 68 7 28 88 25S173 64 150 87L153 132Q155 154 136 154H47Q28 154 29 135Z"/>
+ <path fill="url(#bread)" stroke="#ffaf36" stroke-width="4" d="M35 76C10 59 19 29 89 27S167 60 145 75L148 127Q150 141 136 141H45Q31 141 32 127Z"/>
+ <path fill="#ca5806" opacity=".52" d="M42 101Q42 62 78 60T135 78Q158 113 111 125T42 101"/>
+ <path fill="url(#white)" d="M38 91C34 69 52 71 62 53S112 36 121 57S147 72 140 95S112 109 99 119S62 128 55 112Q42 109 38 91"/>
+ <ellipse cx="89" cy="81" rx="29" ry="24" fill="#ffc259" opacity=".52"/>
+ <ellipse cx="89" cy="78" rx="28" ry="24" fill="url(#yolk)"/>
+ <path d="M69 75Q71 66 80 63M87 62h1" fill="none" stroke="#fffbd5" stroke-width="5" stroke-linecap="round"/>
+ <path d="m51 89 5 3m64-26 4-3m-9 38 6-2m-52 11 4-4m50-18 5 3" stroke="#68ab23" stroke-width="4" stroke-linecap="round"/>
+ <path d="M28 53Q30 45 42 40M44 136h13" fill="none" stroke="#ffefab" stroke-width="4" stroke-linecap="round"/>
+</g></svg>

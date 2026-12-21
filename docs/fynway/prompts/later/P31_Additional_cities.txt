@@ -1,0 +1,35 @@
+P31 | Extend the pilot to another approved city
+FUTURE HYPOTHESIS | Outside the MVP. No approval implied.
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Run only when this module is explicitly commissioned. Verify the evidence and prerequisites below. If a decision blocks activation, complete safe local preparation, document the gap and leave the feature off. Do not silently add adjacent modules.
+
+START AND OWNERSHIP
+Read the applicable AGENTS.md and PROGRESS.md. Recheck the shipped code and open a separate record for this module. Use the v3.0 review and evidence workflow in MASTER_PROMPT.txt.
+After P11. Requires verified pilot quality, a local verification team, city-specific data and supported map coverage. No expansion is approved yet. Inspect the shipped version and migrations before assuming any proposed path exists.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus BACKLOG.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+A owns rollout, D owns migration and C owns selection UI. A coordinates schema changes, versioning and rollout. Preserve existing contracts for disabled modules.
+
+CONTRACT TO USE OR EXTEND BY AGREEMENT
+Propose City(id,localizedNames,zone,initialViewport) and place.cityId. Preserve existing place IDs, URLs and Ukraine currency. Keep actual location separate from the chosen city.
+
+WORK TO COMPLETE
+1. Design a reversible migration assigning reviewed legacy records to the pilot. Require an approved city for new records. Define duplicate, boundary and cross-city radius rules.
+2. Add explicit city selection, per-city empty states, API filtering, region-aware schedule handling and safe viewport reset. Do not infer current city from device location automatically.
+3. Update editor, map attribution checks, translations and publication readiness. Release one approved city at a time. Do not seed real businesses by guessing.
+4. Document the opt-in or rollout condition, failure recovery and a reversible way to disable this module without breaking the MVP.
+
+UX AND FAILURE BEHAVIOR
+Explain city changes and offer to review incompatible radius or selection. Preserve language and direct access to public place links.
+
+ACCEPTANCE CRITERIA
+[ ] No existing public ID breaks. City-filtered map and list agree across pagination.
+[ ] An unsupported or empty city never silently substitutes Zhytomyr results.
+[ ] Disabling the feature restores the core guest and team flows without changing existing publication rules.
+
+VERIFICATION
+Use two synthetic city configurations, a boundary point, stale URL, hidden place and empty market. Test reversible migration on an isolated copy. Run the relevant existing checks and repeat the affected phone and desktop flow in uk and en, including keyboard and disabled states.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Return the feature decision, remaining risks and regression evidence to the team. Stop here.

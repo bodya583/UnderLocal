@@ -1,0 +1,41 @@
+P01 | Create a minimal runnable workspace and a Windows startup path
+MVP | One implementation assignment
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Follow MASTER_PROMPT.txt and complete only this assignment.
+
+START AND OWNERSHIP
+Requires P00 and the actual repository. Recheck the audit against current files. Preserve existing workspace choices that fit the planned stack.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+A owns workspace, lockfile, shared compiler settings, entrypoints and README. Leave database migrations to D and visual design to B.
+
+V3.0 CHECKPOINT
+Keep the first page small. Capture a baseline using PERFORMANCE_SPEC.md. Do not install map dependencies merely for a placeholder.
+
+CONTRACT TO USE
+Proposed apps/web, apps/api, packages/shared. Implement GET /api/health as API_CONTRACT §3. Create a shared typed health shape imported by both apps and a working same-origin /api development proxy.
+
+CHECK BEFORE EDITING
+Define a health response with the correct mode and no private values. Establish only the minimum test setup needed. Follow the master prompt’s test-first workflow. After each AI edit, rerun relevant checks and inspect the diff. Report actual results and any gaps.
+
+WORK TO COMPLETE
+1. Check current Node LTS, Vite and pnpm compatibility, choose and record supported versions. Initialize only missing workspace pieces in place, using local tooling and one lockfile. Preserve CI and ignore rules.
+2. Create minimal React/Vite and Express TypeScript entrypoints, shared build boundaries, strict type checking, Prettier and clear build order. Ensure the web bundle cannot import server config.
+3. Create root scripts for dev, build, typecheck and format:check or map equivalent existing names. Dev must run both apps reliably in PowerShell, with two documented terminals acceptable. Add a real smoke request from web to API. Establish a minimal runnable health check before completing the handler, then run it again. Record the response shape and confirm no environment values appear.
+4. Provide secret-free .env.example with public versus server-only settings and ignored local overrides. Parse mode and port safely. Add structured failures, a minimal body limit and sane process shutdown. Do not expose business writes or require a production DB for liveness.
+5. Write Ukrainian Windows instructions with prerequisites, working directories, dependency installation, config copy without overwriting, start/stop, actual local addresses, port conflicts and what each layer does. Document what P05 will add.
+
+UX AND FAILURE BEHAVIOR
+Render a small accessible, clearly technical connection check with both locale variants and retry. Distinguish checking, API available and API unavailable. This is temporary diagnostics, never the final home page or a database readiness claim.
+
+ACCEPTANCE CRITERIA
+[ ] A clean dependency install resolves workspace imports. Both apps start and health is reachable through the web origin.
+[ ] Stopping the API produces a recoverable visible error. Restart and retry work.
+[ ] Build and type checks run from the root. No real secrets, tracked env overrides or generated build output enter Git.
+
+VERIFICATION
+Inspect scripts first. If created under these names, run pnpm install, pnpm typecheck, pnpm build, pnpm format:check and pnpm dev. Confirm actual status, JSON and content type for health. Exercise the stopped-API case, inspect client output and compare Git status.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Hand verified script names, ports and structure to P02.

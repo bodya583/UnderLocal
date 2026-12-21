@@ -3,13 +3,44 @@
   "private": true,
   "packageManager": "pnpm@12.15.0",
   "scripts": {
+    "guest": "node --env-file=.env.migrate apps/server/dist/account.js --guest",
+    "owner": "node --env-file=.env.migrate apps/server/dist/account.js --owner",
+    "team": "node --env-file=.env.migrate apps/server/dist/account.js",
+    "start": "node --env-file-if-exists=.env scripts/serve.mjs",
+    "live:init": "node scripts/local-db.mjs init-live",
+    "live:migrate": "node --env-file=.env.live.migrate scripts/live-operator.mjs migrate",
+    "live:team": "node --env-file=.env.live.migrate scripts/live-operator.mjs team",
+    "live:preview": "node --env-file-if-exists=.env.live scripts/live.mjs preview",
+    "live:check": "node --env-file-if-exists=.env.live scripts/live.mjs check",
+    "start:live": "node --env-file-if-exists=.env.live scripts/live.mjs start",
+    "db:loyalty-pilot": "node --env-file=.env.migrate apps/server/dist/operator.js loyalty-pilot",
+    "db:purge-loyalty": "node --env-file=.env.migrate apps/server/dist/operator.js purge-loyalty",
+    "db:purge-media": "node --env-file=.env.migrate apps/server/dist/operator.js purge-media",
+    "db:purge-notes": "node --env-file=.env.migrate apps/server/dist/operator.js purge-notes",
+    "db:init": "node scripts/local-db.mjs init",
+    "db:counter-samples": "node --env-file=.env.migrate apps/server/dist/operator.js counter-samples",
+    "db:counter-hide-host": "node --env-file=.env.migrate apps/server/dist/operator.js counter-hide-host",
+    "db:city-map": "node --env-file=.env.migrate apps/server/dist/operator.js city-map",
+    "db:city-unmap": "node --env-file=.env.migrate apps/server/dist/operator.js city-unmap",
+    "db:migrate": "node --env-file=.env.migrate apps/server/dist/operator.js migrate",
+    "sprint": "node scripts/sprint.mjs",
+    "preview:desktop": "node scripts/sprint.mjs --profiles --desktop",
+    "preview:phone": "node scripts/sprint.mjs --profiles --https",
+    "db:prepare-hosted": "node --env-file-if-exists=.env.hosted apps/server/dist/prepareHosted.js",
+    "db:showcase": "node --env-file=.env.migrate apps/server/dist/operator.js showcase",
+    "db:seed": "node --env-file=.env.migrate apps/server/dist/operator.js seed",
+    "db:restore-test": "node scripts/local-db.mjs restore-test",
     "dev": "pnpm --filter @underlocal/contracts build && pnpm -r --parallel dev",
     "build": "pnpm -r build",
+    "typecheck": "pnpm --filter @underlocal/contracts build && pnpm -r exec tsc --noEmit",
+    "test": "pnpm --filter @underlocal/contracts build && pnpm --filter @underlocal/server build && pnpm -r test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "release:source": "node scripts/source-zip.mjs"
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
-    "prettier": "^3.6.2"
+    "playwright": "1.66.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3"
   }
 }

@@ -1,0 +1,171 @@
+html:has(.pocket-page) {
+  background: #f6f6f4;
+}
+html[data-night]:has(.pocket-page) {
+  background: #0e1420;
+  color-scheme: dark;
+  --paper: #151c29;
+  --text: #f1f5ff;
+  --sub: #b7c3d6;
+  --blue: #94b4ff;
+  --line: #324059;
+  --border: #3a465b;
+}
+.pocket-page {
+  margin: auto;
+  max-width: 34rem;
+  margin-block: clamp(24px, 10vh, 96px);
+  width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: clamp(18px, 5vw, 32px);
+  background: var(--paper);
+}
+.pocket-page > img {
+  float: right;
+}
+.pocket-page .pocket-retry {
+  width: 100%;
+  min-height: 48px;
+  margin: 24px 0 0;
+}
+.pocket-page .pocket-state {
+  margin-bottom: 24px;
+}
+.pocket-page .pocket > p {
+  font-size: 1rem;
+}
+.pocket,
+.copy-tools {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.pocket svg,
+.copy-tools svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.pocket h1 {
+  font: 800 2.125rem/1.16 var(--display);
+  margin: 12px 0;
+}
+.pocket-state,
+.pocket-tools,
+.pocket li > div,
+.copy-tools strong,
+.pocket li > p,
+.copy-tools > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pocket-state {
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 0.875rem;
+  min-height: 44px;
+}
+.pocket p,
+.pocket li > div,
+.pocket time,
+.copy-tools p {
+  font-size: 0.875rem;
+  line-height: 1.48;
+  color: var(--sub);
+}
+.pocket .pocket-retry {
+  margin: 16px 0 8px;
+  background: #0a3cff;
+  color: white;
+  border-radius: 14px;
+  padding: 0 20px;
+  font-weight: 600;
+}
+.pocket-tools,
+.pocket li > div,
+.copy-tools > div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pocket-tools {
+  margin: 16px 0 4px;
+}
+.pocket-tools button,
+.copy-tools button {
+  color: var(--blue);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pocket ol {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  display: grid;
+  gap: 12px;
+}
+.pocket li {
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  padding: 18px;
+}
+.pocket li h2 {
+  font: 750 1.2rem/1.26 var(--display);
+}
+.pocket li > p {
+  margin: 10px 0;
+  align-items: flex-start;
+}
+.pocket li > p svg {
+  color: var(--blue);
+  margin-top: 1px;
+}
+.pocket li > div {
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+  margin: 14px 0 8px;
+}
+.pocket li b {
+  color: var(--text);
+  font-size: 1rem;
+}
+.pocket time {
+  font-size: 0.8125rem;
+}
+.copy-tools {
+  margin: 0 0 14px;
+  padding: 14px 16px 6px;
+  background: var(--paper);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+.copy-tools strong {
+  font-weight: 650;
+  line-height: 1.45;
+}
+.copy-tools strong svg {
+  color: var(--blue);
+}
+.copy-tools p {
+  margin: 4px 0;
+  font-size: 0.8125rem;
+}
+.copy-tools p:empty {
+  display: none;
+}
+.copy-tools p[role='status'] {
+  color: var(--text);
+  margin: 0 0 8px;
+}
+.copy-tools .erase {
+  color: var(--sub);
+}
+.copy-tools button:hover,
+.pocket-tools button:hover {
+  text-decoration: underline;
+}
+.copy-tools > div {
+  column-gap: 12px;
+  row-gap: 0;
+}

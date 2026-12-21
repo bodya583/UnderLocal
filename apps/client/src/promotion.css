@@ -1,0 +1,158 @@
+.paid-placement,
+.campaign-preview > div {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.paid-placement {
+  margin: 10px 18px 6px;
+}
+@media (max-width: 820px) {
+  .paid-placement {
+    margin-inline: 0;
+  }
+}
+.paid-caption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+.paid-caption span {
+  background: #ffedb8;
+  color: #512f03;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-weight: 700;
+}
+.paid-placement button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 0;
+}
+.paid-placement button strong {
+  font: 800 1.0625rem/1.25 var(--display);
+}
+.paid-placement button span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--deep);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.paid-placement button svg {
+  width: 17px;
+  height: 17px;
+}
+.paid-placement button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.paid-placement p,
+.campaign-editor .campaign-preview p {
+  color: var(--sub);
+  font-size: 0.84375rem;
+  line-height: 1.45;
+}
+.campaign-editor {
+  min-width: 0;
+  margin-bottom: 20px;
+  color: var(--text);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.campaign-editor summary,
+.campaign-bar,
+.campaign-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.campaign-editor summary {
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+  min-height: 52px;
+  padding: 12px 16px;
+}
+.campaign-editor summary::-webkit-details-marker {
+  display: none;
+}
+.campaign-editor summary svg {
+  color: var(--sub);
+  transition: transform 180ms var(--ease);
+}
+.campaign-editor[open] summary svg {
+  transform: rotate(180deg);
+}
+.campaign-editor summary:focus-visible,
+.paid-placement button:focus-visible {
+  outline: 3px solid var(--deep);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.campaign-body,
+.campaign-editor fieldset,
+.campaign-fields,
+.campaign-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.campaign-period {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.campaign-editor .campaign-body {
+  padding: 12px 16px 16px;
+}
+.campaign-editor fieldset {
+  border: 0;
+  padding: 0;
+}
+.campaign-actions {
+  justify-content: flex-start;
+}
+.campaign-preview > div {
+  display: grid;
+  gap: 8px;
+}
+.campaign-editor .campaign-cancel,
+.campaign-editor p[role='alert'] {
+  color: var(--red);
+}
+.campaign-editor .campaign-cancel {
+  padding: 8px 14px;
+}
+.campaign-editor .tick input {
+  flex-shrink: 0;
+}
+@media (min-width: 800px) {
+  .campaign-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .campaign-preview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campaign-editor summary svg {
+    transition: none;
+  }
+}

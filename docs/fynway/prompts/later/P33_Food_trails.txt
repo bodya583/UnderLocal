@@ -1,0 +1,35 @@
+P33 | Curate multi-stop food discovery routes
+FUTURE HYPOTHESIS | Outside the MVP. No approval implied.
+
+Work on Fynway, the phone-first Ukrainian/English food discovery website for Zhytomyr. Run only when this module is explicitly commissioned. Verify the evidence and prerequisites below. If a decision blocks activation, complete safe local preparation, document the gap and leave the feature off. Do not silently add adjacent modules.
+
+START AND OWNERSHIP
+Read the applicable AGENTS.md and PROGRESS.md. Recheck the shipped code and open a separate record for this module. Use the v3.0 review and evidence workflow in MASTER_PROMPT.txt.
+After P11. Requires approved editorial selection, permission for route content and current public stop data. P34 only if a turn-by-turn route is requested. Inspect the shipped version and migrations before assuming any proposed path exists.
+Read MASTER_PROMPT.txt, PROJECT_CONTEXT.md, DECISIONS.md, API_CONTRACT.md, DESIGN_DIRECTION.md, MOTION_SPEC.md, I18N_SPEC.md, TECH_CHECKS.md and TEST_MATRIX.md, plus BACKLOG.md. Inspect the actual checkout, instructions, README, Git status, affected files, manifests and scripts first. Verify prerequisite behavior here. Do not trust a previous report alone.
+E curates stops, C owns itinerary and D owns publication. A coordinates schema changes, versioning and rollout. Preserve existing contracts for disabled modules.
+
+CONTRACT TO USE OR EXTEND BY AGREEMENT
+Propose Trail(id,title,description,orderedPlaceIds,revision,checkedAt). Reference existing IDs. Keep curated order distinct from navigable road geometry or measured travel time.
+
+WORK TO COMPLETE
+1. Implement reviewed trail drafts, stop reorder, duplicate checks and a publish preview that detects unavailable stops. Require a minimum of two usable public stops.
+2. Show a public ordered itinerary and accessible list linked to the existing place and menu routes. Mark map points by sequence without misleading straight road paths.
+3. Revalidate when a stop changes. Remove hidden data, flag unavailable stops, disable broken trails and keep external navigation per destination available.
+4. Document the opt-in or rollout condition, failure recovery and a reversible way to disable this module without breaking the MVP.
+
+UX AND FAILURE BEHAVIOR
+Explain editorial selection and uncertainty of hours. Preserve progress in memory while browsing menus. Offer a list when the map fails.
+
+ACCEPTANCE CRITERIA
+[ ] An unpublished stop never leaks through a trail. An invalid short itinerary is withdrawn or marked unavailable.
+[ ] No fabricated path, time, partnership or guaranteed availability appears.
+[ ] Disabling the feature restores the core guest and team flows without changing existing publication rules.
+
+VERIFICATION
+Exercise reordered stops, an unpublished stop after load, duplicate references, an expired menu, failed tiles and returning from a detail page. Run the relevant existing checks and repeat the affected phone and desktop flow in uk and en, including keyboard and disabled states.
+
+GUARDRAILS AND HANDOFF
+Use the planned React/Vite and Node/Express TypeScript stack, PostgreSQL, REST and pnpm. Apply server permissions and runtime validation. Preserve bilingual touch, keyboard, reduced motion and desktop access. Check official terms for additions. Free and no card only. Keep proposals labelled.
+Complete the authorized local work, not just a plan. Do not overwrite other people's changes. Never present placeholders as integrations, report tests as executed without running them, or invent credentials, URLs or data. No destructive action or publication beyond permission. Use only commands present or created and verified in this step.
+Report in Ukrainian with changed paths, decisions, actual commands and results, manual evidence, missing checks, service or key dependencies, limitations and next handoff. Return the feature decision, remaining risks and regression evidence to the team. Stop here.
