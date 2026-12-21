@@ -124,13 +124,10 @@ app.use(errors);
 
 const tls = sprintTls();
 const server = tls ? httpsServer(tls, app) : httpServer(app);
-server.listen(port, sprintHost ?? '127.0.0.1', () =>
-  console.log(
-    (tls ? 'API https://' : 'API http://') +
-      (sprintHost ?? '127.0.0.1') +
-      ':' +
-      port,
-  ),
+const host =
+  sprintHost ?? (process.env.RENDER === 'true' ? '0.0.0.0' : '127.0.0.1');
+server.listen(port, host, () =>
+  console.log((tls ? 'API https://' : 'API http://') + host + ':' + port),
 );
 function stop() {
   server.close(() => void pool.end());
